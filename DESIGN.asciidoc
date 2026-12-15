@@ -1,0 +1,206 @@
+= ffmc Design
+:toc:
+:toclevels: 2
+:source-language: java
+
+Design notes for the Java bindings of the standard C library, implemented with the Foreign Function & Memory (FFM)
+API.
+
+== Goals
+
+* Map standard C functions to Java with pure FFM; no native code is built or shipped.
+* Keep each binding a thin, 1:1 mapping of the C function; policy (flushing, error checking) is left to the caller,
+  as it is in C.
+* Run on the platforms a JVM normally runs on: Linux (glibc, musl) and macOS.
+
+== Current layout
+
+One package per C header; e.g. `com.github.jinahya.ffmc.stdio` for `<stdio.h>`.
+
+----
+Stdio                          functions from <stdio.h>
+├── Macro                      macros from <stdio.h>
+│   ├── EOF(), SEEK_SET(), SEEK_CUR(), SEEK_END(), _IOFBF(), _IOLBF(), _IONBF()
+│   ├── BUFSIZ(), FILENAME_MAX(), FOPEN_MAX(), L_tmpnam(), TMP_MAX()
+│   └── stdin(), stdout(), stderr()   (+ overloads taking a fallback Supplier)
+├── ferror(MemorySegment)
+├── fflush(MemorySegment)
+└── puts(Arena, String)
+
+_Puts, _Ferror, _Fflush        package-private holders of downcall handles
+----
+
+=== Functions
+
+Each C function has a package-private holder class (e.g. `_Puts`) whose `HANDLE` is created when the holder is first
+used, a private method invoking the handle (e.g. `_puts(MemorySegment)`), and a public method taking Java types.
+
+[source]
+----
+public static int puts(final Arena arena, final String s) throws Throwable {
+    Objects.requireNonNull(arena, "arena is null");
+    Objects.requireNonNull(s, "s is null");
+    return _puts(arena.allocateFrom(s));
+}
+----
+
+The bindings do not flush or check errors on behalf of the caller. A caller who needs the full check composes it, as
+in C:
+
+[source]
+----
+System.out.flush();                                    // only when mixing with System.out
+final int r = Stdio.puts(arena, "hello");              // r < 0: puts failed
+final int e = Stdio.fflush(MemorySegment.NULL);        // e < 0: the actual write failed
+if (r < 0 || e < 0 || Stdio.ferror(Stdio.Macro.stdout()) != 0) {
+    // handle the failure
+}
+----
+
+Notes:
+
+* C's `stdout` and `System.out` share file descriptor 1 but have separate buffers and separate error flags.
+* With a buffered `stdout`, `puts` may succeed by only copying into the buffer; a failure of the actual write shows
+  up at `fflush` time. `fflush(NULL)` is the standard C idiom to flush all output streams, and needs no `stdout`.
+* `ferror(NULL)` is undefined behaviour in C and crashes the JVM (`SIGSEGV`); `MemorySegment.NULL` must never be
+  passed to `ferror`.
+
+=== Macros
+
+Macros are expanded by the C preprocessor and have no symbols; FFM cannot look them up. `Stdio.Macro` evaluates what
+each macro expands to on the current platform.
+
+Integer macros come from a table per C library, selected at runtime (`os.name`; on Linux, glibc is told from musl by
+the presence of `gnu_get_libc_version`). The values were taken by compiling a C program against each library's
+`<stdio.h>`, and the Java results were compared against it on each platform.
+
+[cols="2,1,1,1"]
+|===
+|Macro |glibc 2.43 |musl |macOS
+
+|`EOF` |-1 |-1 |-1
+|`SEEK_SET` / `SEEK_CUR` / `SEEK_END` |0 / 1 / 2 |0 / 1 / 2 |0 / 1 / 2
+|`_IOFBF` / `_IOLBF` / `_IONBF` |0 / 1 / 2 |0 / 1 / 2 |0 / 1 / 2
+|`BUFSIZ` |8192 |1024 |1024
+|`FILENAME_MAX` |4096 |4096 |1024
+|`FOPEN_MAX` |16 |1000 |20
+|`L_tmpnam` |20 |20 |1024
+|`TMP_MAX` |238328 |10000 |308915776
+|===
+
+ABI-locked values (`EOF`, `SEEK_*`, `_IO*BF`, `BUFSIZ`, `L_tmpnam`) cross the library boundary and cannot change
+without breaking compiled programs. Informational values (`FILENAME_MAX`, `FOPEN_MAX`, `TMP_MAX`) may change between
+versions of a library.
+
+The standard streams are global variables behind macros, with platform-specific names:
+
+[cols="1,2"]
+|===
+|C library |`stdout` expands to
+
+|glibc, musl |`extern FILE *stdout;`
+|macOS, FreeBSD |`extern FILE *__stdoutp;`
+|Windows (UCRT) |`__acrt_iob_func(1)`, a function call
+|===
+
+`Stdio.Macro.stdout()` reads the known variable; `stdout(Supplier)` uses the caller's supplier on other platforms
+(e.g. a downcall of `__acrt_iob_func(1)` on Windows). The value is read on each call, so a `freopen` is honoured.
+
+== Alternatives for macros
+
+[cols="1,2,2"]
+|===
+|Option |How |Trade-off
+
+|Table (current) |Values verified per C library |No native code; unknown platforms unsupported
+|JNI / C shim |Small C functions returning `stdout`, `BUFSIZ`, ... |Always right; native libraries must be built and shipped
+|Build-time generator |A C program run during the build writes a Java class |Exact values; a compiler and a build per platform
+|jextract |libclang evaluates the macros and generates code |Exact values; generated code per platform
+|libclang / header parsing at runtime |Evaluate the headers on the user's machine |Headers and libclang are usually not installed
+|===
+
+== Target architecture: curated interfaces over jextract
+
+jextract reads the real headers and generates FFM code, including constant macros and global variables. Its output
+is a snapshot of one platform, raw (`MemorySegment` everywhere) and undocumented. The target architecture keeps the
+curated API hand-written and uses jextract output as the low-level layer, connected by thin glue.
+
+----
+            ┌─────────────────────────────┐
+ callers ──►│  Stdio  (curated interface) │   hand-written: names, Javadoc, null checks
+            └──────────────┬──────────────┘
+                           │ chosen at runtime (glibc / musl / darwin)
+        ┌──────────────────┼──────────────────┐
+        ▼                  ▼                  ▼
+  GlibcStdio          MuslStdio          DarwinStdio          glue: a few lines each
+        │                  │                  │
+  gen.glibc.stdio_h   gen.musl.stdio_h   gen.darwin.stdio_h   jextract output per platform
+----
+
+The curated interface:
+
+[source]
+----
+public interface Stdio {
+
+    int puts(Arena arena, String s);
+
+    int fflush(MemorySegment stream);
+
+    int ferror(MemorySegment stream);
+
+    interface Macro {
+        int EOF();
+        int BUFSIZ();
+        MemorySegment stdout();
+        // ...
+    }
+
+    static Stdio get() { ... }   // picks the implementation for this platform
+}
+----
+
+The glue, per platform:
+
+[source]
+----
+final class DarwinStdio implements Stdio {
+
+    @Override
+    public int puts(final Arena arena, final String s) {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s, "s is null");
+        return stdio_h.puts(arena.allocateFrom(s));          // jextract-generated
+    }
+
+    static final class Macro implements Stdio.Macro {
+        @Override public int BUFSIZ()            { return stdio_h.BUFSIZ(); }     // from the real header
+        @Override public MemorySegment stdout()  { return stdio_h.__stdoutp(); }  // the platform's variable
+    }
+}
+----
+
+Generating, filtered to what is mapped, once per platform:
+
+[source,sh]
+----
+jextract --target-package com.github.jinahya.ffmc.stdio.gen.darwin \
+         --include-function puts --include-function fflush --include-function ferror \
+         --include-constant BUFSIZ --include-constant EOF ... \
+         --include-var __stdoutp \
+         /usr/include/stdio.h
+----
+
+Considerations:
+
+* jextract output would replace the holder classes, the macro table, and the `stdout` lookup.
+* Functions are the same on all platforms; only macros and the stream variables need per-platform code, so the glue
+  can share the function part.
+* jextract-generated methods rethrow `Throwable` as `AssertionError`, while the current methods declare
+  `throws Throwable`; the interface must pick one convention.
+* jextract is not part of the JDK, and needs to run on each platform (a CI matrix, or committed generated sources).
+* For a few functions and macros, the hand-written code is smaller than the tooling; the pattern pays off as the API
+  grows.
+
+Migration path: define the interfaces first, with the current hand-written code as the single implementation; then
+replace the implementation with jextract-based glue without changing the API seen by callers.
