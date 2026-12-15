@@ -1,0 +1,10 @@
+/**
+ * Java bindings for a subset of the standard C library, implemented with the
+ * Foreign Function &amp; Memory API.
+ * <p>
+ * Applications must grant native access to this module, e.g.
+ * {@code --enable-native-access=ffmc}.
+ */
+module ffmc {
+    exports com.example.ffmc;
+}
