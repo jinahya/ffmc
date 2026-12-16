@@ -1,0 +1,33 @@
+# CLAUDE.md
+
+## Checking C signatures (including parameter names)
+
+Before binding a C function, take its signature — return type, parameter types, and parameter names — from the
+sources below, in this order of precedence. Java parameter names must be the C parameter names, exactly.
+
+1. **The C standard**: the function's *Synopsis*. Normative for every function of the C standard library. The ISO
+   standard is not free; use the WG14 drafts, whose content matches the published standards:
+   - C23: [N3220](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf)
+   - C17: [N2176](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n2176.pdf)
+   - C11: [N1570](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+2. **POSIX** (IEEE Std 1003.1-2024, Issue 8): one page per function, e.g.
+   [malloc](https://pubs.opengroup.org/onlinepubs/9799919799/functions/malloc.html); replace `malloc` with the
+   function's name. Normative for POSIX-only functions (`getline`, `strdup`, ...). For C standard functions, use it as a
+   cross-check only: its parameter names may differ, e.g. `calloc(size_t nelem, size_t elsize)` in POSIX versus
+   `calloc(size_t nmemb, size_t size)` in the C standard; the C standard wins.
+3. **Not for names** (informative only): [cppreference](https://en.cppreference.com/w/c) (renames some parameters,
+   e.g. `num` for `calloc`), the [glibc manual](https://www.gnu.org/software/libc/manual/),
+   [Linux man-pages](https://man7.org/linux/man-pages/), macOS `man 3 <name>`, and the system headers (which use
+   reserved names such as `__size`).
+
+When citing a section, name the edition; sections were renumbered in C23:
+
+| Header       | C11 / C17 (N1570, N2176) | C23 (N3220) |
+|--------------|--------------------------|-------------|
+| `<stdio.h>`  | §7.21                    | §7.23       |
+| `<stdlib.h>` | §7.22                    | §7.24       |
+| memory management (`malloc`, `calloc`, `realloc`, `free`) | §7.22.3 | §7.24.3 |
+| pseudo-random sequence generation (`rand`, `srand`)       | §7.22.2 | §7.24.2 |
+
+Verified against the C standard drafts so far: `malloc(size)`, `calloc(nmemb, size)`, `realloc(ptr, size)`,
+`free(ptr)`, `rand(void)`, `srand(seed)`, `puts(s)`, `fflush(stream)`, `ferror(stream)`.

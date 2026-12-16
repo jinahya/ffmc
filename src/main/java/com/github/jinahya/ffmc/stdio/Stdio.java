@@ -374,7 +374,7 @@ public final class Stdio {
      * @throws Throwable if the invocation fails.
      */
     private static int _ferror(final MemorySegment stream) throws Throwable {
-        final int result = (int) _Ferror.HANDLE.invokeExact(stream);
+        final int result = (int) _F_ferror.HANDLE.invokeExact(stream);
         return result;
     }
 
@@ -402,7 +402,7 @@ public final class Stdio {
      * @throws Throwable if the invocation fails.
      */
     private static int _fflush(final MemorySegment stream) throws Throwable {
-        final int result = (int) _Fflush.HANDLE.invokeExact(stream);
+        final int result = (int) _F_fflush.HANDLE.invokeExact(stream);
         return result;
     }
 
@@ -431,7 +431,7 @@ public final class Stdio {
      * @throws Throwable if the invocation fails.
      */
     private static int _puts(final MemorySegment s) throws Throwable {
-        final int result = (int) _Puts.HANDLE.invokeExact(s);
+        final int result = (int) _F_puts.HANDLE.invokeExact(s);
         return result;
     }
 

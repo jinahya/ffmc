@@ -7,23 +7,23 @@ import java.lang.invoke.MethodHandle;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
-final class _Ferror {
+final class _F_fflush {
 
     /**
-     * {@code int ferror(FILE *stream);}
+     * {@code int fflush(FILE *stream);}
      */
     static final MethodHandle HANDLE;
 
     static {
         final var linker = Linker.nativeLinker();
         HANDLE = linker.downcallHandle(
-                linker.defaultLookup().find("ferror")
-                        .orElseThrow(() -> new UnsatisfiedLinkError("unresolved symbol: ferror")),
+                linker.defaultLookup().find("fflush")
+                        .orElseThrow(() -> new UnsatisfiedLinkError("unresolved symbol: fflush")),
                 FunctionDescriptor.of(JAVA_INT, ADDRESS)
         );
     }
 
-    private _Ferror() {
+    private _F_fflush() {
         throw new AssertionError("instantiation is not allowed");
     }
 }

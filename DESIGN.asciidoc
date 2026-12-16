@@ -27,12 +27,12 @@ Stdio                          functions from <stdio.h>
 ├── fflush(MemorySegment)
 └── puts(Arena, String)
 
-_Puts, _Ferror, _Fflush        package-private holders of downcall handles
+_F_puts, _F_ferror, _F_fflush  package-private holders of downcall handles
 ----
 
 === Functions
 
-Each C function has a package-private holder class (e.g. `_Puts`) whose `HANDLE` is created when the holder is first
+Each C function has a package-private holder class (e.g. `_F_puts`) whose `HANDLE` is created when the holder is first
 used, a private method invoking the handle (e.g. `_puts(MemorySegment)`), and a public method taking Java types.
 
 [source]
