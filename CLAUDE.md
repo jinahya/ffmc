@@ -1,5 +1,10 @@
 # CLAUDE.md
 
+## Branches
+
+`sketch` is a sketch branch: work in progress, committed and pushed as it goes. Keep it; never delete it, rewrite
+its pushed history, or merge it into another branch unless asked.
+
 ## Checking C signatures (including parameter names)
 
 Before binding a C function, take its signature — return type, parameter types, and parameter names — from the

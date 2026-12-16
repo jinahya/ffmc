@@ -342,7 +342,7 @@ public final class Stdlib {
      * Returns a pseudo-random integer, in the range {@code 0} to {@code RAND_MAX}, using C's {@code rand}.
      * <p>
      * {@code RAND_MAX} is {@code 2147483647} on glibc, musl, and macOS; the C standard requires only {@code 32767}.
-     * The sequence is the same for the same seed, set with {@link #srand(int)}; without one, it is as if seeded with
+     * The sequence is the same for the same seed, set with {@link #srand(long)}; without one, it is as if seeded with
      * {@code 1}. The state is shared by the whole process, including native code; and {@code rand} is not required to
      * avoid data races, so concurrent calls from several threads may not be safe. The quality of the sequence is
      * implementation-defined, and not suitable for cryptography.
@@ -358,7 +358,7 @@ public final class Stdlib {
     /**
      * Invokes C's {@code srand} with the specified seed.
      *
-     * @param seed the seed; an {@code unsigned int}.
+     * @param seed the seed; an {@code unsigned int}, as the same 32 bits.
      * @throws Throwable if the invocation fails.
      */
     private static void _srand(final int seed) throws Throwable {
@@ -368,15 +368,20 @@ public final class Stdlib {
     /**
      * Seeds the pseudo-random sequence returned by {@link #rand()} using C's {@code srand}.
      * <p>
-     * Calling with the same seed repeats the same sequence. The seed is an {@code unsigned int}; a negative
-     * {@code int} is passed with the same bits, i.e. as {@code Integer.toUnsignedLong(seed)}.
+     * Calling with the same seed repeats the same sequence. The seed is C's {@code unsigned int}, whose range,
+     * {@code 0} to {@code UINT_MAX} ({@code 4294967295}), needs a {@code long} in Java; e.g.
+     * {@code srand(4294967295L)}.
      *
-     * @param seed the seed, interpreted as an {@code unsigned int}.
-     * @throws Throwable if the invocation fails.
+     * @param seed the seed; from {@code 0} to {@code 4294967295} ({@code UINT_MAX}), inclusive.
+     * @throws IllegalArgumentException if {@code seed} is negative, or greater than {@code 4294967295}.
+     * @throws Throwable                if the invocation fails.
      * @see <a href="https://pubs.opengroup.org/onlinepubs/9799919799/functions/srand.html">srand</a>
      */
-    public static void srand(final int seed) throws Throwable {
-        _srand(seed);
+    public static void srand(final long seed) throws Throwable {
+        if (seed < 0L || seed > 0xFFFFFFFFL) {
+            throw new IllegalArgumentException("seed(" + seed + ") is not in the range of unsigned int");
+        }
+        _srand((int) seed); // the same 32 bits
     }
 
     // -----------------------------------------------------------------------------------------------------------------
