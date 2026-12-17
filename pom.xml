@@ -4,14 +4,39 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>com.example</groupId>
+  <parent>
+    <groupId>io.github.jinahya</groupId>
+    <artifactId>jinahya-parent</artifactId>
+    <!-- https://central.sonatype.com/artifact/io.github.jinahya/jinahya-parent/versions -->
+    <version>1.1.6</version>
+  </parent>
+
+  <groupId>io.github.jinahya</groupId>
   <artifactId>ffmc</artifactId>
   <version>0.1.0-SNAPSHOT</version>
-  <name>ffmc</name>
+  <packaging>jar</packaging>
+
+  <name>${project.artifactId}</name>
   <description>Java bindings for standard C library functions via the FFM API</description>
+  <url>https://github.com/jinahya/${project.artifactId}</url>
+  <inceptionYear>2026</inceptionYear>
+  <organization>
+    <name>Jinahya, Inc.</name>
+    <url>https://jinahya.com</url>
+  </organization>
+
+  <scm>
+    <connection>scm:git:git@github.com:jinahya/${project.artifactId}.git</connection>
+    <developerConnection>scm:git:git@github.com:jinahya/${project.artifactId}.git</developerConnection>
+    <url>https://github.com/jinahya/${project.artifactId}</url>
+    <tag>HEAD</tag>
+  </scm>
+  <issueManagement>
+    <system>GitHub Issues</system>
+    <url>https://github.com/jinahya/${project.artifactId}/issues</url>
+  </issueManagement>
 
   <properties>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- FFM is final since 22; target the current LTS -->
     <maven.compiler.release>25</maven.compiler.release>
     <module.name>ffmc</module.name>
@@ -27,6 +52,16 @@
   </dependencies>
 
   <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-site-plugin</artifactId>
+          <!-- https://central.sonatype.com/artifact/org.apache.maven.plugins/maven-site-plugin/versions -->
+          <version>3.22.0</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -49,4 +84,27 @@
       </plugin>
     </plugins>
   </build>
+
+  <reporting>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-project-info-reports-plugin</artifactId>
+        <!-- https://central.sonatype.com/artifact/org.apache.maven.plugins/maven-project-info-reports-plugin/versions -->
+        <version>3.9.0</version>
+      </plugin>
+      <plugin>
+        <!-- the version is managed by central-parent -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-javadoc-plugin</artifactId>
+        <reportSets>
+          <reportSet>
+            <reports>
+              <report>javadoc-no-fork</report>
+            </reports>
+          </reportSet>
+        </reportSets>
+      </plugin>
+    </plugins>
+  </reporting>
 </project>

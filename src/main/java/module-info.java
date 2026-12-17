@@ -7,4 +7,7 @@
  */
 module ffmc {
     exports com.example.ffmc;
+    exports com.github.jinahya.ffmc.stddef;
+    exports com.github.jinahya.ffmc.stdio;
+    exports com.github.jinahya.ffmc.stdlib;
 }

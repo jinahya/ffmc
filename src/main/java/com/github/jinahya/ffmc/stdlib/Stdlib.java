@@ -148,8 +148,8 @@ public final class Stdlib {
      * {@link #malloc(long, Arena)} instead.
      *
      * @param size the number of bytes to allocate.
-     * @return a <a href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/foreign/MemorySegment
-     *         .html#wrapping-addresses">zero</a>-length segment whose address is the allocated memory, or
+     * @return a {@linkplain MemorySegment##wrapping-addresses zero-length} segment whose address is the allocated
+     *         memory, or
      *         {@link MemorySegment#NULL} on failure. With {@code size} of {@code 0}, it is implementation-defined
      *         whether {@code NULL} or a unique address, which must still be freed, is returned.
      * @throws IllegalArgumentException if {@code size} is negative, or greater than {@link Stddef#MAX_SIZE_T}.
