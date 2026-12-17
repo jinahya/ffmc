@@ -72,6 +72,17 @@
             <arg>-Xlint:all</arg>
           </compilerArgs>
         </configuration>
+        <executions>
+          <execution>
+            <!-- javadoc-no-fork needs target/classes/module-info.class to see the module; so that a plain `mvn site`
+                 works, compile in the site lifecycle too -->
+            <id>compile-for-site</id>
+            <phase>pre-site</phase>
+            <goals>
+              <goal>compile</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
