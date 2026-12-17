@@ -36,4 +36,11 @@ When citing a section, name the edition; sections were renumbered in C23:
 
 Verified against the C standard drafts so far: `malloc(size)`, `calloc(nmemb, size)`, `realloc(ptr, size)`,
 `free(ptr)`, `rand(void)`, `srand(seed)`, `puts(s)`, `fputs(s, stream)`, `fflush(stream)`, `ferror(stream)`,
-`clearerr(stream)`.
+`clearerr(stream)`, `feof(stream)`; and the rest of `<stdio.h>`, from both N1570 and N3220: `remove(filename)`,
+`rename(old, new)` (`new_` in Java, a keyword), `tmpfile(void)`, `tmpnam(s)`, `fclose(stream)`,
+`fopen(filename, mode)`, `freopen(filename, mode, stream)`, `setbuf(stream, buf)`, `setvbuf(stream, buf, mode, size)`,
+`fprintf(stream, format, ...)`, `fscanf(stream, format, ...)`, `printf(format, ...)`, `scanf(format, ...)`,
+`snprintf(s, n, format, ...)`, `sprintf(s, format, ...)`, `sscanf(s, format, ...)`, `fgetc(stream)`,
+`fgets(s, n, stream)`, `fputc(c, stream)`, `getc(stream)`, `getchar(void)`, `putc(c, stream)`, `putchar(c)`,
+`ungetc(c, stream)`, `fread(ptr, size, nmemb, stream)`, `fwrite(ptr, size, nmemb, stream)`, `fgetpos(stream, pos)`,
+`fseek(stream, offset, whence)`, `fsetpos(stream, pos)`, `ftell(stream)`, `rewind(stream)`, `perror(s)`.

@@ -1,0 +1,28 @@
+package com.github.jinahya.ffmc.stdio;
+
+import com.github.jinahya.ffmc.stddef.Stddef;
+
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.invoke.MethodHandle;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+
+final class _F_setvbuf {
+
+    /**
+     * {@code int setvbuf(FILE * restrict stream, char * restrict buf, int mode, size_t size);}, of type
+     * {@code (MemorySegment,MemorySegment,int,long)int} regardless of the size of {@code size_t}.
+     * <p>
+     * With a 4-byte {@code size_t}, the {@code long} argument for {@code size} is narrowed to its low 32 bits; callers
+     * must check the arguments first.
+     */
+    static final MethodHandle HANDLE = _Handles.longParameters(
+            _Handles.downcall("setvbuf", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, JAVA_INT, Stddef.size_t())),
+            3
+    );
+
+    private _F_setvbuf() {
+        throw new AssertionError("instantiation is not allowed");
+    }
+}
