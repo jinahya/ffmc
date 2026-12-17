@@ -15,7 +15,25 @@ API.
 
 == Current layout
 
-One package per C header; e.g. `com.github.jinahya.ffmc.stdio` for `<stdio.h>`.
+One package per C header, with one class named after the header; e.g. `Stdio` in `com.github.jinahya.ffmc.stdio`
+for `<stdio.h>`. `<string.h>` and `<math.h>` are `Cstring` and `Cmath`, after C++'s `<cstring>` and `<cmath>`, as
+`String` and `Math` would clash with `java.lang`.
+
+[cols="1,2,3"]
+|===
+|Header |Class |Functions and types
+
+|`<stddef.h>` |`stddef.Stddef` |`size_t`
+|`<stdio.h>` |`stdio.Stdio` |see below
+|`<stdlib.h>` |`stdlib.Stdlib` |`malloc`, `calloc`, `realloc`, `free`, `rand`, `srand`, `abs`, `getenv`, `strtoll`,
+`qsort`
+|`<string.h>` |`string.Cstring` |`strlen`, `strcmp`, `strerror`
+|`<math.h>` |`math.Cmath` |`sqrt`, `pow`
+|===
+
+`com.github.jinahya.ffmc.internal`, which the module does not export, holds `Segments`: the checks of segments shared
+by the bindings (`requireNonNULL`, `requireString`, `requireBytes`), and `C_STRING`, the layout of a `char *` result
+readable with `getString(0)` (e.g. `getenv`, `strerror`).
 
 ----
 Stdio                          functions and types from <stdio.h>

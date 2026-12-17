@@ -14,6 +14,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 
+import static com.github.jinahya.ffmc.internal.Segments.requireBytes;
+import static com.github.jinahya.ffmc.internal.Segments.requireNonNULL;
+import static com.github.jinahya.ffmc.internal.Segments.requireString;
+import static com.github.jinahya.ffmc.internal.Segments.terminated;
+
 /**
  * Functions from {@code <stdio.h>}.
  *
@@ -379,22 +384,6 @@ public final class Stdio {
     // ------------------------------------------------------------------------------------------------------- checks
 
     /**
-     * Checks that the specified segment is neither {@code null} nor {@link MemorySegment#NULL}.
-     *
-     * @param segment the segment to check.
-     * @param name    the name of the parameter, for messages.
-     * @return the {@code segment}.
-     * @throws NullPointerException     if {@code segment} is {@code null}.
-     * @throws IllegalArgumentException if {@code segment} is {@link MemorySegment#NULL}.
-     */
-    private static MemorySegment requireNonNULL(final MemorySegment segment, final String name) {
-        if (Objects.requireNonNull(segment, () -> name + " is null").equals(MemorySegment.NULL)) {
-            throw new IllegalArgumentException(name + " is NULL");
-        }
-        return segment;
-    }
-
-    /**
      * Checks that the specified segment is a {@code FILE *}; i.e. neither {@code null} nor {@link MemorySegment#NULL}.
      *
      * @param stream the segment to check.
@@ -404,43 +393,6 @@ public final class Stdio {
      */
     private static MemorySegment requireStream(final MemorySegment stream) {
         return requireNonNULL(stream, "stream");
-    }
-
-    /**
-     * Checks that the specified segment holds a null-terminated string within its bounds.
-     *
-     * @param s    the segment to check.
-     * @param name the name of the parameter, for messages.
-     * @return the {@code s}.
-     * @throws NullPointerException     if {@code s} is {@code null}.
-     * @throws IllegalArgumentException if {@code s} is {@link MemorySegment#NULL}, or has no null character within its
-     *                                  bounds.
-     */
-    private static MemorySegment requireString(final MemorySegment s, final String name) {
-        if (!terminated(requireNonNULL(s, name))) {
-            throw new IllegalArgumentException(
-                    name + " has no null character within its " + s.byteSize() + " byte(s)");
-        }
-        return s;
-    }
-
-    /**
-     * Checks that the specified segment has at least the specified number of bytes.
-     *
-     * @param segment the segment to check.
-     * @param n       the number of bytes required.
-     * @param name    the name of the parameter, for messages.
-     * @return the {@code segment}.
-     * @throws NullPointerException     if {@code segment} is {@code null}.
-     * @throws IllegalArgumentException if {@code segment} is {@link MemorySegment#NULL}, or is smaller than {@code n}
-     *                                  bytes.
-     */
-    private static MemorySegment requireBytes(final MemorySegment segment, final long n, final String name) {
-        if (requireNonNULL(segment, name).byteSize() < n) {
-            throw new IllegalArgumentException(
-                    name + " has " + segment.byteSize() + " byte(s); at least " + n + " required");
-        }
-        return segment;
     }
 
     /**
@@ -483,22 +435,6 @@ public final class Stdio {
             copy[i] = args[i] instanceof String s ? arena.allocateFrom(s) : args[i];
         }
         return copy;
-    }
-
-    /**
-     * Tests whether the specified segment has a null character within its bounds.
-     *
-     * @param s the segment to test.
-     * @return {@code true} if a byte of {@code s} is {@code 0}; {@code false} otherwise.
-     */
-    private static boolean terminated(final MemorySegment s) {
-        final long size = s.byteSize();
-        for (long i = 0L; i < size; i++) {
-            if (s.get(ValueLayout.JAVA_BYTE, i) == 0) {
-                return true;
-            }
-        }
-        return false;
     }
 
     // ------------------------------------------------------------------------------------------------------ fpos_t

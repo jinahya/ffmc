@@ -31,6 +31,8 @@ When citing a section, name the edition; sections were renumbered in C23:
 |--------------|--------------------------|-------------|
 | `<stdio.h>`  | §7.21                    | §7.23       |
 | `<stdlib.h>` | §7.22                    | §7.24       |
+| `<string.h>` | §7.24                    | §7.26       |
+| `<math.h>`   | §7.12                    | §7.12       |
 | memory management (`malloc`, `calloc`, `realloc`, `free`) | §7.22.3 | §7.24.3 |
 | pseudo-random sequence generation (`rand`, `srand`)       | §7.22.2 | §7.24.2 |
 
@@ -43,4 +45,6 @@ Verified against the C standard drafts so far: `malloc(size)`, `calloc(nmemb, si
 `snprintf(s, n, format, ...)`, `sprintf(s, format, ...)`, `sscanf(s, format, ...)`, `fgetc(stream)`,
 `fgets(s, n, stream)`, `fputc(c, stream)`, `getc(stream)`, `getchar(void)`, `putc(c, stream)`, `putchar(c)`,
 `ungetc(c, stream)`, `fread(ptr, size, nmemb, stream)`, `fwrite(ptr, size, nmemb, stream)`, `fgetpos(stream, pos)`,
-`fseek(stream, offset, whence)`, `fsetpos(stream, pos)`, `ftell(stream)`, `rewind(stream)`, `perror(s)`.
+`fseek(stream, offset, whence)`, `fsetpos(stream, pos)`, `ftell(stream)`, `rewind(stream)`, `perror(s)`;
+from `<stdlib.h>`: `abs(j)`, `getenv(name)`, `strtoll(nptr, endptr, base)`, `qsort(base, nmemb, size, compar)`;
+from `<string.h>`: `strlen(s)`, `strcmp(s1, s2)`, `strerror(errnum)`; from `<math.h>`: `sqrt(x)`, `pow(x, y)`.

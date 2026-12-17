@@ -3,8 +3,20 @@ package com.github.jinahya.ffmc.stdlib;
 import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.Arena;
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.util.Comparator;
 import java.util.Objects;
+
+import static com.github.jinahya.ffmc.internal.Segments.requireBytes;
+import static com.github.jinahya.ffmc.internal.Segments.requireNonNULL;
+import static com.github.jinahya.ffmc.internal.Segments.requireString;
 
 /**
  * Functions from {@code <stdlib.h>}.
@@ -149,9 +161,8 @@ public final class Stdlib {
      *
      * @param size the number of bytes to allocate.
      * @return a {@linkplain MemorySegment##wrapping-addresses zero-length} segment whose address is the allocated
-     *         memory, or
-     *         {@link MemorySegment#NULL} on failure. With {@code size} of {@code 0}, it is implementation-defined
-     *         whether {@code NULL} or a unique address, which must still be freed, is returned.
+     *         memory, or {@link MemorySegment#NULL} on failure. With {@code size} of {@code 0}, it is
+     *         implementation-defined whether {@code NULL} or a unique address, which must still be freed, is returned.
      * @throws IllegalArgumentException if {@code size} is negative, or greater than {@link Stddef#MAX_SIZE_T}.
      * @throws Throwable                if the invocation fails.
      * @see <a href="https://en.cppreference.com/w/c/memory/malloc">malloc</a>
@@ -341,8 +352,8 @@ public final class Stdlib {
     /**
      * Returns a pseudo-random integer, in the range {@code 0} to {@code RAND_MAX}, using C's {@code rand}.
      * <p>
-     * {@code RAND_MAX} is {@code 2147483647} on glibc, musl, and macOS; the C standard requires only {@code 32767}.
-     * The sequence is the same for the same seed, set with {@link #srand(long)}; without one, it is as if seeded with
+     * {@code RAND_MAX} is {@code 2147483647} on glibc, musl, and macOS; the C standard requires only {@code 32767}. The
+     * sequence is the same for the same seed, set with {@link #srand(long)}; without one, it is as if seeded with
      * {@code 1}. The state is shared by the whole process, including native code; and {@code rand} is not required to
      * avoid data races, so concurrent calls from several threads may not be safe. The quality of the sequence is
      * implementation-defined, and not suitable for cryptography.
@@ -385,6 +396,288 @@ public final class Stdlib {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
+
+    private static int _abs(final int j) throws Throwable {
+        final int result = (int) _F_abs.HANDLE.invokeExact(j);
+        return result;
+    }
+
+    /**
+     * Returns the absolute value of the specified integer using C's {@code abs}.
+     * <p>
+     * As in C, the absolute value of {@link Integer#MIN_VALUE} ({@code INT_MIN}) cannot be represented, and the result
+     * is undefined; on common platforms, {@code INT_MIN} itself is returned, as {@link Math#abs(int)} does.
+     *
+     * @param j the integer.
+     * @return the absolute value of {@code j}.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int abs(final int j) throws Throwable {
+        return _abs(j);
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+
+    private static MemorySegment _getenv(final MemorySegment name) throws Throwable {
+        return (MemorySegment) _F_getenv.HANDLE.invokeExact(name);
+    }
+
+    /**
+     * Searches the environment for the specified name using C's {@code getenv}.
+     *
+     * @param name a segment holding the null-terminated name.
+     * @return a segment, readable with {@link MemorySegment#getString(long) getString(0)}, holding the value; or
+     *         {@link MemorySegment#NULL} if not found. The value must not be modified, and may be overwritten by a
+     *         later call.
+     * @throws IllegalArgumentException if {@code name} is {@link MemorySegment#NULL}, or has no null character within
+     *                                  its bounds.
+     * @throws Throwable                if the invocation fails.
+     */
+    static MemorySegment getenv(final MemorySegment name) throws Throwable {
+        return _getenv(requireString(name, "name"));
+    }
+
+    /**
+     * Searches the environment for the specified name using C's {@code getenv}.
+     * <p>
+     * C's environment and {@link System#getenv(String)} start the same, but {@link System#getenv(String)} is a snapshot
+     * taken at JVM startup; a later change through C (e.g. {@code setenv}) is seen here only.
+     *
+     * @param arena an arena for allocating the native copy of {@code name}.
+     * @param name  the name; encoded as UTF-8.
+     * @return a segment, readable with {@link MemorySegment#getString(long) getString(0)}, holding the value; or
+     *         {@link MemorySegment#NULL} if not found. The value must not be modified, and may be overwritten by a
+     *         later call.
+     * @throws Throwable if the invocation fails.
+     */
+    public static MemorySegment getenv(final Arena arena, final String name) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(name, "name is null");
+        return _getenv(arena.allocateFrom(name));
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+
+    private static void _qsort(final MemorySegment base, final long nmemb, final long size,
+                               final MemorySegment compar)
+            throws Throwable {
+        assert nmemb >= 0L && Long.compareUnsigned(nmemb, Stddef.MAX_SIZE_T) <= 0; // see Stddef#requireValidSize_t
+        assert size >= 0L && Long.compareUnsigned(size, Stddef.MAX_SIZE_T) <= 0;
+        _F_qsort.HANDLE.invokeExact(base, nmemb, size, compar);
+    }
+
+    /**
+     * Checks the array of {@code qsort}.
+     *
+     * @param base  the array.
+     * @param nmemb the number of elements.
+     * @param size  the size of each element.
+     * @throws IllegalArgumentException if {@code base} is {@link MemorySegment#NULL}, {@code nmemb} or {@code size} is
+     *                                  not a valid {@code size_t}, {@code nmemb * size} overflows, or {@code base} is
+     *                                  smaller than {@code nmemb * size} bytes.
+     */
+    private static void checkQsort(final MemorySegment base, final long nmemb, final long size) {
+        Stddef.requireValidSize_t(nmemb);
+        Stddef.requireValidSize_t(size);
+        final long bytes;
+        try {
+            bytes = Math.multiplyExact(nmemb, size);
+        } catch (final ArithmeticException ae) {
+            throw new IllegalArgumentException("nmemb(" + nmemb + ") * size(" + size + ") overflows", ae);
+        }
+        requireBytes(base, bytes, "base");
+    }
+
+    /**
+     * Sorts the specified array, of {@code nmemb} elements of {@code size} bytes each, in ascending order of the
+     * specified C comparison function using C's {@code qsort}.
+     *
+     * @param base   the array; at least {@code nmemb * size} bytes.
+     * @param nmemb  the number of elements.
+     * @param size   the size of each element, in bytes.
+     * @param compar a pointer to a C function {@code int (*)(const void *, const void *)}, e.g. an upcall stub; must
+     *               not be {@link MemorySegment#NULL}.
+     * @throws IllegalArgumentException if {@code base} or {@code compar} is {@link MemorySegment#NULL}, {@code nmemb}
+     *                                  or {@code size} is not a valid {@code size_t}, or {@code base} is smaller than
+     *                                  {@code nmemb * size} bytes.
+     * @throws Throwable                if the invocation fails.
+     * @see #qsort(MemorySegment, long, long, Comparator)
+     */
+    public static void qsort(final MemorySegment base, final long nmemb, final long size, final MemorySegment compar)
+            throws Throwable {
+        checkQsort(base, nmemb, size);
+        _qsort(base, nmemb, size, requireNonNULL(compar, "compar"));
+    }
+
+    /**
+     * Sorts the specified array, of {@code nmemb} elements of {@code size} bytes each, in ascending order of the
+     * specified comparator using C's {@code qsort}.
+     * <p>
+     * The comparator is called back from C, through an upcall stub, with two segments of {@code size} bytes each,
+     * pointing into {@code base}. An exception thrown by the comparator would terminate the JVM, were it let out of the
+     * upcall; instead, the first one is caught, every later comparison returns {@code 0}, and it is rethrown once
+     * {@code qsort} returns, leaving {@code base} in an unspecified order.
+     *
+     * @param base   the array; at least {@code nmemb * size} bytes.
+     * @param nmemb  the number of elements.
+     * @param size   the size of each element, in bytes.
+     * @param compar the comparator.
+     * @throws IllegalArgumentException if {@code base} is {@link MemorySegment#NULL}, {@code nmemb} or {@code size} is
+     *                                  not a valid {@code size_t}, or {@code base} is smaller than {@code nmemb * size}
+     *                                  bytes.
+     * @throws Throwable                if the invocation fails, or what {@code compar} threw.
+     */
+    public static void qsort(final MemorySegment base, final long nmemb, final long size,
+                             final Comparator<? super MemorySegment> compar)
+            throws Throwable {
+        Objects.requireNonNull(compar, "compar is null");
+        checkQsort(base, nmemb, size);
+        final var guarded = new GuardedComparator(compar);
+        final var element = ValueLayout.ADDRESS.withTargetLayout(
+                MemoryLayout.sequenceLayout(size, ValueLayout.JAVA_BYTE));
+        try (var arena = Arena.ofConfined()) {
+            final var stub = Linker.nativeLinker().upcallStub(
+                    GuardedComparator.COMPARE.bindTo(guarded),
+                    FunctionDescriptor.of(ValueLayout.JAVA_INT, element, element),
+                    arena
+            );
+            _qsort(base, nmemb, size, stub);
+        }
+        guarded.rethrowIfFailed();
+    }
+
+    /**
+     * A comparator called back from C, which must not throw; the first failure is kept, to be rethrown after the call.
+     */
+    private static final class GuardedComparator {
+
+        private static final MethodHandle COMPARE;
+
+        static {
+            try {
+                COMPARE = MethodHandles.lookup().findVirtual(
+                        GuardedComparator.class, "compare",
+                        MethodType.methodType(int.class, MemorySegment.class, MemorySegment.class)
+                );
+            } catch (final ReflectiveOperationException roe) {
+                throw new ExceptionInInitializerError(roe);
+            }
+        }
+
+        private GuardedComparator(final Comparator<? super MemorySegment> delegate) {
+            super();
+            this.delegate = delegate;
+        }
+
+        private int compare(final MemorySegment a, final MemorySegment b) {
+            if (failure != null) {
+                return 0;
+            }
+            try {
+                return delegate.compare(a, b);
+            } catch (final Throwable t) {
+                failure = t;
+                return 0;
+            }
+        }
+
+        private void rethrowIfFailed() throws Throwable {
+            if (failure != null) {
+                throw failure;
+            }
+        }
+
+        private final Comparator<? super MemorySegment> delegate;
+
+        private Throwable failure;
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+
+    private static long _strtoll(final MemorySegment nptr, final MemorySegment endptr, final int base)
+            throws Throwable {
+        final long result = (long) _F_strtoll.HANDLE.invokeExact(nptr, endptr, base);
+        return result;
+    }
+
+    private static long _strtoll(final MemorySegment nptr, final MemorySegment endptr, final int base,
+                                 final MemorySegment state)
+            throws Throwable {
+        final long result = (long) _F_strtoll.HANDLE_CAPTURING_ERRNO.invokeExact(state, nptr, endptr, base);
+        return result;
+    }
+
+    /**
+     * Checks the arguments of {@code strtoll}.
+     *
+     * @param nptr   the string.
+     * @param endptr the {@code char **}, or {@link MemorySegment#NULL}.
+     */
+    private static void checkStrtoll(final MemorySegment nptr, final MemorySegment endptr) {
+        requireString(nptr, "nptr");
+        if (!Objects.requireNonNull(endptr, "endptr is null").equals(MemorySegment.NULL)) {
+            requireBytes(endptr, ValueLayout.ADDRESS.byteSize(), "endptr");
+        }
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code long long} using C's {@code strtoll}.
+     * <p>
+     * Out-of-range values are clamped to {@link Long#MIN_VALUE} or {@link Long#MAX_VALUE}, with {@code errno} set to
+     * {@code ERANGE}; but {@code errno} is not observable here, as the JVM may change it before this method returns.
+     * Use {@link #strtoll(MemorySegment, MemorySegment, int, MemorySegment)} to capture it.
+     *
+     * @param nptr   a segment holding the null-terminated string.
+     * @param endptr a {@code char **} to store a pointer to the first character not converted into; or
+     *               {@link MemorySegment#NULL}. Compare its value's {@link MemorySegment#address() address} with
+     *               {@code nptr}'s to learn how many bytes were converted; none if equal.
+     * @param base   the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
+     *               {@code 36}.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws IllegalArgumentException if {@code nptr} is {@link MemorySegment#NULL} or has no null character within
+     *                                  its bounds, or {@code endptr} is smaller than a pointer.
+     * @throws Throwable                if the invocation fails.
+     */
+    public static long strtoll(final MemorySegment nptr, final MemorySegment endptr, final int base)
+            throws Throwable {
+        checkStrtoll(nptr, endptr);
+        return _strtoll(nptr, endptr, base);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code long long} using C's {@code strtoll}, and
+     * captures {@code errno} into the specified segment.
+     * <p>
+     * Read the captured {@code errno} with:
+     * {@snippet :
+     * var layout = Linker.Option.captureStateLayout();
+     * var state = arena.allocate(layout);
+     * long value = Stdlib.strtoll(nptr, endptr, 10, state);
+     * int errno = (int) layout.varHandle(MemoryLayout.PathElement.groupElement("errno")).get(state, 0L);
+     * }
+     * <p>
+     * C sets {@code errno} on failure, but does not clear it on success; the value captured is meaningful only when the
+     * result is {@link Long#MIN_VALUE} or {@link Long#MAX_VALUE}, where {@code ERANGE} tells an out-of-range input.
+     *
+     * @param nptr   a segment holding the null-terminated string.
+     * @param endptr a {@code char **} to store a pointer to the first character not converted into; or
+     *               {@link MemorySegment#NULL}.
+     * @param base   the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
+     *               {@code 36}.
+     * @param state  a segment of {@link Linker.Option#captureStateLayout()} to capture {@code errno} into.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws IllegalArgumentException if {@code nptr} is {@link MemorySegment#NULL} or has no null character within
+     *                                  its bounds, {@code endptr} is smaller than a pointer, or {@code state} is
+     *                                  {@link MemorySegment#NULL} or smaller than the capture state layout.
+     * @throws Throwable                if the invocation fails.
+     */
+    public static long strtoll(final MemorySegment nptr, final MemorySegment endptr, final int base,
+                               final MemorySegment state)
+            throws Throwable {
+        checkStrtoll(nptr, endptr);
+        requireBytes(state, Linker.Option.captureStateLayout().byteSize(), "state");
+        return _strtoll(nptr, endptr, base, state);
+    }
 
     private Stdlib() {
         throw new AssertionError("instantiation is not allowed");
