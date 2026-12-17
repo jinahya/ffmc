@@ -23,11 +23,14 @@ Stdio                          functions from <stdio.h>
 │   ├── EOF(), SEEK_SET(), SEEK_CUR(), SEEK_END(), _IOFBF(), _IOLBF(), _IONBF()
 │   ├── BUFSIZ(), FILENAME_MAX(), FOPEN_MAX(), L_tmpnam(), TMP_MAX()
 │   └── stdin(), stdout(), stderr()   (+ overloads taking a fallback Supplier)
+├── clearerr(MemorySegment)
 ├── ferror(MemorySegment)
 ├── fflush(MemorySegment)
+├── fputs(MemorySegment, MemorySegment)
+├── fputs(Arena, String, MemorySegment)
 └── puts(Arena, String)
 
-_F_puts, _F_ferror, _F_fflush  package-private holders of downcall handles
+_F_puts, _F_fputs, _F_clearerr, _F_ferror, _F_fflush  package-private holders of downcall handles
 ----
 
 === Functions

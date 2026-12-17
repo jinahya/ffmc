@@ -27,8 +27,8 @@ public final class Stdio {
      * methods of platform-dependent values throw an {@link UnsupportedOperationException}, and methods of the standard
      * streams use their {@code fallback}s.
      * <p>
-     * Not included are {@code NULL} ({@link MemorySegment#NULL}), and the optional Annex K macros
-     * ({@code L_tmpnam_s}, {@code TMP_MAX_S}).
+     * Not included are {@code NULL} ({@link MemorySegment#NULL}), and the optional Annex K macros ({@code L_tmpnam_s},
+     * {@code TMP_MAX_S}).
      */
     public static final class Macro {
 
@@ -223,8 +223,8 @@ public final class Stdio {
         }
 
         /**
-         * Returns the value of {@code FOPEN_MAX}; the minimum number of files the implementation guarantees can be
-         * open simultaneously.
+         * Returns the value of {@code FOPEN_MAX}; the minimum number of files the implementation guarantees can be open
+         * simultaneously.
          *
          * @return the value of {@code FOPEN_MAX}; {@code 16} on glibc, {@code 1000} on musl, {@code 20} on macOS.
          * @throws UnsupportedOperationException if the value is not known for the current platform.
@@ -248,7 +248,7 @@ public final class Stdio {
          * Returns the value of {@code TMP_MAX}; the minimum number of unique file names {@code tmpnam} can generate.
          *
          * @return the value of {@code TMP_MAX}; {@code 238328} on glibc, {@code 10000} on musl, {@code 308915776} on
-         * macOS.
+         *         macOS.
          * @throws UnsupportedOperationException if the value is not known for the current platform.
          */
         public static int TMP_MAX() {
@@ -307,8 +307,8 @@ public final class Stdio {
          * Returns the value of C's {@code stdout}, or the value of the specified supplier when the platform's
          * {@code stdout} variable is not known.
          * <p>
-         * {@code stdout} is a macro, not a function; this method reads the platform-specific global variable behind
-         * it, which is {@code stdout} on glibc/musl, and {@code __stdoutp} on macOS/FreeBSD. On other platforms (e.g.
+         * {@code stdout} is a macro, not a function; this method reads the platform-specific global variable behind it,
+         * which is {@code stdout} on glibc/musl, and {@code __stdoutp} on macOS/FreeBSD. On other platforms (e.g.
          * Windows, where {@code stdout} is {@code __acrt_iob_func(1)}), the {@code fallback} is used. Neither the value
          * nor the {@code fallback}'s result is cached, so a {@code freopen} on {@code stdout} is honoured.
          *
@@ -367,6 +367,35 @@ public final class Stdio {
     // -----------------------------------------------------------------------------------------------------------------
 
     /**
+     * Invokes C's {@code clearerr} with the specified stream.
+     *
+     * @param stream a segment holding a {@code FILE *}.
+     * @throws Throwable if the invocation fails.
+     */
+    private static void _clearerr(final MemorySegment stream) throws Throwable {
+        _F_clearerr.HANDLE.invokeExact(stream);
+    }
+
+    /**
+     * Clears the end-of-file and error indicators of the specified stream using C's {@code clearerr}.
+     * <p>
+     * The indicators are sticky; this is how a caller resets the indicator that {@link #ferror(MemorySegment) ferror}
+     * tests.
+     *
+     * @param stream a {@code FILE *}, e.g. {@link Macro#stdout() stdout}; must not be {@link MemorySegment#NULL}.
+     * @throws IllegalArgumentException if {@code stream} is {@link MemorySegment#NULL}.
+     * @throws Throwable                if the invocation fails.
+     */
+    public static void clearerr(final MemorySegment stream) throws Throwable {
+        if (Objects.requireNonNull(stream, "stream is null").equals(MemorySegment.NULL)) {
+            throw new IllegalArgumentException("stream is NULL");
+        }
+        _clearerr(stream);
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+
+    /**
      * Invokes C's {@code ferror} with the specified stream.
      *
      * @param stream a segment holding a {@code FILE *}.
@@ -419,6 +448,92 @@ public final class Stdio {
     public static int fflush(final MemorySegment stream) throws Throwable {
         Objects.requireNonNull(stream, "stream is null");
         return _fflush(stream);
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+
+    /**
+     * Tests whether the specified segment has a null character within its bounds.
+     *
+     * @param s the segment to test.
+     * @return {@code true} if a byte of {@code s} is {@code 0}; {@code false} otherwise.
+     */
+    private static boolean terminated(final MemorySegment s) {
+        final long size = s.byteSize();
+        for (long i = 0L; i < size; i++) {
+            if (s.get(ValueLayout.JAVA_BYTE, i) == 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Invokes C's {@code fputs} with the specified null-terminated string and stream.
+     *
+     * @param s      a segment holding a null-terminated string.
+     * @param stream a segment holding a {@code FILE *}.
+     * @return the result of {@code fputs}.
+     * @throws Throwable if the invocation fails.
+     */
+    private static int _fputs(final MemorySegment s, final MemorySegment stream) throws Throwable {
+        final int result = (int) _F_fputs.HANDLE.invokeExact(s, stream);
+        return result;
+    }
+
+    /**
+     * Writes the specified null-terminated string to the specified stream using C's {@code fputs}.
+     * <p>
+     * This is the overload for a string already in native memory; see {@link #fputs(Arena, String, MemorySegment)} for
+     * one taking a Java {@link String}. No newline is appended.
+     *
+     * <p>
+     * The terminating null character of {@code s} must lie within {@code s}'s bounds, so that {@code fputs} never reads
+     * past them. A pointer received from C is a zero-length segment, whose bounds hold nothing; give it its size with
+     * {@link MemorySegment#reinterpret(long)} first, e.g. {@code reinterpret(Long.MAX_VALUE)} when the size is not
+     * known and the string is trusted to be terminated.
+     *
+     * @param s      a segment holding a null-terminated string; must not be {@link MemorySegment#NULL}.
+     * @param stream a {@code FILE *}, e.g. {@link Macro#stderr() stderr}; must not be {@link MemorySegment#NULL}.
+     * @return a non-negative value on success, or {@code EOF} on failure.
+     * @throws IllegalArgumentException if {@code s} or {@code stream} is {@link MemorySegment#NULL}, or {@code s} has
+     *                                  no null character within its bounds.
+     * @throws Throwable                if the invocation fails.
+     */
+    static int fputs(final MemorySegment s, final MemorySegment stream) throws Throwable {
+        if (Objects.requireNonNull(s, "s is null").equals(MemorySegment.NULL)) {
+            throw new IllegalArgumentException("s is NULL");
+        }
+        if (!terminated(s)) {
+            throw new IllegalArgumentException("s has no null character within its " + s.byteSize() + " byte(s)");
+        }
+        if (Objects.requireNonNull(stream, "stream is null").equals(MemorySegment.NULL)) {
+            throw new IllegalArgumentException("stream is NULL");
+        }
+        return _fputs(s, stream);
+    }
+
+    /**
+     * Writes the specified string to the specified stream using C's {@code fputs}.
+     * <p>
+     * Unlike {@link #puts(Arena, String) puts}, no newline is appended. As with {@code puts}, a buffered stream may
+     * report success having only copied into its buffer; call {@link #fflush(MemorySegment) fflush} and
+     * {@link #ferror(MemorySegment) ferror} on the stream to learn whether the actual write succeeded.
+     *
+     * @param arena  an arena for allocating the native copy of {@code s}.
+     * @param s      the string to write; encoded as UTF-8.
+     * @param stream a {@code FILE *}, e.g. {@link Macro#stderr() stderr}; must not be {@link MemorySegment#NULL}.
+     * @return a non-negative value on success, or {@code EOF} on failure.
+     * @throws IllegalArgumentException if {@code stream} is {@link MemorySegment#NULL}.
+     * @throws Throwable                if the invocation fails.
+     */
+    public static int fputs(final Arena arena, final String s, final MemorySegment stream) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s, "s is null");
+        if (Objects.requireNonNull(stream, "stream is null").equals(MemorySegment.NULL)) {
+            throw new IllegalArgumentException("stream is NULL");
+        }
+        return _fputs(arena.allocateFrom(s), stream); // allocateFrom always terminates
     }
 
     // -----------------------------------------------------------------------------------------------------------------

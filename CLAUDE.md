@@ -35,4 +35,5 @@ When citing a section, name the edition; sections were renumbered in C23:
 | pseudo-random sequence generation (`rand`, `srand`)       | §7.22.2 | §7.24.2 |
 
 Verified against the C standard drafts so far: `malloc(size)`, `calloc(nmemb, size)`, `realloc(ptr, size)`,
-`free(ptr)`, `rand(void)`, `srand(seed)`, `puts(s)`, `fflush(stream)`, `ferror(stream)`.
+`free(ptr)`, `rand(void)`, `srand(seed)`, `puts(s)`, `fputs(s, stream)`, `fflush(stream)`, `ferror(stream)`,
+`clearerr(stream)`.
