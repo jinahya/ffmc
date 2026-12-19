@@ -48,3 +48,6 @@ Verified against the C standard drafts so far: `malloc(size)`, `calloc(nmemb, si
 `fseek(stream, offset, whence)`, `fsetpos(stream, pos)`, `ftell(stream)`, `rewind(stream)`, `perror(s)`;
 from `<stdlib.h>`: `abs(j)`, `getenv(name)`, `strtoll(nptr, endptr, base)`, `qsort(base, nmemb, size, compar)`;
 from `<string.h>`: `strlen(s)`, `strcmp(s1, s2)`, `strerror(errnum)`; from `<math.h>`: `sqrt(x)`, `pow(x, y)`.
+Bound from N3220 Synopses by batch 1 (C23): all of `<ctype.h>` (`int isalnum(int c)`, ...); the rest of `<string.h>`
+and `<stdlib.h>`; the `double`/`float` functions of `<math.h>`. Note `powr(double y, double x)`: N3220's Synopsis
+names the base `y`, though its Description says "x raised to the power y"; the Synopsis names are kept.

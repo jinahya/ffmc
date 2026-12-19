@@ -6,6 +6,7 @@
  * {@code --enable-native-access=ffmc}.
  */
 module ffmc {
+    exports com.github.jinahya.ffmc.ctype;
     exports com.github.jinahya.ffmc.math;
     exports com.github.jinahya.ffmc.stddef;
     exports com.github.jinahya.ffmc.stdio;
