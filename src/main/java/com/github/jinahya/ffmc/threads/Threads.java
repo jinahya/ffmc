@@ -272,15 +272,39 @@ public final class Threads {
     // --------------------------------------------------------------------------------------------------------- checks
 
     private static MemorySegment requireCnd(final MemorySegment cond) {
-        return requireWritableBytes(cond, cnd_t().byteSize(), "cond");
+        return requireWritableObject(cond, cnd_t(), "cond");
     }
 
     private static MemorySegment requireMtx(final MemorySegment mtx) {
-        return requireWritableBytes(mtx, mtx_t().byteSize(), "mtx");
+        return requireWritableObject(mtx, mtx_t(), "mtx");
     }
 
     private static MemorySegment requireTimespec(final MemorySegment ts, final String name) {
-        return requireBytes(ts, Time.timespec().byteSize(), name);
+        return requireAligned(requireBytes(ts, Time.timespec().byteSize(), name), Time.timespec(), name);
+    }
+
+    /**
+     * Checks that the specified segment, which C writes, can hold an object of the specified layout: not
+     * {@link MemorySegment#NULL}, large enough, not read-only, and aligned; a misaligned synchronization object may
+     * fault, or fail atomic operations.
+     *
+     * @param segment the segment to check.
+     * @param layout  the layout of the object.
+     * @param name    the name of the parameter, for messages.
+     * @return the {@code segment}.
+     */
+    private static MemorySegment requireWritableObject(final MemorySegment segment, final MemoryLayout layout,
+                                                       final String name) {
+        return requireAligned(requireWritableBytes(segment, layout.byteSize(), name), layout, name);
+    }
+
+    private static MemorySegment requireAligned(final MemorySegment segment, final MemoryLayout layout,
+                                                final String name) {
+        if (segment.address() % layout.byteAlignment() != 0L) {
+            throw new IllegalArgumentException(
+                    name + "(" + segment + ") is not aligned to " + layout.byteAlignment() + " bytes");
+        }
+        return segment;
     }
 
     /**
@@ -446,7 +470,7 @@ public final class Threads {
      * @see #call_once(MemorySegment, Runnable)
      */
     public static void call_once(final MemorySegment flag, final MemorySegment func) throws Throwable {
-        requireWritableBytes(flag, once_flag().byteSize(), "flag");
+        requireWritableObject(flag, once_flag(), "flag");
         _call_once(flag, requireNonNULL(func, "func"));
     }
 
@@ -474,7 +498,7 @@ public final class Threads {
      */
     public static void call_once(final MemorySegment flag, final Runnable func) throws Throwable {
         Objects.requireNonNull(func, "func is null");
-        requireWritableBytes(flag, once_flag().byteSize(), "flag");
+        requireWritableObject(flag, once_flag(), "flag");
         final var once = new Once(func);
         try (var arena = Arena.ofConfined()) {
             final var stub = Linker.nativeLinker().upcallStub(
@@ -822,7 +846,7 @@ public final class Threads {
      */
     public static int thrd_create(final MemorySegment thr, final MemorySegment func, final MemorySegment arg)
             throws Throwable {
-        requireWritableBytes(thr, thrd_t().byteSize(), "thr");
+        requireWritableObject(thr, thrd_t(), "thr");
         requireNonNULL(func, "func");
         Objects.requireNonNull(arg, "arg is null");
         return _thrd_create(thr, func, arg);
@@ -875,7 +899,7 @@ public final class Threads {
         requireAlive(arena);
         Objects.requireNonNull(func, "func is null");
         Objects.requireNonNull(arg, "arg is null");
-        requireWritableBytes(thr, thrd_t().byteSize(), "thr");
+        requireWritableObject(thr, thrd_t(), "thr");
         final var stub = Linker.nativeLinker().upcallStub(
                 MethodHandles.insertArguments(Upcalls.START, 0, func, Constant.thrd_error()),
                 FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS),
@@ -999,7 +1023,7 @@ public final class Threads {
     public static int thrd_join(final long thr, final MemorySegment res) throws Throwable {
         Objects.requireNonNull(res, "res is null");
         if (!res.equals(MemorySegment.NULL)) {
-            requireWritableBytes(res, ValueLayout.JAVA_INT.byteSize(), "res");
+            requireWritableObject(res, ValueLayout.JAVA_INT, "res");
         }
         requireKnown("thrd_t");
         return _thrd_join(thr, res);
@@ -1037,7 +1061,7 @@ public final class Threads {
         requireTimespec(duration, "duration");
         Objects.requireNonNull(remaining, "remaining is null");
         if (!remaining.equals(MemorySegment.NULL)) {
-            requireWritableBytes(remaining, Time.timespec().byteSize(), "remaining");
+            requireWritableObject(remaining, Time.timespec(), "remaining");
         }
         return _thrd_sleep(duration, remaining);
     }
@@ -1084,7 +1108,7 @@ public final class Threads {
      * @see #tss_create(Arena, MemorySegment, Consumer)
      */
     public static int tss_create(final MemorySegment key, final MemorySegment dtor) throws Throwable {
-        requireWritableBytes(key, tss_t().byteSize(), "key");
+        requireWritableObject(key, tss_t(), "key");
         Objects.requireNonNull(dtor, "dtor is null");
         return _tss_create(key, dtor);
     }
@@ -1124,7 +1148,7 @@ public final class Threads {
             throws Throwable {
         requireAlive(arena);
         Objects.requireNonNull(dtor, "dtor is null");
-        requireWritableBytes(key, tss_t().byteSize(), "key");
+        requireWritableObject(key, tss_t(), "key");
         final var stub = Linker.nativeLinker().upcallStub(
                 Upcalls.DESTROY.bindTo(dtor),
                 FunctionDescriptor.ofVoid(ValueLayout.ADDRESS),

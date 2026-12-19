@@ -484,23 +484,32 @@ class ThreadsTest {
             final var arg = new AtomicLong();
             final var self = new AtomicLong();
             final var thread = new AtomicReference<Thread>();
+            final var started = new java.util.concurrent.CountDownLatch(1);
+            final var compared = new java.util.concurrent.CountDownLatch(1);
             assertEquals(thrd_success(), Threads.thrd_create(arena, thr, a -> {
                 arg.set(a.address());
                 thread.set(Thread.currentThread());
                 try {
                     self.set(Threads.thrd_current());
+                    started.countDown();
+                    compared.await(); // the identifiers are compared while this thread is alive
                 } catch (final Throwable t) {
                     throw new RuntimeException(t);
                 }
                 return 42;
             }, MemorySegment.ofAddress(31L)));
             final long t = thr.get(Threads.thrd_t(), 0L);
+            started.await();
+            try {
+                assertNotEquals(0, Threads.thrd_equal(t, self.get()));
+                assertEquals(0, Threads.thrd_equal(main, self.get()));
+            } finally {
+                compared.countDown();
+            }
             assertEquals(thrd_success(), Threads.thrd_join(t, res));
             assertEquals(42, res.get(ValueLayout.JAVA_INT, 0L));
             assertEquals(31L, arg.get());
             assertNotEquals(Thread.currentThread(), thread.get());
-            assertNotEquals(0, Threads.thrd_equal(t, self.get()));
-            assertEquals(0, Threads.thrd_equal(main, self.get()));
         }
     }
 
@@ -526,26 +535,47 @@ class ThreadsTest {
     }
 
     /**
-     * Creates threads with a C function: {@code thrd_exit}, as a {@code thrd_start_t}, which the new thread calls with
-     * {@code arg}. The types differ ({@code void (*)(int)} and {@code int (*)(void *)}), but on 64-bit x86_64 and
-     * aarch64 both pass their first argument in the same register, so {@code thrd_exit} gets the low 32 bits of
-     * {@code arg}; the new thread runs no Java code, and so may end with {@code thrd_exit}.
+     * A function pointer of the type {@code thrd_start_t}, {@code int (*)(void *)}, which returns the low 32 bits of
+     * its argument; in the global arena, as a detached thread may run it after a test ends.
+     */
+    private static final MemorySegment START;
+
+    static {
+        try {
+            START = java.lang.foreign.Linker.nativeLinker().upcallStub(
+                    java.lang.invoke.MethodHandles.lookup().findStatic(
+                            ThreadsTest.class, "start",
+                            java.lang.invoke.MethodType.methodType(int.class, MemorySegment.class)),
+                    java.lang.foreign.FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS),
+                    Arena.global());
+        } catch (final ReflectiveOperationException roe) {
+            throw new ExceptionInInitializerError(roe);
+        }
+    }
+
+    private static int start(final MemorySegment arg) {
+        return (int) arg.address();
+    }
+
+    /**
+     * Creates threads with a function pointer of the exact type {@code thrd_start_t}. ({@code thrd_exit} is not
+     * tested: calling it from a thread running Java code would end the thread under the JVM's frames.)
      */
     @Test
     void thrd_create_cFunction() throws Throwable {
         assumeThreads();
-        final var thrd_exit = Handles.find("thrd_exit").orElseThrow();
+        final var func = START;
         try (var arena = Arena.ofConfined()) {
             final var thr = arena.allocate(Threads.thrd_t());
             final var res = arena.allocate(ValueLayout.JAVA_INT);
-            assertEquals(thrd_success(), Threads.thrd_create(thr, thrd_exit, MemorySegment.ofAddress(42L)));
+            assertEquals(thrd_success(), Threads.thrd_create(thr, func, MemorySegment.ofAddress(42L)));
             assertEquals(thrd_success(), Threads.thrd_join(thr.get(Threads.thrd_t(), 0L), res));
             assertEquals(42, res.get(ValueLayout.JAVA_INT, 0L));
             // detached
-            assertEquals(thrd_success(), Threads.thrd_create(thr, thrd_exit, MemorySegment.NULL));
+            assertEquals(thrd_success(), Threads.thrd_create(thr, func, MemorySegment.NULL));
             assertEquals(thrd_success(), Threads.thrd_detach(thr.get(Threads.thrd_t(), 0L)));
             // joined, without the result
-            assertEquals(thrd_success(), Threads.thrd_create(thr, thrd_exit, MemorySegment.NULL));
+            assertEquals(thrd_success(), Threads.thrd_create(thr, func, MemorySegment.NULL));
             assertEquals(thrd_success(), Threads.thrd_join(thr.get(Threads.thrd_t(), 0L), MemorySegment.NULL));
         }
     }
@@ -553,8 +583,8 @@ class ThreadsTest {
     @Test
     void thrd_create_checks() {
         assumeThreads();
-        final var func = Handles.find("thrd_exit").orElseThrow();
         try (var arena = Arena.ofConfined()) {
+            final var func = START; // never called
             final var thr = arena.allocate(Threads.thrd_t());
             assertThrows(IllegalArgumentException.class,
                          () -> Threads.thrd_create(MemorySegment.NULL, func, MemorySegment.NULL));
@@ -682,6 +712,21 @@ class ThreadsTest {
             }));
             assertThrows(NullPointerException.class, () -> Threads.tss_create(key, null));
             assertThrows(NullPointerException.class, () -> Threads.tss_set(0, null));
+        }
+    }
+
+    @Test
+    void misalignedObjectsAreRejected() {
+        assumeThreads();
+        try (var arena = Arena.ofConfined()) {
+            final var mtx = arena.allocate(Threads.mtx_t().byteSize() + 8L, 8L).asSlice(1L, Threads.mtx_t().byteSize());
+            assertThrows(IllegalArgumentException.class, () -> Threads.mtx_init(mtx, Threads.Constant.mtx_plain()));
+            final var cond = arena.allocate(Threads.cnd_t().byteSize() + 8L, 8L)
+                    .asSlice(4L, Threads.cnd_t().byteSize());
+            assertThrows(IllegalArgumentException.class, () -> Threads.cnd_init(cond));
+            final var flag = arena.allocate(8L, 4L).asSlice(1L, Threads.once_flag().byteSize());
+            assertThrows(IllegalArgumentException.class,
+                         () -> Threads.call_once(flag, Handles.find("thrd_yield").orElseThrow()));
         }
     }
 }
