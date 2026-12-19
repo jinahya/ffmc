@@ -1,0 +1,30 @@
+package com.github.jinahya.ffmc.wchar;
+
+import com.github.jinahya.ffmc.internal.Handles;
+import com.github.jinahya.ffmc.stddef.Stddef;
+
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.invoke.MethodHandle;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+
+final class _F_mbrlen {
+
+    /**
+     * {@code size_t mbrlen(const char * restrict s, size_t n, mbstate_t * restrict ps);}
+     * <p>
+     * Of type {@code (MemorySegment,long,MemorySegment)long} regardless of the size of {@code size_t}. With a 4-byte
+     * {@code size_t}, the {@code long} argument for {@code n} is narrowed to its low 32 bits, and the result is
+     * zero-extended; callers must check the argument first.
+     */
+    static final MethodHandle HANDLE;
+
+    static {
+        final var descriptor = FunctionDescriptor.of(Stddef.size_t(), ADDRESS, Stddef.size_t(), ADDRESS);
+        HANDLE = Handles.unsignedResult(Handles.longParameters(Handles.downcall("mbrlen", descriptor), 1));
+    }
+
+    private _F_mbrlen() {
+        throw new AssertionError("instantiation is not allowed");
+    }
+}

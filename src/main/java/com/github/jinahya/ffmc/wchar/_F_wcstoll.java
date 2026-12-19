@@ -1,0 +1,34 @@
+package com.github.jinahya.ffmc.wchar;
+
+import com.github.jinahya.ffmc.internal.Handles;
+
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.invoke.MethodHandle;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+
+final class _F_wcstoll {
+
+    /**
+     * {@code long long int wcstoll(const wchar_t * restrict nptr, wchar_t ** restrict endptr, int base);}
+     */
+    static final MethodHandle HANDLE;
+
+    /**
+     * The same as {@link #HANDLE}, capturing {@code errno}; whose first parameter is a segment of
+     * {@link Linker.Option#captureStateLayout()}.
+     */
+    static final MethodHandle HANDLE_CAPTURING_ERRNO;
+
+    static {
+        final var descriptor = FunctionDescriptor.of(Handles.C_LONG_LONG, ADDRESS, ADDRESS, JAVA_INT);
+        HANDLE = Handles.downcall("wcstoll", descriptor);
+        HANDLE_CAPTURING_ERRNO = Handles.downcall("wcstoll", descriptor, Linker.Option.captureCallState("errno"));
+    }
+
+    private _F_wcstoll() {
+        throw new AssertionError("instantiation is not allowed");
+    }
+}
