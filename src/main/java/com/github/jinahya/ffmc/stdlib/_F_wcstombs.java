@@ -1,0 +1,33 @@
+package com.github.jinahya.ffmc.stdlib;
+
+import com.github.jinahya.ffmc.internal.Handles;
+import com.github.jinahya.ffmc.stddef.Stddef;
+
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.invoke.MethodHandle;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+
+final class _F_wcstombs {
+
+    /**
+     * {@code size_t wcstombs(char * restrict s, const wchar_t * restrict pwcs, size_t n);}, of type
+     * {@code (MemorySegment,MemorySegment,long)long} regardless of the size of {@code size_t}.
+     * <p>
+     * With a 4-byte {@code size_t}, the {@code long} argument is narrowed to its low 32 bits, and the result is
+     * zero-extended; callers must check the argument first.
+     */
+    static final MethodHandle HANDLE = Handles.unsignedResult(
+            Handles.longParameters(
+                    Handles.downcall(
+                            "wcstombs",
+                            FunctionDescriptor.of(Stddef.size_t(), ADDRESS, ADDRESS, Stddef.size_t())
+                    ),
+                    2
+            )
+    );
+
+    private _F_wcstombs() {
+        throw new AssertionError("instantiation is not allowed");
+    }
+}
