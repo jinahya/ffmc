@@ -1,0 +1,31 @@
+package com.github.jinahya.ffmc.string;
+
+import com.github.jinahya.ffmc.internal.Handles;
+import com.github.jinahya.ffmc.stddef.Stddef;
+
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.invoke.MethodHandle;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+
+final class _F_memcpy {
+
+    /**
+     * {@code void *memcpy(void * restrict s1, const void * restrict s2, size_t n);}, of type
+     * {@code (MemorySegment,MemorySegment,long)MemorySegment} regardless of the size of {@code size_t}.
+     * <p>
+     * With a 4-byte {@code size_t}, the {@code long} argument for {@code n} is narrowed to its low 32 bits; callers
+     * must check the argument first.
+     */
+    static final MethodHandle HANDLE = Handles.longParameters(
+            Handles.downcall(
+                    "memcpy",
+                    FunctionDescriptor.of(ADDRESS, ADDRESS, ADDRESS, Stddef.size_t())
+            ),
+            2
+    );
+
+    private _F_memcpy() {
+        throw new AssertionError("instantiation is not allowed");
+    }
+}

@@ -1,0 +1,24 @@
+package com.github.jinahya.ffmc.math;
+
+import com.github.jinahya.ffmc.internal.Handles;
+
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.invoke.MethodHandle;
+
+import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
+
+final class _F_fabs {
+
+    /**
+     * {@code double fabs(double x);}
+     */
+    static final MethodHandle HANDLE;
+
+    static {
+        HANDLE = Handles.downcall("fabs", FunctionDescriptor.of(JAVA_DOUBLE, JAVA_DOUBLE));
+    }
+
+    private _F_fabs() {
+        throw new AssertionError("instantiation is not allowed");
+    }
+}
