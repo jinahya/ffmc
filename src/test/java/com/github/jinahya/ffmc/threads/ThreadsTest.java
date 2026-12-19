@@ -504,6 +504,7 @@ class ThreadsTest {
                         failure.compareAndSet(null, new AssertionError("not released"));
                     }
                 } catch (final InterruptedException ie) {
+                    failure.compareAndSet(null, ie);
                     Thread.currentThread().interrupt();
                 }
                 return 42;
