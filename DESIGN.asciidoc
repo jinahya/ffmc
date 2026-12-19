@@ -293,3 +293,30 @@ Considerations:
 
 Migration path: define the interfaces first, with the current hand-written code as the single implementation; then
 replace the implementation with jextract-based glue without changing the API seen by callers.
+
+== Testing with other C libraries
+
+`docker.maven.sh` runs Maven in an official https://hub.docker.com/_/maven[Maven image]; the image's C library is the
+one the bindings link to. `PLATFORM` chooses the architecture, emulated if not the host's.
+
+[source,shell]
+----
+sh docker.maven.sh 3-eclipse-temurin-25-alpine clean verify          # musl
+PLATFORM=linux/amd64 sh docker.maven.sh 3-amazoncorretto-25 clean verify # glibc 2.34, x86_64
+----
+
+`docker.maven.libc.sh` runs `clean verify` with each of these, on both `linux/arm64` and `linux/amd64`:
+
+[cols="1,2"]
+|===
+|Image |C library
+
+|`maven:3-eclipse-temurin-25` |glibc 2.43 (Ubuntu)
+|`maven:3-amazoncorretto-25` |glibc 2.34 (Amazon Linux); older than most C23 additions
+|`maven:3-eclipse-temurin-25-alpine` |musl
+|===
+
+An older C library may export a function under its C23 name with an earlier signature; such a handle throws an
+`UnsatisfiedLinkError` instead (`Handles.unusable`). Found so far: `totalorder` and `totalordermag` (and their `f`
+variants) before glibc 2.31, and the `fromfp` family (`fromfp`, `ufromfp`, `fromfpx`, `ufromfpx`, and their `f`
+variants) before glibc 2.43, which exports those of ISO/IEC TS 18661-1, returning an integer.
