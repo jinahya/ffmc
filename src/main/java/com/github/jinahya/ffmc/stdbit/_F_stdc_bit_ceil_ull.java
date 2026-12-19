@@ -1,0 +1,21 @@
+package com.github.jinahya.ffmc.stdbit;
+
+import com.github.jinahya.ffmc.internal.Handles;
+
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.invoke.MethodHandle;
+
+final class _F_stdc_bit_ceil_ull {
+
+    /**
+     * {@code unsigned long long int stdc_bit_ceil_ull(unsigned long long int value);}
+     */
+    static final MethodHandle HANDLE = Handles.downcall(
+            "stdc_bit_ceil_ull",
+            FunctionDescriptor.of(Handles.C_LONG_LONG, Handles.C_LONG_LONG)
+    );
+
+    private _F_stdc_bit_ceil_ull() {
+        throw new AssertionError("instantiation is not allowed");
+    }
+}
