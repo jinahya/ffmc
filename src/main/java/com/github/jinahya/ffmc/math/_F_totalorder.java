@@ -1,6 +1,7 @@
 package com.github.jinahya.ffmc.math;
 
 import com.github.jinahya.ffmc.internal.Handles;
+import com.github.jinahya.ffmc.internal.Libc;
 
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.invoke.MethodHandle;
@@ -16,7 +17,11 @@ final class _F_totalorder {
     static final MethodHandle HANDLE;
 
     static {
-        HANDLE = Handles.downcall("totalorder", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS));
+        // glibc before 2.31 exports totalorder taking its arguments by value, not by pointer as C23 does
+        final var descriptor = FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS);
+        HANDLE = Libc.glibcOlderThan(2, 31)
+                ? Handles.unusable("totalorder of glibc older than 2.31 takes its arguments by value", descriptor)
+                : Handles.downcall("totalorder", descriptor);
     }
 
     private _F_totalorder() {

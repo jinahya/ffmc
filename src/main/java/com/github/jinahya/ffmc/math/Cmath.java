@@ -192,6 +192,26 @@ public final class Cmath {
     }
 
     /**
+     * Checks, as {@link #requireObject(MemorySegment, ValueLayout, String)} does, an object which C writes; which also
+     * must not be {@linkplain MemorySegment#isReadOnly() read-only}.
+     *
+     * @param segment the segment to check.
+     * @param layout  the layout of the object.
+     * @param name    the name of the parameter, for messages.
+     * @return the {@code segment}.
+     * @throws NullPointerException     if {@code segment} is {@code null}.
+     * @throws IllegalArgumentException if {@code segment} is {@link MemorySegment#NULL}, smaller than {@code layout},
+     *                                  not aligned to {@code layout}, or read-only.
+     */
+    private static MemorySegment requireWritableObject(final MemorySegment segment, final ValueLayout layout,
+                                                       final String name) {
+        if (requireObject(segment, layout, name).isReadOnly()) {
+            throw new IllegalArgumentException(name + " is read-only");
+        }
+        return segment;
+    }
+
+    /**
      * Checks that the specified value is in the range of C's {@code unsigned int}, and returns its 32 bits.
      *
      * @param value the value to check.
@@ -1279,7 +1299,7 @@ public final class Cmath {
      * @throws Throwable                if the invocation fails.
      */
     public static double frexp(final double value, final MemorySegment p) throws Throwable {
-        return _frexp(value, requireObject(p, JAVA_INT, "p"));
+        return _frexp(value, requireWritableObject(p, JAVA_INT, "p"));
     }
 
     private static float _frexpf(final float value, final MemorySegment p) throws Throwable {
@@ -1303,7 +1323,7 @@ public final class Cmath {
      * @throws Throwable                if the invocation fails.
      */
     public static float frexpf(final float value, final MemorySegment p) throws Throwable {
-        return _frexpf(value, requireObject(p, JAVA_INT, "p"));
+        return _frexpf(value, requireWritableObject(p, JAVA_INT, "p"));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1787,7 +1807,7 @@ public final class Cmath {
      * @throws Throwable                if the invocation fails.
      */
     public static double modf(final double value, final MemorySegment iptr) throws Throwable {
-        return _modf(value, requireObject(iptr, JAVA_DOUBLE, "iptr"));
+        return _modf(value, requireWritableObject(iptr, JAVA_DOUBLE, "iptr"));
     }
 
     private static float _modff(final float value, final MemorySegment iptr) throws Throwable {
@@ -1807,7 +1827,7 @@ public final class Cmath {
      * @throws Throwable                if the invocation fails.
      */
     public static float modff(final float value, final MemorySegment iptr) throws Throwable {
-        return _modff(value, requireObject(iptr, JAVA_FLOAT, "iptr"));
+        return _modff(value, requireWritableObject(iptr, JAVA_FLOAT, "iptr"));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -3253,7 +3273,7 @@ public final class Cmath {
      * @throws Throwable                if the invocation fails.
      */
     public static double remquo(final double x, final double y, final MemorySegment quo) throws Throwable {
-        return _remquo(x, y, requireObject(quo, JAVA_INT, "quo"));
+        return _remquo(x, y, requireWritableObject(quo, JAVA_INT, "quo"));
     }
 
     private static float _remquof(final float x, final float y, final MemorySegment quo) throws Throwable {
@@ -3278,7 +3298,7 @@ public final class Cmath {
      * @throws Throwable                if the invocation fails.
      */
     public static float remquof(final float x, final float y, final MemorySegment quo) throws Throwable {
-        return _remquof(x, y, requireObject(quo, JAVA_INT, "quo"));
+        return _remquof(x, y, requireWritableObject(quo, JAVA_INT, "quo"));
     }
 
     // ---------------------------------------------------------------------------------- 7.12.11 Manipulation functions
@@ -3575,7 +3595,7 @@ public final class Cmath {
      * @throws Throwable                if the invocation fails.
      */
     public static int canonicalize(final MemorySegment cx, final MemorySegment x) throws Throwable {
-        return _canonicalize(requireObject(cx, JAVA_DOUBLE, "cx"), requireObject(x, JAVA_DOUBLE, "x"));
+        return _canonicalize(requireWritableObject(cx, JAVA_DOUBLE, "cx"), requireObject(x, JAVA_DOUBLE, "x"));
     }
 
     private static int _canonicalizef(final MemorySegment cx, final MemorySegment x) throws Throwable {
@@ -3602,7 +3622,7 @@ public final class Cmath {
      * @throws Throwable                if the invocation fails.
      */
     public static int canonicalizef(final MemorySegment cx, final MemorySegment x) throws Throwable {
-        return _canonicalizef(requireObject(cx, JAVA_FLOAT, "cx"), requireObject(x, JAVA_FLOAT, "x"));
+        return _canonicalizef(requireWritableObject(cx, JAVA_FLOAT, "cx"), requireObject(x, JAVA_FLOAT, "x"));
     }
 
     // ----------------------------------------------------- 7.12.12 Maximum, minimum, and positive difference functions
@@ -4481,7 +4501,7 @@ public final class Cmath {
      * @throws Throwable                if the invocation fails.
      */
     public static int setpayload(final MemorySegment res, final double pl) throws Throwable {
-        return _setpayload(requireObject(res, JAVA_DOUBLE, "res"), pl);
+        return _setpayload(requireWritableObject(res, JAVA_DOUBLE, "res"), pl);
     }
 
     private static int _setpayloadf(final MemorySegment res, final float pl) throws Throwable {
@@ -4506,7 +4526,7 @@ public final class Cmath {
      * @throws Throwable                if the invocation fails.
      */
     public static int setpayloadf(final MemorySegment res, final float pl) throws Throwable {
-        return _setpayloadf(requireObject(res, JAVA_FLOAT, "res"), pl);
+        return _setpayloadf(requireWritableObject(res, JAVA_FLOAT, "res"), pl);
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -4533,7 +4553,7 @@ public final class Cmath {
      * @throws Throwable                if the invocation fails.
      */
     public static int setpayloadsig(final MemorySegment res, final double pl) throws Throwable {
-        return _setpayloadsig(requireObject(res, JAVA_DOUBLE, "res"), pl);
+        return _setpayloadsig(requireWritableObject(res, JAVA_DOUBLE, "res"), pl);
     }
 
     private static int _setpayloadsigf(final MemorySegment res, final float pl) throws Throwable {
@@ -4558,7 +4578,7 @@ public final class Cmath {
      * @throws Throwable                if the invocation fails.
      */
     public static int setpayloadsigf(final MemorySegment res, final float pl) throws Throwable {
-        return _setpayloadsigf(requireObject(res, JAVA_FLOAT, "res"), pl);
+        return _setpayloadsigf(requireWritableObject(res, JAVA_FLOAT, "res"), pl);
     }
 
     private Cmath() {

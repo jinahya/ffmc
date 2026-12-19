@@ -54,4 +54,21 @@ class HandlesTest {
         final var variadic = new Variadic(MISSING, FunctionDescriptor.of(JAVA_INT, ADDRESS));
         assertThrows(UnsatisfiedLinkError.class, () -> variadic.invoke(List.of(MemorySegment.NULL), 1));
     }
+
+    @Test
+    void unusableThrowsWithMessage() {
+        final var handle = Handles.unusable("older ABI", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT));
+        assertEquals(MethodType.methodType(int.class, MemorySegment.class, int.class), handle.type());
+        final var e = assertThrows(UnsatisfiedLinkError.class,
+                                   () -> {
+                                       final int r = (int) handle.invokeExact(MemorySegment.NULL, 0);
+                                   });
+        assertEquals("older ABI", e.getMessage());
+    }
+
+    @Test
+    void glibcOlderThan() {
+        assertFalse(Libc.glibcOlderThan(0, 0));
+        assertEquals(Libc.current().orElse(null) == Libc.GLIBC, Libc.glibcOlderThan(999, 0));
+    }
 }

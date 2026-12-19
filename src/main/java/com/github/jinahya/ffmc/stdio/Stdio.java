@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import static com.github.jinahya.ffmc.internal.Segments.requireBytes;
+import static com.github.jinahya.ffmc.internal.Segments.requireWritableBytes;
 import static com.github.jinahya.ffmc.internal.Segments.requireNonNULL;
 import static com.github.jinahya.ffmc.internal.Segments.requireString;
 import static com.github.jinahya.ffmc.internal.Segments.terminated;
@@ -411,6 +412,24 @@ public final class Stdio {
         return copy;
     }
 
+    /**
+     * Checks the specified arguments of a function of the {@code scanf} family, which C writes through: none may be a
+     * {@linkplain MemorySegment#isReadOnly() read-only} segment.
+     *
+     * @param args the arguments to check.
+     * @return the {@code args}.
+     * @throws IllegalArgumentException if an argument is a read-only segment.
+     */
+    private static Object[] requireWritableArgs(final Object[] args) {
+        Objects.requireNonNull(args, "args is null");
+        for (int i = 0; i < args.length; i++) {
+            if (args[i] instanceof MemorySegment segment && segment.isReadOnly()) {
+                throw new IllegalArgumentException("args[" + i + "] is read-only");
+            }
+        }
+        return args;
+    }
+
     // ------------------------------------------------------------------------------------------------------ fpos_t
 
     /**
@@ -615,7 +634,7 @@ public final class Stdio {
      * @throws Throwable                     if the invocation fails.
      */
     public static int fgetpos(final MemorySegment stream, final MemorySegment pos) throws Throwable {
-        return _fgetpos(requireStream(stream), requireBytes(pos, fpos_t().byteSize(), "pos"));
+        return _fgetpos(requireStream(stream), requireWritableBytes(pos, fpos_t().byteSize(), "pos"));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -643,7 +662,7 @@ public final class Stdio {
         if (n < 1) {
             throw new IllegalArgumentException("n(" + n + ") < 1");
         }
-        return _fgets(requireBytes(s, n, "s"), n, requireStream(stream));
+        return _fgets(requireWritableBytes(s, n, "s"), n, requireStream(stream));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -868,7 +887,7 @@ public final class Stdio {
      */
     public static long fread(final MemorySegment ptr, final long size, final long nmemb, final MemorySegment stream)
             throws Throwable {
-        return _fread(requireBytes(ptr, bytes(size, nmemb), "ptr"), size, nmemb, requireStream(stream));
+        return _fread(requireWritableBytes(ptr, bytes(size, nmemb), "ptr"), size, nmemb, requireStream(stream));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -970,7 +989,7 @@ public final class Stdio {
         Objects.requireNonNull(arena, "arena is null");
         requireStream(stream);
         Objects.requireNonNull(format, "format is null");
-        return _fscanf(stream, arena.allocateFrom(format), varargs(arena, args));
+        return _fscanf(stream, arena.allocateFrom(format), varargs(arena, requireWritableArgs(args)));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1416,7 +1435,7 @@ public final class Stdio {
     public static int scanf(final Arena arena, final String format, final Object... args) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(format, "format is null");
-        return _scanf(arena.allocateFrom(format), varargs(arena, args));
+        return _scanf(arena.allocateFrom(format), varargs(arena, requireWritableArgs(args)));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1444,7 +1463,7 @@ public final class Stdio {
     public static void setbuf(final MemorySegment stream, final MemorySegment buf) throws Throwable {
         requireStream(stream);
         if (!Objects.requireNonNull(buf, "buf is null").equals(MemorySegment.NULL)) {
-            requireBytes(buf, Macro.BUFSIZ(), "buf");
+            requireWritableBytes(buf, Macro.BUFSIZ(), "buf");
         }
         _setbuf(stream, buf);
     }
@@ -1477,7 +1496,7 @@ public final class Stdio {
         requireStream(stream);
         Stddef.requireValidSize_t(size);
         if (!Objects.requireNonNull(buf, "buf is null").equals(MemorySegment.NULL)) {
-            requireBytes(buf, size, "buf");
+            requireWritableBytes(buf, size, "buf");
         }
         return _setvbuf(stream, buf, mode, size);
     }
@@ -1548,7 +1567,7 @@ public final class Stdio {
                 throw new IllegalArgumentException("s is NULL, and n(" + n + ") is not 0");
             }
         } else {
-            requireBytes(s, n, "s");
+            requireWritableBytes(s, n, "s");
         }
     }
 
@@ -1608,7 +1627,7 @@ public final class Stdio {
     public static int sprintf(final Arena arena, final MemorySegment s, final String format, final Object... args)
             throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
-        requireNonNULL(s, "s");
+        requireWritableBytes(s, 0L, "s");
         Objects.requireNonNull(format, "format is null");
         return _sprintf(s, arena.allocateFrom(format), varargs(arena, args));
     }
@@ -1635,7 +1654,7 @@ public final class Stdio {
      * @throws Throwable                if the invocation fails.
      */
     static int sscanf(final MemorySegment s, final MemorySegment format, final Object... args) throws Throwable {
-        return _sscanf(requireString(s, "s"), requireString(format, "format"), Objects.requireNonNull(args));
+        return _sscanf(requireString(s, "s"), requireString(format, "format"), requireWritableArgs(args));
     }
 
     /**
@@ -1657,7 +1676,7 @@ public final class Stdio {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(s, "s is null");
         Objects.requireNonNull(format, "format is null");
-        return _sscanf(arena.allocateFrom(s), arena.allocateFrom(format), varargs(arena, args));
+        return _sscanf(arena.allocateFrom(s), arena.allocateFrom(format), varargs(arena, requireWritableArgs(args)));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1700,7 +1719,7 @@ public final class Stdio {
      */
     public static MemorySegment tmpnam(final MemorySegment s) throws Throwable {
         if (!Objects.requireNonNull(s, "s is null").equals(MemorySegment.NULL)) {
-            requireBytes(s, Macro.L_tmpnam(), "s");
+            requireWritableBytes(s, Macro.L_tmpnam(), "s");
         }
         return _tmpnam(s);
     }

@@ -19,6 +19,7 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 import static com.github.jinahya.ffmc.internal.Segments.requireBytes;
+import static com.github.jinahya.ffmc.internal.Segments.requireWritableBytes;
 import static com.github.jinahya.ffmc.internal.Segments.requireNonNULL;
 import static com.github.jinahya.ffmc.internal.Segments.requireString;
 import static com.github.jinahya.ffmc.internal.Segments.terminated;
@@ -581,6 +582,7 @@ public final class Stdlib {
     public static void qsort(final MemorySegment base, final long nmemb, final long size, final MemorySegment compar)
             throws Throwable {
         checkArray(base, nmemb, size);
+        requireWritableBytes(base, 0L, "base");
         _qsort(base, nmemb, size, requireNonNULL(compar, "compar"));
     }
 
@@ -607,6 +609,7 @@ public final class Stdlib {
             throws Throwable {
         Objects.requireNonNull(compar, "compar is null");
         checkArray(base, nmemb, size);
+        requireWritableBytes(base, 0L, "base");
         final var guarded = new GuardedComparator(compar);
         final var element = ValueLayout.ADDRESS.withTargetLayout(
                 MemoryLayout.sequenceLayout(size, ValueLayout.JAVA_BYTE));
@@ -705,7 +708,7 @@ public final class Stdlib {
     private static void checkStrto(final MemorySegment nptr, final MemorySegment endptr) {
         requireString(nptr, "nptr");
         if (!Objects.requireNonNull(endptr, "endptr is null").equals(MemorySegment.NULL)) {
-            requireBytes(endptr, ValueLayout.ADDRESS.byteSize(), "endptr");
+            requireWritableBytes(endptr, ValueLayout.ADDRESS.byteSize(), "endptr");
         }
     }
 
@@ -764,7 +767,7 @@ public final class Stdlib {
                                final MemorySegment state)
             throws Throwable {
         checkStrto(nptr, endptr);
-        requireBytes(state, Linker.Option.captureStateLayout().byteSize(), "state");
+        requireWritableBytes(state, Linker.Option.captureStateLayout().byteSize(), "state");
         return _strtoll(nptr, endptr, base, state);
     }
 
@@ -777,7 +780,7 @@ public final class Stdlib {
      * @return the {@code state}.
      */
     private static MemorySegment requireState(final MemorySegment state) {
-        return requireBytes(state, Linker.Option.captureStateLayout().byteSize(), "state");
+        return requireWritableBytes(state, Linker.Option.captureStateLayout().byteSize(), "state");
     }
 
     // ---------------------------------------------------------------------------------------------------------- atof
@@ -958,7 +961,7 @@ public final class Stdlib {
                 throw new IllegalArgumentException("s is NULL, and n(" + n + ") is not 0");
             }
         } else {
-            requireBytes(s, n, "s");
+            requireWritableBytes(s, n, "s");
         }
         if (!STRFROM_FORMAT.matcher(format).matches()) {
             throw new IllegalArgumentException(
@@ -2258,7 +2261,7 @@ public final class Stdlib {
     public static int mbtowc(final MemorySegment pwc, final MemorySegment s, final long n) throws Throwable {
         Stddef.requireValidSize_t(n);
         if (!Objects.requireNonNull(pwc, "pwc is null").equals(MemorySegment.NULL)) {
-            requireBytes(pwc, Handles.WCHAR_T.byteSize(), "pwc");
+            requireWritableBytes(pwc, Handles.WCHAR_T.byteSize(), "pwc");
         }
         checkMultibyte(s, n);
         return _mbtowc(pwc, s, n);
@@ -2320,7 +2323,7 @@ public final class Stdlib {
      */
     public static int wctomb(final MemorySegment s, final int wc) throws Throwable {
         if (!Objects.requireNonNull(s, "s is null").equals(MemorySegment.NULL)) {
-            requireBytes(s, MB_LEN_MAX(), "s");
+            requireWritableBytes(s, MB_LEN_MAX(), "s");
         }
         return _wctomb(s, requireValidWchar_t(wc, "wc"));
     }
@@ -2347,7 +2350,7 @@ public final class Stdlib {
             } catch (final ArithmeticException ae) {
                 throw new IllegalArgumentException("n(" + n + ") * sizeof(wchar_t) overflows", ae);
             }
-            requireBytes(pwcs, bytes, "pwcs");
+            requireWritableBytes(pwcs, bytes, "pwcs");
         }
     }
 
@@ -2452,7 +2455,7 @@ public final class Stdlib {
     public static long wcstombs(final MemorySegment s, final MemorySegment pwcs, final long n) throws Throwable {
         Stddef.requireValidSize_t(n);
         if (!Objects.requireNonNull(s, "s is null").equals(MemorySegment.NULL)) {
-            requireBytes(s, n, "s");
+            requireWritableBytes(s, n, "s");
         }
         return _wcstombs(s, requireWideString(pwcs, "pwcs"), n);
     }

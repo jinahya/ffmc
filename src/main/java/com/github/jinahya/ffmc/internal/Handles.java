@@ -91,6 +91,25 @@ public final class Handles {
     }
 
     /**
+     * Returns a handle, of the type {@link #downcall(String, FunctionDescriptor, Linker.Option...)} would return, which
+     * throws an {@link UnsatisfiedLinkError} with the specified message on each invocation; for a function whose symbol
+     * exists but must not be called with the specified descriptor, such as one of an older ABI.
+     *
+     * @param message    the message of the error.
+     * @param descriptor the descriptor of the function.
+     * @param options    the linker options.
+     * @return a handle which throws an {@link UnsatisfiedLinkError}.
+     */
+    public static MethodHandle unusable(final String message, final FunctionDescriptor descriptor,
+                                        final Linker.Option... options) {
+        final var type = Linker.nativeLinker().downcallHandle(descriptor, options).type().dropParameterTypes(0, 1);
+        final var thrower = MethodHandles.throwException(type.returnType(), UnsatisfiedLinkError.class);
+        final var error = MethodHandles.insertArguments(UNSATISFIED_LINK_ERROR_MESSAGE, 0, message);
+        return MethodHandles.dropArguments(MethodHandles.collectArguments(thrower, 0, error), 0,
+                                           type.parameterList());
+    }
+
+    /**
      * Returns a handle of the specified type which throws an {@link UnsatisfiedLinkError} on each invocation.
      *
      * @param name the name of the function, for the message.
@@ -110,11 +129,15 @@ public final class Handles {
 
     private static final MethodHandle UNSATISFIED_LINK_ERROR;
 
+    private static final MethodHandle UNSATISFIED_LINK_ERROR_MESSAGE;
+
     static {
         try {
             UNSATISFIED_LINK_ERROR = MethodHandles.lookup().findStatic(
                     Handles.class, "unsatisfiedLinkError",
                     MethodType.methodType(UnsatisfiedLinkError.class, String.class));
+            UNSATISFIED_LINK_ERROR_MESSAGE = MethodHandles.lookup().findConstructor(
+                    UnsatisfiedLinkError.class, MethodType.methodType(void.class, String.class));
         } catch (final ReflectiveOperationException roe) {
             throw new ExceptionInInitializerError(roe);
         }

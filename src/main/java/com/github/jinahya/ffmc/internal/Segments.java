@@ -73,6 +73,26 @@ public final class Segments {
     }
 
     /**
+     * Checks that the specified segment, which C writes, is not {@link MemorySegment#NULL}, has at least the specified
+     * number of bytes, and is not {@linkplain MemorySegment#isReadOnly() read-only}: a downcall would write through the
+     * segment's address regardless.
+     *
+     * @param segment the segment to check.
+     * @param n       the number of bytes required.
+     * @param name    the name of the parameter, for messages.
+     * @return the {@code segment}.
+     * @throws NullPointerException     if {@code segment} is {@code null}.
+     * @throws IllegalArgumentException if {@code segment} is {@link MemorySegment#NULL}, is smaller than {@code n}
+     *                                  bytes, or is read-only.
+     */
+    public static MemorySegment requireWritableBytes(final MemorySegment segment, final long n, final String name) {
+        if (requireBytes(segment, n, name).isReadOnly()) {
+            throw new IllegalArgumentException(name + " is read-only");
+        }
+        return segment;
+    }
+
+    /**
      * Tests whether the specified segment has a null character within its bounds.
      *
      * @param s the segment to test.

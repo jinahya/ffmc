@@ -1,6 +1,10 @@
 package com.github.jinahya.ffmc.internal;
 
+import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
+import java.lang.foreign.MemoryLayout;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -49,6 +53,35 @@ public enum Libc {
      */
     public static Optional<Libc> current() {
         return CURRENT;
+    }
+
+    /**
+     * Tests whether the current C library is glibc older than the specified version, as {@code gnu_get_libc_version}
+     * tells.
+     *
+     * @param major the major version.
+     * @param minor the minor version.
+     * @return {@code true} if the current C library is glibc, and its version is older than {@code major.minor};
+     *         {@code false} otherwise.
+     */
+    public static boolean glibcOlderThan(final int major, final int minor) {
+        if (CURRENT.orElse(null) != GLIBC) {
+            return false;
+        }
+        final String version;
+        try {
+            final var handle = Linker.nativeLinker().downcallHandle(
+                    Linker.nativeLinker().defaultLookup().find("gnu_get_libc_version").orElseThrow(),
+                    FunctionDescriptor.of(ValueLayout.ADDRESS.withTargetLayout(
+                            MemoryLayout.sequenceLayout(Long.MAX_VALUE, ValueLayout.JAVA_BYTE))));
+            version = ((MemorySegment) handle.invokeExact()).getString(0L);
+        } catch (final Throwable t) {
+            throw new IllegalStateException("failed to get the version of glibc", t);
+        }
+        final var parts = version.split("\\.");
+        final int actualMajor = Integer.parseInt(parts[0]);
+        final int actualMinor = parts.length > 1 ? Integer.parseInt(parts[1].replaceAll("\\D.*", "")) : 0;
+        return actualMajor < major || (actualMajor == major && actualMinor < minor);
     }
 
     /**
