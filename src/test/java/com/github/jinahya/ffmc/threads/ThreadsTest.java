@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -486,27 +487,39 @@ class ThreadsTest {
             final var thread = new AtomicReference<Thread>();
             final var started = new java.util.concurrent.CountDownLatch(1);
             final var compared = new java.util.concurrent.CountDownLatch(1);
+            final var failure = new AtomicReference<Throwable>();
             assertEquals(thrd_success(), Threads.thrd_create(arena, thr, a -> {
                 arg.set(a.address());
                 thread.set(Thread.currentThread());
                 try {
                     self.set(Threads.thrd_current());
-                    started.countDown();
-                    compared.await(); // the identifiers are compared while this thread is alive
                 } catch (final Throwable t) {
-                    throw new RuntimeException(t);
+                    failure.set(t);
+                } finally {
+                    started.countDown();
+                }
+                try {
+                    // the identifiers are compared while this thread is alive
+                    if (!compared.await(1L, java.util.concurrent.TimeUnit.MINUTES)) {
+                        failure.compareAndSet(null, new AssertionError("not released"));
+                    }
+                } catch (final InterruptedException ie) {
+                    Thread.currentThread().interrupt();
                 }
                 return 42;
             }, MemorySegment.ofAddress(31L)));
             final long t = thr.get(Threads.thrd_t(), 0L);
-            started.await();
             try {
+                assertTrue(started.await(1L, java.util.concurrent.TimeUnit.MINUTES), "not started");
+                assertNull(failure.get());
                 assertNotEquals(0, Threads.thrd_equal(t, self.get()));
                 assertEquals(0, Threads.thrd_equal(main, self.get()));
             } finally {
                 compared.countDown();
+                // joined even if an assertion failed; the arena, holding the upcall, closes after
+                assertEquals(thrd_success(), Threads.thrd_join(t, res));
             }
-            assertEquals(thrd_success(), Threads.thrd_join(t, res));
+            assertNull(failure.get());
             assertEquals(42, res.get(ValueLayout.JAVA_INT, 0L));
             assertEquals(31L, arg.get());
             assertNotEquals(Thread.currentThread(), thread.get());
