@@ -1,0 +1,32 @@
+package com.github.jinahya.ffmc.string;
+
+import com.github.jinahya.ffmc.internal.Handles;
+import com.github.jinahya.ffmc.stddef.Stddef;
+
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.invoke.MethodHandle;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+
+final class _F_strncmp {
+
+    /**
+     * {@code int strncmp(const char *s1, const char *s2, size_t n);}, of type
+     * {@code (MemorySegment,MemorySegment,long)int} regardless of the size of {@code size_t}.
+     * <p>
+     * With a 4-byte {@code size_t}, the {@code long} argument for {@code n} is narrowed to its low 32 bits; callers
+     * must check the argument first.
+     */
+    static final MethodHandle HANDLE = Handles.longParameters(
+            Handles.downcall(
+                    "strncmp",
+                    FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, Stddef.size_t())
+            ),
+            2
+    );
+
+    private _F_strncmp() {
+        throw new AssertionError("instantiation is not allowed");
+    }
+}
