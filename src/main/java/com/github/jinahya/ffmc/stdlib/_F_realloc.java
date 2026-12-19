@@ -1,9 +1,9 @@
 package com.github.jinahya.ffmc.stdlib;
 
+import com.github.jinahya.ffmc.internal.Handles;
 import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
@@ -23,10 +23,8 @@ final class _F_realloc {
 
     static {
         final var size_t = Stddef.size_t();
-        final var linker = Linker.nativeLinker();
-        final var handle = linker.downcallHandle(
-                linker.defaultLookup().find("realloc")
-                        .orElseThrow(() -> new UnsatisfiedLinkError("unresolved symbol: realloc")),
+        final var handle = Handles.downcall(
+                "realloc",
                 // plain ADDRESS, so the result is zero-length; see Stdlib#_realloc(MemorySegment, long)
                 FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, size_t)
         );

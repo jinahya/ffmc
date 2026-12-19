@@ -1,5 +1,7 @@
 package com.github.jinahya.ffmc.stdio;
 
+import com.github.jinahya.ffmc.internal.Handles;
+
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.invoke.MethodHandle;
 
@@ -13,8 +15,8 @@ final class _F_ftell {
      * <p>
      * With a 4-byte {@code long}, the result is sign-extended; callers must check the arguments first.
      */
-    static final MethodHandle HANDLE = _Handles.signedResult(
-            _Handles.downcall("ftell", FunctionDescriptor.of(_Handles.C_LONG, ADDRESS))
+    static final MethodHandle HANDLE = Handles.signedResult(
+            Handles.downcall("ftell", FunctionDescriptor.of(Handles.C_LONG, ADDRESS))
     );
 
     private _F_ftell() {

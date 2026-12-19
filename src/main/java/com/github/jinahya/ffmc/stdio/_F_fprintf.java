@@ -1,5 +1,7 @@
 package com.github.jinahya.ffmc.stdio;
 
+import com.github.jinahya.ffmc.internal.Variadic;
+
 import java.lang.foreign.FunctionDescriptor;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
@@ -10,7 +12,7 @@ final class _F_fprintf {
     /**
      * {@code int fprintf(FILE * restrict stream, const char * restrict format, ...);}
      */
-    static final _Variadic FUNCTION = new _Variadic("fprintf", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS));
+    static final Variadic FUNCTION = new Variadic("fprintf", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS));
 
     private _F_fprintf() {
         throw new AssertionError("instantiation is not allowed");

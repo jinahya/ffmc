@@ -1,5 +1,7 @@
 package com.github.jinahya.ffmc.stdio;
 
+import com.github.jinahya.ffmc.internal.Handles;
+
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.invoke.MethodHandle;
 
@@ -15,8 +17,8 @@ final class _F_fseek {
      * With a 4-byte {@code long}, the {@code long} argument for {@code offset} is narrowed to its low 32 bits; callers
      * must check the arguments first.
      */
-    static final MethodHandle HANDLE = _Handles.longParameters(
-            _Handles.downcall("fseek", FunctionDescriptor.of(JAVA_INT, ADDRESS, _Handles.C_LONG, JAVA_INT)),
+    static final MethodHandle HANDLE = Handles.longParameters(
+            Handles.downcall("fseek", FunctionDescriptor.of(JAVA_INT, ADDRESS, Handles.C_LONG, JAVA_INT)),
             1
     );
 

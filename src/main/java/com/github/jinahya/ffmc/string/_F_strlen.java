@@ -1,9 +1,9 @@
 package com.github.jinahya.ffmc.string;
 
+import com.github.jinahya.ffmc.internal.Handles;
 import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
@@ -20,12 +20,7 @@ final class _F_strlen {
 
     static {
         final var size_t = Stddef.size_t();
-        final var linker = Linker.nativeLinker();
-        final var handle = linker.downcallHandle(
-                linker.defaultLookup().find("strlen")
-                        .orElseThrow(() -> new UnsatisfiedLinkError("unresolved symbol: strlen")),
-                FunctionDescriptor.of(size_t, ADDRESS)
-        );
+        final var handle = Handles.downcall("strlen", FunctionDescriptor.of(size_t, ADDRESS));
         final var carrier = size_t.carrier();
         if (carrier == long.class) {
             HANDLE = handle;

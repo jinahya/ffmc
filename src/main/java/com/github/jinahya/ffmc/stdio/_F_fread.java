@@ -1,5 +1,6 @@
 package com.github.jinahya.ffmc.stdio;
 
+import com.github.jinahya.ffmc.internal.Handles;
 import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.FunctionDescriptor;
@@ -16,9 +17,9 @@ final class _F_fread {
      * With a 4-byte {@code size_t}, the {@code long} arguments for {@code size} and {@code nmemb} are narrowed to their
      * low 32 bits, and the result is zero-extended; callers must check the arguments first.
      */
-    static final MethodHandle HANDLE = _Handles.unsignedResult(
-            _Handles.longParameters(
-                    _Handles.downcall(
+    static final MethodHandle HANDLE = Handles.unsignedResult(
+            Handles.longParameters(
+                    Handles.downcall(
                             "fread",
                             FunctionDescriptor.of(Stddef.size_t(), ADDRESS, Stddef.size_t(), Stddef.size_t(), ADDRESS)
                     ),

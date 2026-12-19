@@ -1,4 +1,4 @@
-package com.github.jinahya.ffmc.stdio;
+package com.github.jinahya.ffmc.internal;
 
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <tr><td>{@link MemorySegment}</td><td>a pointer</td></tr>
  * </table>
  */
-final class _Variadic {
+public final class Variadic {
 
     /**
      * Returns the layout, after the default argument promotions, of the specified variadic argument.
@@ -37,7 +37,7 @@ final class _Variadic {
      * @throws NullPointerException     if {@code arg} is {@code null}.
      * @throws IllegalArgumentException if {@code arg} is of an unsupported type.
      */
-    static ValueLayout layout(final Object arg) {
+    public static ValueLayout layout(final Object arg) {
         return switch (Objects.requireNonNull(arg, "variadic argument is null")) {
             case Integer _, Short _, Byte _, Character _ -> ValueLayout.JAVA_INT;
             case Long _ -> ValueLayout.JAVA_LONG;
@@ -53,7 +53,7 @@ final class _Variadic {
      * @param arg the argument.
      * @return the value of {@code arg}, of the carrier of its {@link #layout(Object) layout}.
      */
-    static Object value(final Object arg) {
+    public static Object value(final Object arg) {
         return switch (arg) {
             case Short s -> (int) s;
             case Byte b -> (int) b;
@@ -68,11 +68,11 @@ final class _Variadic {
      *
      * @param name  the name of the function.
      * @param fixed the descriptor of the function's fixed parameters.
-     * @throws UnsatisfiedLinkError if the function is not found.
      */
-    _Variadic(final String name, final FunctionDescriptor fixed) {
+    public Variadic(final String name, final FunctionDescriptor fixed) {
         super();
-        this.symbol = _Handles.symbol(name);
+        this.name = Objects.requireNonNull(name, "name is null");
+        this.symbol = Handles.find(name).orElse(null);
         this.fixed = Objects.requireNonNull(fixed, "fixed is null");
     }
 
@@ -82,9 +82,13 @@ final class _Variadic {
      * @param fixedArgs the fixed arguments, of the carriers of {@code fixed}'s layouts.
      * @param args      the variadic arguments.
      * @return the result of the function.
-     * @throws Throwable if the invocation fails.
+     * @throws UnsatisfiedLinkError if the function is not found in the running C library.
+     * @throws Throwable            if the invocation fails.
      */
-    Object invoke(final List<?> fixedArgs, final Object... args) throws Throwable {
+    public Object invoke(final List<?> fixedArgs, final Object... args) throws Throwable {
+        if (symbol == null) {
+            throw new UnsatisfiedLinkError("unresolved symbol: " + name);
+        }
         final var layouts = new ArrayList<MemoryLayout>(args.length);
         final var values = new ArrayList<Object>(fixedArgs.size() + args.length);
         values.addAll(fixedArgs);
@@ -103,6 +107,11 @@ final class _Variadic {
         );
     }
 
+    private final String name;
+
+    /**
+     * The address of the function; {@code null} if not found.
+     */
     private final MemorySegment symbol;
 
     private final FunctionDescriptor fixed;

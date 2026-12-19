@@ -1,5 +1,6 @@
 package com.github.jinahya.ffmc.stdio;
 
+import com.github.jinahya.ffmc.internal.Handles;
 import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.FunctionDescriptor;
@@ -17,8 +18,8 @@ final class _F_setvbuf {
      * With a 4-byte {@code size_t}, the {@code long} argument for {@code size} is narrowed to its low 32 bits; callers
      * must check the arguments first.
      */
-    static final MethodHandle HANDLE = _Handles.longParameters(
-            _Handles.downcall("setvbuf", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, JAVA_INT, Stddef.size_t())),
+    static final MethodHandle HANDLE = Handles.longParameters(
+            Handles.downcall("setvbuf", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS, JAVA_INT, Stddef.size_t())),
             3
     );
 

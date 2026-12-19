@@ -1,9 +1,9 @@
 package com.github.jinahya.ffmc.stdlib;
 
+import com.github.jinahya.ffmc.internal.Handles;
 import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -24,12 +24,7 @@ final class _F_qsort {
 
     static {
         final var size_t = Stddef.size_t();
-        final var linker = Linker.nativeLinker();
-        final var handle = linker.downcallHandle(
-                linker.defaultLookup().find("qsort")
-                        .orElseThrow(() -> new UnsatisfiedLinkError("unresolved symbol: qsort")),
-                FunctionDescriptor.ofVoid(ADDRESS, size_t, size_t, ADDRESS)
-        );
+        final var handle = Handles.downcall("qsort", FunctionDescriptor.ofVoid(ADDRESS, size_t, size_t, ADDRESS));
         final var carrier = size_t.carrier();
         if (carrier == long.class) {
             HANDLE = handle;

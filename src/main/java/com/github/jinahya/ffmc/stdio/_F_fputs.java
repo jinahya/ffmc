@@ -1,7 +1,8 @@
 package com.github.jinahya.ffmc.stdio;
 
+import com.github.jinahya.ffmc.internal.Handles;
+
 import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.invoke.MethodHandle;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
@@ -15,12 +16,7 @@ final class _F_fputs {
     static final MethodHandle HANDLE;
 
     static {
-        final var linker = Linker.nativeLinker();
-        HANDLE = linker.downcallHandle(
-                linker.defaultLookup().find("fputs")
-                        .orElseThrow(() -> new UnsatisfiedLinkError("unresolved symbol: fputs")),
-                FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS)
-        );
+        HANDLE = Handles.downcall("fputs", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS));
     }
 
     private _F_fputs() {

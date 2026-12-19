@@ -31,9 +31,15 @@ for `<stdio.h>`. `<string.h>` and `<math.h>` are `Cstring` and `Cmath`, after C+
 |`<math.h>` |`math.Cmath` |`sqrt`, `pow`
 |===
 
-`com.github.jinahya.ffmc.internal`, which the module does not export, holds `Segments`: the checks of segments shared
-by the bindings (`requireNonNULL`, `requireString`, `requireBytes`), and `C_STRING`, the layout of a `char *` result
-readable with `getString(0)` (e.g. `getenv`, `strerror`).
+`com.github.jinahya.ffmc.internal`, which the module does not export, holds what the bindings share:
+
+* `Segments`: the checks of segments (`requireNonNULL`, `requireString`, `requireBytes`), and `C_STRING`, the layout
+  of a `char *` result readable with `getString(0)` (e.g. `getenv`, `strerror`).
+* `Handles`: `downcall(name, descriptor, options...)`, the layouts of C's `long`, `long long`, and `wchar_t`, and
+  adapters for a 4-byte `size_t` or `long`.
+* `Variadic`: variadic functions; see below.
+* `Libc`: the C library of the current platform (glibc, musl, or macOS), for values known per C library, such as
+  macros and the sizes of opaque types (`fpos_t`).
 
 ----
 Stdio                          functions and types from <stdio.h>
@@ -104,6 +110,10 @@ also take a `String` argument, as a pointer to a native copy of it. Other types 
 
 Each C function has a package-private holder class (e.g. `_F_puts`) whose `HANDLE` is created when the holder is first
 used, a private method invoking the handle (e.g. `_puts(MemorySegment)`), and a public method taking Java types.
+
+A holder's handle comes from `Handles.downcall`. A function missing from the running C library, such as a C23
+function on an older libc, does not fail the holder's initialization; its handle throws an `UnsatisfiedLinkError` on
+each invocation instead. Tests of such functions are skipped where `Handles.available(name)` is false.
 
 [source]
 ----

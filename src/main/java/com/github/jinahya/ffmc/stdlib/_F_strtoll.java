@@ -1,8 +1,9 @@
 package com.github.jinahya.ffmc.stdlib;
 
+import com.github.jinahya.ffmc.internal.Handles;
+
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
-import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
@@ -23,16 +24,9 @@ final class _F_strtoll {
     static final MethodHandle HANDLE_CAPTURING_ERRNO;
 
     static {
-        final var linker = Linker.nativeLinker();
-        final var symbol = linker.defaultLookup().find("strtoll")
-                .orElseThrow(() -> new UnsatisfiedLinkError("unresolved symbol: strtoll"));
-        final var longLong = linker.canonicalLayouts().get("long long");
-        if (!(longLong instanceof ValueLayout valueLayout) || valueLayout.carrier() != long.class) {
-            throw new ExceptionInInitializerError("unsupported layout of long long: " + longLong);
-        }
-        final var descriptor = FunctionDescriptor.of(valueLayout, ADDRESS, ADDRESS, JAVA_INT);
-        HANDLE = linker.downcallHandle(symbol, descriptor);
-        HANDLE_CAPTURING_ERRNO = linker.downcallHandle(symbol, descriptor, Linker.Option.captureCallState("errno"));
+        final var descriptor = FunctionDescriptor.of(Handles.C_LONG_LONG, ADDRESS, ADDRESS, JAVA_INT);
+        HANDLE = Handles.downcall("strtoll", descriptor);
+        HANDLE_CAPTURING_ERRNO = Handles.downcall("strtoll", descriptor, Linker.Option.captureCallState("errno"));
     }
 
     private _F_strtoll() {

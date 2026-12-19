@@ -1,9 +1,9 @@
 package com.github.jinahya.ffmc.stdlib;
 
+import com.github.jinahya.ffmc.internal.Handles;
 import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
@@ -23,10 +23,8 @@ final class _F_calloc {
 
     static {
         final var size_t = Stddef.size_t();
-        final var linker = Linker.nativeLinker();
-        final var handle = linker.downcallHandle(
-                linker.defaultLookup().find("calloc")
-                        .orElseThrow(() -> new UnsatisfiedLinkError("unresolved symbol: calloc")),
+        final var handle = Handles.downcall(
+                "calloc",
                 // plain ADDRESS, so the result is zero-length; see Stdlib#_calloc(long, long)
                 FunctionDescriptor.of(ValueLayout.ADDRESS, size_t, size_t)
         );

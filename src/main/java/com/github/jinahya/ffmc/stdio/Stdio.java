@@ -1,5 +1,7 @@
 package com.github.jinahya.ffmc.stdio;
 
+import com.github.jinahya.ffmc.internal.Handles;
+import com.github.jinahya.ffmc.internal.Libc;
 import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.Arena;
@@ -9,7 +11,6 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -42,13 +43,13 @@ public final class Stdio {
     public static final class Macro {
 
         /**
-         * C libraries whose {@code <stdio.h>} values are known.
+         * Values of {@code <stdio.h>}, per C library known; see {@link com.github.jinahya.ffmc.internal.Libc}.
          * <p>
          * The values were taken by compiling against each library's {@code <stdio.h>}: glibc 2.43 (Ubuntu), musl
          * (Alpine), and macOS (libSystem). {@code sizeof(fpos_t)} was taken likewise, on aarch64: glibc 2.41 (Debian),
          * musl (Alpine), and macOS (arm64); its alignment is 8 on each.
          */
-        private enum Libc {
+        private enum Values {
 
             GLIBC(8192, 4096, 16, 20, 238328, 16),
 
@@ -56,8 +57,8 @@ public final class Stdio {
 
             DARWIN(1024, 1024, 20, 1024, 308915776, 8);
 
-            Libc(final int bufsiz, final int filenameMax, final int fopenMax, final int lTmpnam, final int tmpMax,
-                 final int fposT) {
+            Values(final int bufsiz, final int filenameMax, final int fopenMax, final int lTmpnam, final int tmpMax,
+                   final int fposT) {
                 this.bufsiz = bufsiz;
                 this.filenameMax = filenameMax;
                 this.fopenMax = fopenMax;
@@ -85,21 +86,9 @@ public final class Stdio {
         private static final SymbolLookup LOOKUP = Linker.nativeLinker().defaultLookup();
 
         /**
-         * The C library of the current platform; empty if not known.
+         * The values of the C library of the current platform; empty if not known.
          */
-        private static final Optional<Libc> LIBC;
-
-        static {
-            final var os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-            if (os.startsWith("mac") || os.startsWith("darwin")) {
-                LIBC = Optional.of(Libc.DARWIN);
-            } else if (os.startsWith("linux")) {
-                // glibc exports gnu_get_libc_version; musl does not
-                LIBC = Optional.of(LOOKUP.find("gnu_get_libc_version").isPresent() ? Libc.GLIBC : Libc.MUSL);
-            } else {
-                LIBC = Optional.empty();
-            }
-        }
+        private static final Optional<Values> LIBC = Libc.current().map(l -> Values.valueOf(l.name()));
 
         /**
          * Returns the global variable, of the first found name, whose value is a {@code FILE *}.
@@ -213,7 +202,7 @@ public final class Stdio {
 
         // --------------------------------------------------------------------------------------------------- platform
 
-        private static Libc libc(final String macro) {
+        private static Values libc(final String macro) {
             return LIBC.orElseThrow(
                     () -> new UnsupportedOperationException(macro + " is not known for this platform"));
         }
@@ -393,21 +382,6 @@ public final class Stdio {
      */
     private static MemorySegment requireStream(final MemorySegment stream) {
         return requireNonNULL(stream, "stream");
-    }
-
-    /**
-     * Checks that the specified value fits in C's {@code long}; always true with an 8-byte {@code long}.
-     *
-     * @param value the value to check.
-     * @param name  the name of the parameter, for messages.
-     * @return the {@code value}.
-     * @throws IllegalArgumentException if {@code value} does not fit in C's {@code long}.
-     */
-    private static long requireValidLong(final long value, final String name) {
-        if (_Handles.C_LONG.carrier() == int.class && value != (int) value) {
-            throw new IllegalArgumentException(name + "(" + value + ") does not fit in a 4-byte long");
-        }
-        return value;
     }
 
     /**
@@ -1020,7 +994,7 @@ public final class Stdio {
      * @throws Throwable                if the invocation fails.
      */
     public static int fseek(final MemorySegment stream, final long offset, final int whence) throws Throwable {
-        return _fseek(requireStream(stream), requireValidLong(offset, "offset"), whence);
+        return _fseek(requireStream(stream), Handles.requireValidLong(offset, "offset"), whence);
     }
 
     // -----------------------------------------------------------------------------------------------------------------
