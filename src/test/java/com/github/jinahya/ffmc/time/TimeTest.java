@@ -1,0 +1,285 @@
+package com.github.jinahya.ffmc.time;
+
+import com.github.jinahya.ffmc.internal.Handles;
+import org.junit.jupiter.api.Test;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemoryLayout;
+import java.lang.foreign.MemorySegment;
+import java.time.Instant;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+@SuppressWarnings("deprecation")
+class TimeTest {
+
+    private static int get(final MemorySegment tm, final String name) {
+        return (int) Time.tmHandle(name).get(tm);
+    }
+
+    private static void set(final MemorySegment tm, final String name, final int value) {
+        Time.tmHandle(name).set(tm, value);
+    }
+
+    private static MemorySegment timer(final Arena arena, final long value) {
+        return arena.allocateFrom(Time.time_t(), value);
+    }
+
+    /**
+     * 2001-07-04T00:00:01Z, a Wednesday.
+     */
+    private static final long JULY_4_2001 = 994204801L;
+
+    // ---------------------------------------------------------------------------------------------- macros and types
+
+    @Test
+    void macros() {
+        assertEquals(1000000L, Time.Macro.CLOCKS_PER_SEC());
+        assertEquals(1, Time.Macro.TIME_UTC());
+    }
+
+    @Test
+    void layouts() {
+        assertEquals(8L, Time.time_t().byteSize());
+        assertEquals(8L, Time.clock_t().byteSize());
+        assertEquals(56L, Time.tm().byteSize());
+        assertEquals(8L, Time.tm().byteAlignment());
+        assertEquals(20L, Time.tm().byteOffset(MemoryLayout.PathElement.groupElement("tm_year")));
+        assertEquals(32L, Time.tm().byteOffset(MemoryLayout.PathElement.groupElement("tm_isdst")));
+        assertEquals(40L, Time.tm().byteOffset(MemoryLayout.PathElement.groupElement("tm_gmtoff")));
+        assertEquals(48L, Time.tm().byteOffset(MemoryLayout.PathElement.groupElement("tm_zone")));
+        assertEquals(16L, Time.timespec().byteSize());
+        assertEquals(8L, Time.timespec().byteOffset(MemoryLayout.PathElement.groupElement("tv_nsec")));
+        assertThrows(IllegalArgumentException.class, () -> Time.tmHandle("tm_nope"));
+        assertThrows(IllegalArgumentException.class, () -> Time.timespecHandle("tv_nope"));
+    }
+
+    // -------------------------------------------------------------------------------------------- time manipulation
+
+    @Test
+    void clock() throws Throwable {
+        final long c = Time.clock();
+        assertNotEquals(-1L, c);
+        assertTrue(c >= 0L);
+    }
+
+    @Test
+    void difftime() throws Throwable {
+        assertEquals(10.0d, Time.difftime(20L, 10L));
+        assertEquals(-10.0d, Time.difftime(10L, 20L));
+    }
+
+    @Test
+    void time() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final long before = Instant.now().getEpochSecond();
+            final long t = Time.time(MemorySegment.NULL);
+            final var timer = arena.allocate(Time.time_t());
+            final long u = Time.time(timer);
+            final long after = Instant.now().getEpochSecond();
+            assertTrue(before <= t && t <= u && u <= after);
+            assertEquals(u, timer.get(Time.time_t(), 0L));
+            assertThrows(IllegalArgumentException.class, () -> Time.time(arena.allocate(4L))); // too small
+            assertThrows(IllegalArgumentException.class, () -> Time.time(timer.asReadOnly()));
+        }
+    }
+
+    @Test
+    void timegm() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final var tm = arena.allocate(Time.tm());
+            set(tm, "tm_year", 2001 - 1900);
+            set(tm, "tm_mon", 7 - 1);
+            set(tm, "tm_mday", 4);
+            set(tm, "tm_sec", 1);
+            set(tm, "tm_wday", 7); // ignored
+            assertEquals(JULY_4_2001, Time.timegm(tm));
+            assertEquals(3, get(tm, "tm_wday"));
+            assertEquals(184, get(tm, "tm_yday"));
+            // not restricted to the normal ranges; normalized
+            set(tm, "tm_sec", 61);
+            assertEquals(JULY_4_2001 + 60L, Time.timegm(tm));
+            assertEquals(1, get(tm, "tm_min"));
+            assertEquals(1, get(tm, "tm_sec"));
+            assertThrows(IllegalArgumentException.class, () -> Time.timegm(MemorySegment.NULL));
+            assertThrows(IllegalArgumentException.class, () -> Time.timegm(arena.allocate(36L))); // C's members only
+            assertThrows(IllegalArgumentException.class, () -> Time.timegm(tm.asReadOnly()));
+        }
+    }
+
+    @Test
+    void mktimeRoundTripsLocaltime() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final var timer = timer(arena, JULY_4_2001);
+            final var buf = arena.allocate(Time.tm());
+            assertEquals(buf.address(), Time.localtime_r(timer, buf).address());
+            final var copy = arena.allocate(Time.tm()).copyFrom(buf);
+            assertEquals(JULY_4_2001, Time.mktime(copy));
+            for (final var name : _T_tm.MEMBERS) {
+                assertEquals(get(buf, name), get(copy, name), name);
+            }
+            assertThrows(IllegalArgumentException.class, () -> Time.mktime(copy.asReadOnly()));
+            assertThrows(IllegalArgumentException.class, () -> Time.mktime(MemorySegment.NULL));
+        }
+    }
+
+    @Test
+    void timespec_get() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final var ts = arena.allocate(Time.timespec());
+            final long before = Instant.now().getEpochSecond();
+            assertEquals(Time.Macro.TIME_UTC(), Time.timespec_get(ts, Time.Macro.TIME_UTC()));
+            final long sec = (long) Time.timespecHandle("tv_sec").get(ts);
+            final long nsec = (long) Time.timespecHandle("tv_nsec").get(ts);
+            assertTrue(before <= sec && sec <= Instant.now().getEpochSecond());
+            assertTrue(0L <= nsec && nsec <= 999_999_999L);
+            assertEquals(0, Time.timespec_get(ts, 12345)); // unsupported
+            assertThrows(IllegalArgumentException.class, () -> Time.timespec_get(MemorySegment.NULL, 1));
+            assertThrows(IllegalArgumentException.class, () -> Time.timespec_get(arena.allocate(8L), 1));
+            assertThrows(IllegalArgumentException.class, () -> Time.timespec_get(ts.asReadOnly(), 1));
+        }
+    }
+
+    @Test
+    void timespec_getres() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final var ts = arena.allocate(Time.timespec());
+            assertThrows(IllegalArgumentException.class, () -> Time.timespec_getres(arena.allocate(8L), 1));
+            assertThrows(IllegalArgumentException.class, () -> Time.timespec_getres(ts.asReadOnly(), 1));
+            assumeTrue(Handles.available("timespec_getres"));
+            assertEquals(Time.Macro.TIME_UTC(), Time.timespec_getres(ts, Time.Macro.TIME_UTC()));
+            final long sec = (long) Time.timespecHandle("tv_sec").get(ts);
+            final long nsec = (long) Time.timespecHandle("tv_nsec").get(ts);
+            assertTrue(sec > 0L || nsec > 0L);
+            assertEquals(Time.Macro.TIME_UTC(), Time.timespec_getres(MemorySegment.NULL, Time.Macro.TIME_UTC()));
+        }
+    }
+
+    // ----------------------------------------------------------------------------------------------- time conversion
+
+    @Test
+    void gmtime() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final var tm = Time.gmtime(timer(arena, JULY_4_2001));
+            assertEquals(Time.tm().byteSize(), tm.byteSize());
+            assertEquals(101, get(tm, "tm_year"));
+            assertEquals(6, get(tm, "tm_mon"));
+            assertEquals(4, get(tm, "tm_mday"));
+            assertEquals(1, get(tm, "tm_sec"));
+            assertEquals(3, get(tm, "tm_wday"));
+            assertEquals(0, get(tm, "tm_isdst"));
+            assertThrows(IllegalArgumentException.class, () -> Time.gmtime(MemorySegment.NULL));
+            assertThrows(IllegalArgumentException.class, () -> Time.gmtime(arena.allocate(4L)));
+        }
+    }
+
+    @Test
+    void gmtime_r() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final var timer = timer(arena, 0L);
+            final var buf = arena.allocate(Time.tm());
+            assertEquals(buf.address(), Time.gmtime_r(timer, buf).address());
+            assertEquals(70, get(buf, "tm_year"));
+            assertEquals(0, get(buf, "tm_yday"));
+            assertEquals(4, get(buf, "tm_wday")); // Thursday
+            assertEquals(0L, Time.timegm(buf));
+            assertThrows(IllegalArgumentException.class, () -> Time.gmtime_r(timer, arena.allocate(36L)));
+            assertThrows(IllegalArgumentException.class, () -> Time.gmtime_r(timer, buf.asReadOnly()));
+            assertThrows(IllegalArgumentException.class, () -> Time.gmtime_r(MemorySegment.NULL, buf));
+        }
+    }
+
+    @Test
+    void localtime() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final var timer = timer(arena, JULY_4_2001);
+            final var tm = Time.localtime(timer);
+            assertEquals(Time.tm().byteSize(), tm.byteSize());
+            final var copy = arena.allocate(Time.tm()).copyFrom(tm);
+            assertEquals(JULY_4_2001, Time.mktime(copy));
+            final var buf = arena.allocate(Time.tm());
+            Time.localtime_r(timer, buf);
+            assertEquals(get(buf, "tm_hour"), get(copy, "tm_hour"));
+            assertThrows(IllegalArgumentException.class, () -> Time.localtime(MemorySegment.NULL));
+            assertThrows(IllegalArgumentException.class, () -> Time.localtime_r(timer, buf.asReadOnly()));
+            assertThrows(IllegalArgumentException.class, () -> Time.localtime_r(timer, MemorySegment.NULL));
+        }
+    }
+
+    @Test
+    void asctime() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final var tm = arena.allocate(Time.tm());
+            // Sun Sep 16 01:03:52 1973, the example of the standard
+            set(tm, "tm_year", 73);
+            set(tm, "tm_mon", 8);
+            set(tm, "tm_mday", 16);
+            set(tm, "tm_hour", 1);
+            set(tm, "tm_min", 3);
+            set(tm, "tm_sec", 52);
+            set(tm, "tm_wday", 0);
+            set(tm, "tm_yday", 258);
+            assertEquals("Sun Sep 16 01:03:52 1973\n", Time.asctime(tm).getString(0L));
+            assertEquals("Sun Sep 16 01:03:52 1973\n", Time.asctime(tm.asReadOnly()).getString(0L));
+            set(tm, "tm_mon", 12);
+            assertThrows(IllegalArgumentException.class, () -> Time.asctime(tm));
+            set(tm, "tm_mon", 8);
+            set(tm, "tm_year", 10000 - 1900);
+            assertThrows(IllegalArgumentException.class, () -> Time.asctime(tm));
+            set(tm, "tm_year", 999 - 1900);
+            assertThrows(IllegalArgumentException.class, () -> Time.asctime(tm));
+            assertThrows(IllegalArgumentException.class, () -> Time.asctime(MemorySegment.NULL));
+        }
+    }
+
+    @Test
+    void ctime() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final var timer = timer(arena, JULY_4_2001);
+            final var s = Time.ctime(timer).getString(0L);
+            final var buf = arena.allocate(Time.tm());
+            Time.localtime_r(timer, buf);
+            assertEquals(Time.asctime(buf).getString(0L), s);
+            assertTrue(s.endsWith(" 2001\n"), s);
+            assertThrows(IllegalArgumentException.class, () -> Time.ctime(MemorySegment.NULL));
+        }
+    }
+
+    @Test
+    void strftime() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final var tm = arena.allocate(Time.tm());
+            Time.gmtime_r(timer(arena, JULY_4_2001), tm);
+            final var s = arena.allocate(64L);
+            assertEquals(19L, Time.strftime(arena, s, 64L, "%Y-%m-%dT%H:%M:%S", tm));
+            assertEquals("2001-07-04T00:00:01", s.getString(0L));
+            assertEquals(9L, Time.strftime(arena, s, 64L, "%A", tm));
+            assertEquals("Wednesday", s.getString(0L));
+            assertEquals(19L, Time.strftime(arena, s, 20L, "%Y-%m-%dT%H:%M:%S", tm)); // fits with its null
+            assertEquals(0L, Time.strftime(arena, s, 19L, "%Y-%m-%dT%H:%M:%S", tm)); // does not
+            assertEquals(0L, Time.strftime(arena, s, 1L, "", tm));
+            // MemorySegment overload
+            assertEquals(4L, Time.strftime(s, 64L, arena.allocateFrom("%Y"), tm));
+            assertEquals("2001", s.getString(0L));
+            // checks
+            assertThrows(IllegalArgumentException.class, () -> Time.strftime(arena, s, 65L, "%Y", tm));
+            assertThrows(IllegalArgumentException.class, () -> Time.strftime(arena, s, -1L, "%Y", tm));
+            assertThrows(IllegalArgumentException.class, () -> Time.strftime(arena, s.asReadOnly(), 64L, "%Y", tm));
+            assertThrows(IllegalArgumentException.class, () -> Time.strftime(arena, MemorySegment.NULL, 0L, "", tm));
+            assertThrows(IllegalArgumentException.class,
+                         () -> Time.strftime(arena, s, 64L, "%Y", arena.allocate(36L)));
+            assertThrows(IllegalArgumentException.class,
+                         () -> Time.strftime(s, 64L, arena.allocateFrom("%Y").asSlice(0L, 2L), tm)); // unterminated
+            final var shared = arena.allocate(64L);
+            shared.setString(32L, "%Y");
+            assertThrows(IllegalArgumentException.class,
+                         () -> Time.strftime(shared, 64L, shared.asSlice(32L), tm)); // overlap
+            assertEquals(4L, Time.strftime(shared, 32L, shared.asSlice(32L), tm)); // adjacent
+            assertEquals("2001", shared.getString(0L));
+        }
+    }
+}
