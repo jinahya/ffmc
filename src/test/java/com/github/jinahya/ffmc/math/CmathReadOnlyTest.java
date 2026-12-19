@@ -27,7 +27,8 @@ class CmathReadOnlyTest {
             final var x = arena.allocateFrom(JAVA_DOUBLE, 1.0d).asReadOnly();
             final var y = arena.allocateFrom(JAVA_DOUBLE, 2.0d).asReadOnly();
             org.junit.jupiter.api.Assumptions.assumeTrue(
-                    com.github.jinahya.ffmc.internal.Handles.available("totalorder"));
+                    com.github.jinahya.ffmc.internal.Handles.available("totalorder")
+                    && !com.github.jinahya.ffmc.internal.Libc.glibcOlderThan(2, 31));
             org.junit.jupiter.api.Assertions.assertNotEquals(0, Cmath.totalorder(x, y));
         }
     }

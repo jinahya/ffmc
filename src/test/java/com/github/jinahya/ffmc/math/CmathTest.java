@@ -646,6 +646,12 @@ class CmathTest {
             assertThrows(IllegalArgumentException.class, () -> Cmath.totalorder(MemorySegment.NULL, pz));
             assertThrows(IllegalArgumentException.class, () -> Cmath.totalordermag(nz, arena.allocate(4L)));
             available("totalorder", "totalorderf", "totalordermag", "totalordermagf");
+            if (com.github.jinahya.ffmc.internal.Libc.glibcOlderThan(2, 31)) {
+                // their handles throw instead of passing pointers to the older by-value functions
+                assertThrows(UnsatisfiedLinkError.class, () -> Cmath.totalorder(nz, pz));
+                assertThrows(UnsatisfiedLinkError.class, () -> Cmath.totalordermagf(nz, pz));
+                return;
+            }
             assertNotEquals(0, Cmath.totalorder(nz, pz));
             assertEquals(0, Cmath.totalorder(pz, nz));
             final var n = arena.allocateFrom(JAVA_FLOAT, -2.0f);

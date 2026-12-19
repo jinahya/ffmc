@@ -965,7 +965,7 @@ public final class Stdio {
      */
     static int fscanf(final MemorySegment stream, final MemorySegment format, final Object... args)
             throws Throwable {
-        return _fscanf(requireStream(stream), requireString(format, "format"), Objects.requireNonNull(args));
+        return _fscanf(requireStream(stream), requireString(format, "format"), requireWritableArgs(args));
     }
 
     /**
@@ -1413,7 +1413,7 @@ public final class Stdio {
      * @see #scanf(Arena, String, Object...)
      */
     static int scanf(final MemorySegment format, final Object... args) throws Throwable {
-        return _scanf(requireString(format, "format"), Objects.requireNonNull(args));
+        return _scanf(requireString(format, "format"), requireWritableArgs(args));
     }
 
     /**
@@ -1566,6 +1566,8 @@ public final class Stdio {
             if (n != 0L) {
                 throw new IllegalArgumentException("s is NULL, and n(" + n + ") is not 0");
             }
+        } else if (n == 0L) {
+            requireBytes(s, 0L, "s"); // writes nothing
         } else {
             requireWritableBytes(s, n, "s");
         }
@@ -1604,7 +1606,8 @@ public final class Stdio {
      * @throws Throwable                if the invocation fails.
      */
     static int sprintf(final MemorySegment s, final MemorySegment format, final Object... args) throws Throwable {
-        return _sprintf(requireNonNULL(s, "s"), requireString(format, "format"), Objects.requireNonNull(args));
+        return _sprintf(requireWritableBytes(s, 0L, "s"), requireString(format, "format"),
+                        Objects.requireNonNull(args));
     }
 
     /**
