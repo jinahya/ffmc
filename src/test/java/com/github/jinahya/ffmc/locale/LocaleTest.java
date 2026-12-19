@@ -68,10 +68,13 @@ class LocaleTest {
                                               "int_n_sign_posn")) {
                     assertEquals(charMax, character(lconv, name), name);
                 }
-                // an unknown locale is not honored, and the locale is not changed
-                assertEquals(MemorySegment.NULL,
-                             Locale.setlocale(arena, Locale.Macro.LC_ALL(), "ffmc_SURELY.NOT-A-LOCALE"));
-                assertEquals("C", Locale.setlocale(Locale.Macro.LC_ALL(), MemorySegment.NULL).getString(0L));
+                // an unknown locale is not honored, and the locale is not changed; but musl accepts any name
+                if (com.github.jinahya.ffmc.internal.Libc.current().orElse(null)
+                    != com.github.jinahya.ffmc.internal.Libc.MUSL) {
+                    assertEquals(MemorySegment.NULL,
+                                 Locale.setlocale(arena, Locale.Macro.LC_ALL(), "ffmc_SURELY.NOT-A-LOCALE"));
+                    assertEquals("C", Locale.setlocale(Locale.Macro.LC_ALL(), MemorySegment.NULL).getString(0L));
+                }
             } finally {
                 assertNotEquals(MemorySegment.NULL, Locale.setlocale(arena, Locale.Macro.LC_ALL(), saved));
             }
