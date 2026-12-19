@@ -1,0 +1,24 @@
+package com.github.jinahya.ffmc.math;
+
+import com.github.jinahya.ffmc.internal.Handles;
+
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.invoke.MethodHandle;
+
+import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
+
+final class _F_expm1 {
+
+    /**
+     * {@code double expm1(double x);}
+     */
+    static final MethodHandle HANDLE;
+
+    static {
+        HANDLE = Handles.downcall("expm1", FunctionDescriptor.of(JAVA_DOUBLE, JAVA_DOUBLE));
+    }
+
+    private _F_expm1() {
+        throw new AssertionError("instantiation is not allowed");
+    }
+}
