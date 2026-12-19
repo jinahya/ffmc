@@ -53,3 +53,4 @@ and `<stdlib.h>`; the `double`/`float` functions of `<math.h>`. Note `powr(doubl
 names the base `y`, though its Description says "x raised to the power y"; the Synopsis names are kept.
 Bound from N3220 Synopses by batch 2 (C23): all of `<fenv.h>` (but the decimal rounding functions), `<inttypes.h>`,
 `<locale.h>`, `<time.h>`, `<uchar.h>`, `<wchar.h>` (but the `va_list` ones), and `<wctype.h>`.
+Bound from N3220 Synopses by batch 3 (C23): all of `<stdbit.h>` and `<threads.h>` (with `call_once`).

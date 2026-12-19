@@ -11,10 +11,12 @@ module ffmc {
     exports com.github.jinahya.ffmc.inttypes;
     exports com.github.jinahya.ffmc.locale;
     exports com.github.jinahya.ffmc.math;
+    exports com.github.jinahya.ffmc.stdbit;
     exports com.github.jinahya.ffmc.stddef;
     exports com.github.jinahya.ffmc.stdio;
     exports com.github.jinahya.ffmc.stdlib;
     exports com.github.jinahya.ffmc.string;
+    exports com.github.jinahya.ffmc.threads;
     exports com.github.jinahya.ffmc.time;
     exports com.github.jinahya.ffmc.uchar;
     exports com.github.jinahya.ffmc.wchar;
