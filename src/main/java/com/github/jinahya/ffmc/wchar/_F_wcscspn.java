@@ -1,0 +1,29 @@
+package com.github.jinahya.ffmc.wchar;
+
+import com.github.jinahya.ffmc.internal.Handles;
+import com.github.jinahya.ffmc.stddef.Stddef;
+
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.invoke.MethodHandle;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+
+final class _F_wcscspn {
+
+    /**
+     * {@code size_t wcscspn(const wchar_t *s1, const wchar_t *s2);}
+     * <p>
+     * Of type {@code (MemorySegment,MemorySegment)long} regardless of the size of {@code size_t}. With a 4-byte {@code
+     * size_t}, the result is zero-extended.
+     */
+    static final MethodHandle HANDLE;
+
+    static {
+        final var descriptor = FunctionDescriptor.of(Stddef.size_t(), ADDRESS, ADDRESS);
+        HANDLE = Handles.unsignedResult(Handles.downcall("wcscspn", descriptor));
+    }
+
+    private _F_wcscspn() {
+        throw new AssertionError("instantiation is not allowed");
+    }
+}
