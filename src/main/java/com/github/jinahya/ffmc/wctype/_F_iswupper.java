@@ -1,0 +1,21 @@
+package com.github.jinahya.ffmc.wctype;
+
+import com.github.jinahya.ffmc.internal.Handles;
+
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.invoke.MethodHandle;
+
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+
+final class _F_iswupper {
+
+    /**
+     * {@code int iswupper(wint_t wc);},
+     * of type {@code (int)int}, as {@code wint_t} is a 4-byte integer on each C library known (see {@link _Values}).
+     */
+    static final MethodHandle HANDLE = Handles.downcall("iswupper", FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+
+    private _F_iswupper() {
+        throw new AssertionError("instantiation is not allowed");
+    }
+}

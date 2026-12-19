@@ -1,0 +1,33 @@
+package com.github.jinahya.ffmc.uchar;
+
+import com.github.jinahya.ffmc.internal.Handles;
+import com.github.jinahya.ffmc.stddef.Stddef;
+
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.invoke.MethodHandle;
+
+import static java.lang.foreign.ValueLayout.ADDRESS;
+
+final class _F_mbrtoc32 {
+
+    /**
+     * {@code size_t mbrtoc32(char32_t * restrict pc32, const char * restrict s, size_t n, mbstate_t * restrict ps);},
+     * of type {@code (MemorySegment,MemorySegment,long,MemorySegment)long} regardless of the size of {@code size_t}.
+     * <p>
+     * With a 4-byte {@code size_t}, the {@code long} argument for {@code n} is narrowed to its low 32 bits, and the
+     * result is zero-extended; callers must check the argument first.
+     */
+    static final MethodHandle HANDLE = Handles.unsignedResult(
+            Handles.longParameters(
+                    Handles.downcall(
+                            "mbrtoc32",
+                            FunctionDescriptor.of(Stddef.size_t(), ADDRESS, ADDRESS, Stddef.size_t(), ADDRESS)
+                    ),
+                    2
+            )
+    );
+
+    private _F_mbrtoc32() {
+        throw new AssertionError("instantiation is not allowed");
+    }
+}
