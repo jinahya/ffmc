@@ -279,4 +279,17 @@ class UcharTest {
             assertThrows(NullPointerException.class, () -> Uchar.c32rtomb(s, 'A', null));
         }
     }
+
+    @Test
+    void outputIsCheckedEvenWithNullInput() {
+        try (var arena = java.lang.foreign.Arena.ofConfined()) {
+            final var readOnly = arena.allocate(4L).asReadOnly();
+            assertThrows(IllegalArgumentException.class,
+                         () -> Uchar.mbrtoc16(readOnly, MemorySegment.NULL, 0L, MemorySegment.NULL));
+            assertThrows(IllegalArgumentException.class,
+                         () -> Uchar.mbrtoc8(readOnly, MemorySegment.NULL, 0L, MemorySegment.NULL));
+            assertThrows(IllegalArgumentException.class,
+                         () -> Uchar.mbrtoc16(arena.allocate(1L), MemorySegment.NULL, 0L, MemorySegment.NULL));
+        }
+    }
 }

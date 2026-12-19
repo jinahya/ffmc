@@ -177,7 +177,14 @@ public final class Wchar {
      */
     public static String getString(final MemorySegment s) {
         final long length = length(s, "s");
-        return new String(s.asSlice(0L, length * WCHAR_BYTES).toArray(ValueLayout.JAVA_BYTE), charset());
+        // not with a UTF-32 decoder, which would take a leading U+FEFF for a byte order mark
+        final var builder = new StringBuilder(Math.toIntExact(length));
+        for (long i = 0L; i < length; i++) {
+            final int c = s.getAtIndex(ValueLayout.JAVA_INT_UNALIGNED, i);
+            final boolean scalar = Character.isValidCodePoint(c) && (c < 0xD800 || c > 0xDFFF);
+            builder.appendCodePoint(scalar ? c : 0xFFFD);
+        }
+        return builder.toString();
     }
 
     // ---------------------------------------------------------------------------------------------------------- checks

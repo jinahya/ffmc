@@ -629,4 +629,19 @@ class WcharTest {
             assertEquals(5L, Wchar.wcsrtombs(MemorySegment.NULL, src, 0L, MemorySegment.NULL));
         }
     }
+
+    @Test
+    void getStringKeepsLeadingFeffAndReplacesNonScalars() {
+        org.junit.jupiter.api.Assumptions.assumeTrue(com.github.jinahya.ffmc.internal.Handles.WCHAR_T.byteSize() == 4L);
+        try (var arena = java.lang.foreign.Arena.ofConfined()) {
+            for (final var string : List.of("\uFEFFabc", "", "\u00E9\uD83D\uDE00\u4E2D")) {
+                assertEquals(string, Wchar.getString(Wchar.allocateFrom(arena, string)));
+            }
+            final var s = arena.allocate(java.lang.foreign.ValueLayout.JAVA_INT, 4L);
+            s.setAtIndex(java.lang.foreign.ValueLayout.JAVA_INT, 0L, 0xD800);
+            s.setAtIndex(java.lang.foreign.ValueLayout.JAVA_INT, 1L, 0x110000);
+            s.setAtIndex(java.lang.foreign.ValueLayout.JAVA_INT, 2L, 'a');
+            assertEquals("\uFFFD\uFFFDa", Wchar.getString(s));
+        }
+    }
 }

@@ -179,9 +179,9 @@ public final class Uchar {
     public static long mbrtoc8(final MemorySegment pc8, final MemorySegment s, final long n,
                                final MemorySegment ps) throws Throwable {
         Stddef.requireValidSize_t(n);
-        Objects.requireNonNull(pc8, "pc8 is null");
+        // even with s NULL, C may store a pending code unit of a character converted before
+        requireNullOrWritable(Objects.requireNonNull(pc8, "pc8 is null"), 1L, "pc8");
         if (!Objects.requireNonNull(s, "s is null").equals(MemorySegment.NULL)) {
-            requireNullOrWritable(pc8, 1L, "pc8");
             checkMultibyte(s, n);
         }
         return _mbrtoc8(pc8, s, n, requireState(ps));
@@ -280,9 +280,9 @@ public final class Uchar {
     public static long mbrtoc16(final MemorySegment pc16, final MemorySegment s, final long n,
                                 final MemorySegment ps) throws Throwable {
         Stddef.requireValidSize_t(n);
-        Objects.requireNonNull(pc16, "pc16 is null");
+        // even with s NULL, C may store a pending code unit of a character converted before
+        requireNullOrWritable(Objects.requireNonNull(pc16, "pc16 is null"), 2L, "pc16");
         if (!Objects.requireNonNull(s, "s is null").equals(MemorySegment.NULL)) {
-            requireNullOrWritable(pc16, 2L, "pc16");
             checkMultibyte(s, n);
         }
         return _mbrtoc16(pc16, s, n, requireState(ps));
