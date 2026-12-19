@@ -1,0 +1,23 @@
+package com.github.jinahya.ffmc.stdbit;
+
+import com.github.jinahya.ffmc.internal.Handles;
+
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.invoke.MethodHandle;
+
+import static java.lang.foreign.ValueLayout.JAVA_INT;
+
+final class _F_stdc_leading_ones_ui {
+
+    /**
+     * {@code unsigned int stdc_leading_ones_ui(unsigned int value);}
+     */
+    static final MethodHandle HANDLE = Handles.downcall(
+            "stdc_leading_ones_ui",
+            FunctionDescriptor.of(JAVA_INT, JAVA_INT)
+    );
+
+    private _F_stdc_leading_ones_ui() {
+        throw new AssertionError("instantiation is not allowed");
+    }
+}
