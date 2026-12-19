@@ -24,11 +24,18 @@ for `<stdio.h>`. `<string.h>` and `<math.h>` are `Cstring` and `Cmath`, after C+
 |Header |Class |Functions and types
 
 |`<ctype.h>` |`ctype.Ctype` |all
+|`<fenv.h>` |`fenv.Fenv` |all but the decimal rounding functions
+|`<inttypes.h>` |`inttypes.Inttypes` |all functions; not the format macros
+|`<locale.h>` |`locale.Locale` |all
 |`<math.h>` |`math.Cmath` |the `double` and `float` functions, and the narrowing `fadd` ... `fsqrt`
 |`<stddef.h>` |`stddef.Stddef` |`size_t`
 |`<stdio.h>` |`stdio.Stdio` |all but those taking a `va_list`, and `gets`
 |`<stdlib.h>` |`stdlib.Stdlib` |all but `strfroml`, `strtold`, the decimal ones, and `call_once` (see `<threads.h>`)
 |`<string.h>` |`string.Cstring` |all
+|`<time.h>` |`time.Time` |all
+|`<uchar.h>` |`uchar.Uchar` |all
+|`<wchar.h>` |`wchar.Wchar` |all but those taking a `va_list`, `wcstold`, and the decimal ones
+|`<wctype.h>` |`wctype.Wctype` |all
 |===
 
 `com.github.jinahya.ffmc.internal`, which the module does not export, holds what the bindings share:

@@ -51,3 +51,5 @@ from `<string.h>`: `strlen(s)`, `strcmp(s1, s2)`, `strerror(errnum)`; from `<mat
 Bound from N3220 Synopses by batch 1 (C23): all of `<ctype.h>` (`int isalnum(int c)`, ...); the rest of `<string.h>`
 and `<stdlib.h>`; the `double`/`float` functions of `<math.h>`. Note `powr(double y, double x)`: N3220's Synopsis
 names the base `y`, though its Description says "x raised to the power y"; the Synopsis names are kept.
+Bound from N3220 Synopses by batch 2 (C23): all of `<fenv.h>` (but the decimal rounding functions), `<inttypes.h>`,
+`<locale.h>`, `<time.h>`, `<uchar.h>`, `<wchar.h>` (but the `va_list` ones), and `<wctype.h>`.

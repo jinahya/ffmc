@@ -7,9 +7,16 @@
  */
 module ffmc {
     exports com.github.jinahya.ffmc.ctype;
+    exports com.github.jinahya.ffmc.fenv;
+    exports com.github.jinahya.ffmc.inttypes;
+    exports com.github.jinahya.ffmc.locale;
     exports com.github.jinahya.ffmc.math;
     exports com.github.jinahya.ffmc.stddef;
     exports com.github.jinahya.ffmc.stdio;
     exports com.github.jinahya.ffmc.stdlib;
     exports com.github.jinahya.ffmc.string;
+    exports com.github.jinahya.ffmc.time;
+    exports com.github.jinahya.ffmc.uchar;
+    exports com.github.jinahya.ffmc.wchar;
+    exports com.github.jinahya.ffmc.wctype;
 }
