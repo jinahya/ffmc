@@ -365,7 +365,12 @@ class StdlibTest {
         } finally {
             Stdlib.free(ptr);
         }
-        assertEquals(MemorySegment.NULL, Stdlib.aligned_alloc(3L, 8L)); // not a valid alignment; NULL, since C23
+        // not a valid alignment; NULL, since C23; older glibc (e.g. 2.34) allocates anyway, 2.41 does not
+        final var invalid = Stdlib.aligned_alloc(3L, 8L);
+        if (!invalid.equals(MemorySegment.NULL)) {
+            Stdlib.free(invalid);
+            assertTrue(com.github.jinahya.ffmc.internal.Libc.glibcOlderThan(2, 41), "non-NULL: " + invalid);
+        }
         try (var arena = Arena.ofConfined()) {
             final var segment = Stdlib.aligned_alloc(4096L, 4096L, arena);
             assertEquals(4096L, segment.byteSize());

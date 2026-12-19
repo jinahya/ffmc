@@ -1425,8 +1425,9 @@ public final class Stdlib {
      * <p>
      * In C23, an {@code alignment} which is not a valid alignment supported by the implementation makes
      * {@code aligned_alloc} fail, returning {@code NULL}. In C11, that, and a {@code size} which is not a multiple of
-     * {@code alignment}, were undefined behaviour; C17 dropped the latter requirement. glibc, musl, and macOS return
-     * {@code NULL} for an alignment which is not a power of two (e.g. {@code 3}), without crashing; and macOS also for
+     * {@code alignment}, were undefined behaviour; C17 dropped the latter requirement. glibc (2.41), musl, and macOS return
+     * {@code NULL} for an alignment which is not a power of two (e.g. {@code 3}), without crashing; an older glibc
+     * (e.g. 2.34) allocates memory anyway, which must be freed; and macOS also returns {@code NULL} for
      * an alignment below the size of a pointer, or a {@code size} which is not a multiple of {@code alignment}; so
      * neither is checked here.
      *

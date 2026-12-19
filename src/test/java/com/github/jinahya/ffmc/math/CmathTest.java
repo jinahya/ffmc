@@ -182,8 +182,9 @@ class CmathTest {
         @Test
         void exp10() throws Throwable {
             available("exp10", "exp10f");
-            assertEquals(1000.0, Cmath.exp10(3.0));
-            assertEquals(100.0f, Cmath.exp10f(2.0f));
+            // not required to be correctly rounded; e.g. glibc 2.34 returns 1000.0000000000001
+            assertEquals(1000.0, Cmath.exp10(3.0), Math.ulp(1000.0));
+            assertEquals(100.0f, Cmath.exp10f(2.0f), Math.ulp(100.0f));
         }
 
         @Test
@@ -413,6 +414,12 @@ class CmathTest {
         @Test
         void fromfp() throws Throwable {
             available("fromfp", "fromfpf", "ufromfp", "ufromfpf", "fromfpx", "fromfpxf", "ufromfpx", "ufromfpxf");
+            if (com.github.jinahya.ffmc.internal.Libc.glibcOlderThan(2, 43)) {
+                // their handles throw instead of calling the older functions, which return an integer
+                assertThrows(UnsatisfiedLinkError.class, () -> Cmath.fromfp(2.1, 0, 32L));
+                assertThrows(UnsatisfiedLinkError.class, () -> Cmath.ufromfpxf(2.1f, 0, 32L));
+                return;
+            }
             final int upward = Cmath.Macro.FP_INT_UPWARD();
             final int downward = Cmath.Macro.FP_INT_DOWNWARD();
             final int towardzero = Cmath.Macro.FP_INT_TOWARDZERO();

@@ -1,6 +1,7 @@
 package com.github.jinahya.ffmc.math;
 
 import com.github.jinahya.ffmc.internal.Handles;
+import com.github.jinahya.ffmc.internal.Libc;
 
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.invoke.MethodHandle;
@@ -16,7 +17,12 @@ final class _F_ufromfpf {
     static final MethodHandle HANDLE;
 
     static {
-        HANDLE = Handles.downcall("ufromfpf", FunctionDescriptor.of(JAVA_FLOAT, JAVA_FLOAT, JAVA_INT, JAVA_INT));
+        // glibc 2.25 to 2.42 exports ufromfpf of TS 18661-1, returning an integer; C23's, returning a floating type, is
+        // its default version since 2.43
+        final var descriptor = FunctionDescriptor.of(JAVA_FLOAT, JAVA_FLOAT, JAVA_INT, JAVA_INT);
+        HANDLE = Libc.glibcOlderThan(2, 43)
+                 ? Handles.unusable("ufromfpf of glibc older than 2.43 returns an integer", descriptor)
+                 : Handles.downcall("ufromfpf", descriptor);
     }
 
     private _F_ufromfpf() {
