@@ -6,19 +6,21 @@ if [ $# -lt 2 ]; then
   echo "See https://hub.docker.com/_/maven for available tags"
   exit 1
 fi
-groupId=$(mvn help:evaluate -Dexpression=project.groupId -q -DforceStdout)
-artifactId=$(mvn help:evaluate -Dexpression=project.artifactId -q -DforceStdout)
-version=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
 tag="$1"
 shift
 # allocate a tty only when there is one (e.g., not in CI)
 tty=""
 [ -t 0 ] && [ -t 1 ] && tty="-it"
-platform=""
-[ -n "$PLATFORM" ] && platform="--platform $PLATFORM"
-docker run $tty --rm $platform \
-  --name "$artifactId" \
-  -v "$HOME/.m2":/root/.m2 \
-  -v "$(pwd)":/usr/src/$groupId/$artifactId/$version \
-  -w /usr/src/$groupId/$artifactId/$version \
-  maven:"$tag" mvn "$@"
+set -- "maven:$tag" mvn "$@"
+# Matrix builds share a checkout. Keep each container's build output private.
+if [ "${FFMC_ISOLATE_TARGET:-}" = 1 ]; then
+  set -- -v "$(pwd)/pom.xml:/workspace/pom.xml:ro" -v "$(pwd)/src:/workspace/src:ro" "$@"
+else
+  set -- -v "$(pwd):/workspace" "$@"
+fi
+if [ -n "$PLATFORM" ]; then
+  set -- --platform "$PLATFORM" "$@"
+fi
+exec docker run $tty --rm \
+  -v "$HOME/.m2/repository:/root/.m2/repository" \
+  -w /workspace "$@"

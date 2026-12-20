@@ -1,6 +1,9 @@
 package com.github.jinahya.ffmc.locale;
 
+import com.github.jinahya.ffmc.internal.Segments;
+import java.lang.foreign.AddressLayout;
 import java.lang.foreign.Arena;
+import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.StructLayout;
 import java.util.Objects;
@@ -119,7 +122,7 @@ public final class Locale {
     // ------------------------------------------------------------------------------------------------------- setlocale
 
     private static MemorySegment _setlocale(final int category, final MemorySegment locale) throws Throwable {
-        return (MemorySegment) _F_setlocale.HANDLE.invokeExact(category, locale);
+        return Segments.borrowedString((MemorySegment) _F_setlocale.HANDLE.invokeExact(category, locale));
     }
 
     /**
@@ -171,7 +174,7 @@ public final class Locale {
             throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(locale, "locale is null");
-        return _setlocale(category, arena.allocateFrom(locale));
+        return _setlocale(category, Segments.allocateString(arena, locale));
     }
 
     // ----------------------------------------------------------------------------------------------------------- lconv
@@ -185,14 +188,10 @@ public final class Locale {
      * {@code int_n_cs_precedes}, and the reverse on macOS; 96 bytes in all on each (64-bit). Select a member by name,
      * e.g.:
      * {@snippet :
-     * var lconv = Locale.localeconv();
-     * var decimalPoint = lconv.get(
-     *         (AddressLayout) Locale.lconv().select(MemoryLayout.PathElement.groupElement("decimal_point")),
-     *         Locale.lconv().byteOffset(MemoryLayout.PathElement.groupElement("decimal_point")))
-     *         .getString(0L);
+     * var decimalPoint = Locale.localeconv("decimal_point").getString(0L);
      * }
-     * The {@code char *} members ({@code decimal_point}, ..., {@code int_curr_symbol}) are of an address layout whose
-     * target is unbounded, readable with {@link MemorySegment#getString(long) getString(0)}. The {@code char} members
+     * Raw pointer fields have zero-length targets. Use {@link #localeconv(String)} for a bounded view.
+     * The {@code char} members
      * ({@code frac_digits}, ...) are of {@link java.lang.foreign.ValueLayout#JAVA_BYTE}; {@code CHAR_MAX}, meaning
      * "not available", is {@code 127} on macOS, where {@code char} is signed, but {@code 255}, read as the byte
      * {@code -1}, on aarch64 Linux, where {@code char} is unsigned.
@@ -226,7 +225,25 @@ public final class Locale {
      */
     public static MemorySegment localeconv() throws Throwable {
         _Values.require("struct lconv");
-        return _localeconv();
+        return _localeconv().asReadOnly();
+    }
+
+    /**
+     * Returns a read-only view of a string or grouping field through its terminating zero byte.
+     * The same lifetime restrictions as for {@link #localeconv()} apply.
+     *
+     * @param name the name of a pointer member of {@code struct lconv}.
+     * @return the current bytes of that member.
+     * @throws IllegalArgumentException if the name does not identify a pointer member.
+     * @throws Throwable if the invocation fails.
+     */
+    public static MemorySegment localeconv(final String name) throws Throwable {
+        final var path = MemoryLayout.PathElement.groupElement(name);
+        final var layout = lconv();
+        if (!(layout.select(path) instanceof AddressLayout)) {
+            throw new IllegalArgumentException("not a pointer member: " + name);
+        }
+        return Segments.borrowedString(localeconv().get(Segments.C_STRING, layout.byteOffset(path)));
     }
 
     // -----------------------------------------------------------------------------------------------------------------

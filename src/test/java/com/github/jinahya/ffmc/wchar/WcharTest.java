@@ -52,6 +52,25 @@ class WcharTest {
     // ------------------------------------------------------------------------------------------------- types, helpers
 
     @Test
+    void rejectsEmbeddedNul() {
+        try (var arena = Arena.ofConfined()) {
+            assertThrows(IllegalArgumentException.class, () -> Wchar.allocateFrom(arena, "a\0b"));
+        }
+    }
+
+    @Test
+    void rejectsInvalidScanDestinations() {
+        try (var arena = Arena.ofConfined()) {
+            final var value = arena.allocate(4L);
+            for (final Object arg : new Object[]{1, "text", MemorySegment.NULL, MemorySegment.ofArray(new byte[4]),
+                                                value.asReadOnly(), value.asSlice(0L, 0L)}) {
+                // Empty input prevents a native write even if the check regresses.
+                assertThrows(IllegalArgumentException.class, () -> Wchar.swscanf(arena, "", "%d", arg));
+            }
+        }
+    }
+
+    @Test
     void allFunctionsAreAvailable() {
         for (final var name : List.of(
                 "fwprintf", "fwscanf", "swprintf", "swscanf", "wprintf", "wscanf", "fgetwc", "fgetws", "fputwc",

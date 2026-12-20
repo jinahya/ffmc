@@ -1,5 +1,6 @@
 package com.github.jinahya.ffmc.string;
 
+import com.github.jinahya.ffmc.internal.Segments;
 import com.github.jinahya.ffmc.stddef.Stddef;
 import com.github.jinahya.ffmc.stdlib.Stdlib;
 
@@ -622,7 +623,7 @@ public final class Cstring {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(s1, "s1 is null");
         Objects.requireNonNull(s2, "s2 is null");
-        return _strcoll(arena.allocateFrom(s1), arena.allocateFrom(s2)); // allocateFrom always terminates
+        return _strcoll(Segments.allocateString(arena, s1), Segments.allocateString(arena, s2)); // allocateFrom always terminates
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1015,7 +1016,7 @@ public final class Cstring {
     // -----------------------------------------------------------------------------------------------------------------
 
     private static MemorySegment _strerror(final int errnum) throws Throwable {
-        return (MemorySegment) _F_strerror.HANDLE.invokeExact(errnum);
+        return Segments.borrowedString((MemorySegment) _F_strerror.HANDLE.invokeExact(errnum));
     }
 
     /**

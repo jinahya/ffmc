@@ -19,6 +19,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class StdioTest {
 
     @Test
+    void rejectsEmbeddedNul() {
+        try (var arena = Arena.ofConfined()) {
+            assertThrows(IllegalArgumentException.class, () -> Stdio.fopen(arena, "missing\0suffix", "r"));
+            assertThrows(IllegalArgumentException.class, () -> Stdio.sprintf(arena, arena.allocate(8L), "%s", "a\0b"));
+        }
+    }
+
+    @Test
+    void rejectsInvalidScanDestinations() {
+        try (var arena = Arena.ofConfined()) {
+            final var value = arena.allocate(4L);
+            for (final Object arg : new Object[]{1, "text", MemorySegment.NULL, MemorySegment.ofArray(new byte[4]),
+                                                value.asReadOnly(), value.asSlice(0L, 0L)}) {
+                // Empty input prevents a native write even if the check regresses.
+                assertThrows(IllegalArgumentException.class, () -> Stdio.sscanf(arena, "", "%d", arg));
+            }
+        }
+    }
+
+    @Test
     void clearerrClearsErrorIndicator() throws Throwable {
         final var stderr = Stdio.Macro.stderr();
         Stdio.clearerr(stderr);
@@ -269,7 +289,7 @@ class StdioTest {
     void sprintfRejectsTooSmallArray() throws Throwable {
         try (var arena = Arena.ofConfined()) {
             final var s = arena.allocate(6L);
-            assertEquals(5, Stdio.sprintf(arena, s, "%s", "hello"));
+            assertEquals(5, Stdio.sprintf(arena, s, "%s", arena.allocateFrom("hello").asReadOnly()));
             assertEquals("hello", s.getString(0L));
             assertThrows(IllegalArgumentException.class, () -> Stdio.sprintf(arena, s, "%s!", "hello"));
             assertEquals("hello", s.getString(0L)); // untouched

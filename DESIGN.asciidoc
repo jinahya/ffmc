@@ -43,7 +43,7 @@ for `<stdio.h>`. `<string.h>` and `<math.h>` are `Cstring` and `Cmath`, after C+
 `com.github.jinahya.ffmc.internal`, which the module does not export, holds what the bindings share:
 
 * `Segments`: the checks of segments (`requireNonNULL`, `requireString`, `requireBytes`), and `C_STRING`, the layout
-  of a `char *` result readable with `getString(0)` (e.g. `getenv`, `strerror`).
+  used internally to scan libc strings. `borrowedString` exposes only a read-only slice through the first NUL.
 * `Handles`: `downcall(name, descriptor, options...)`, the layouts of C's `long`, `long long`, and `wchar_t`, and
   adapters for a 4-byte `size_t` or `long`.
 * `Variadic`: variadic functions; see below.
@@ -66,8 +66,8 @@ Stdio                          functions and types from <stdio.h>
 └── errors                     clearerr, feof, ferror, perror
 
 _F_<name>                      package-private holders of downcall handles; one per function
-_Handles                       C long's layout, and adapters for size_t and long of 4 bytes
-_Variadic                      a variadic function; a downcall handle per sequence of argument layouts
+Handles                        C long's layout, and adapters for size_t and long of 4 bytes
+Variadic                      a variadic function; a downcall handle per sequence of argument layouts
 ----
 
 Not bound from `<stdio.h>`:
@@ -79,18 +79,22 @@ Not bound from `<stdio.h>`:
 
 === Overloads and checks
 
-A function whose parameters include a string has a public overload taking `Arena` and `String` (copied with
+A typical stdio function whose parameters include a string has a public overload taking `Arena` and `String` (copied with
 `arena.allocateFrom`, which always terminates), and a package-private overload taking `MemorySegment` (e.g.
 `fputs(MemorySegment, MemorySegment)`).
 
-Unlike C, the bindings check what would otherwise be undefined behaviour that could crash the JVM, and throw instead:
+The stdio bindings reject several invalid inputs before calling C.
 
 * A `FILE *` (`stream`) must not be `MemorySegment.NULL`; e.g. `ferror(NULL)` crashes with `SIGSEGV`.
 * A string segment must have a null character within its bounds. A pointer received from C is zero-length; give it
   its size with `reinterpret` first.
 * An array must be large enough for what C writes or reads: `fgets` (`n`), `fread`/`fwrite` (`size * nmemb`),
   `snprintf` (`n`), `setvbuf` (`size`), `setbuf` (`BUFSIZ`), `tmpnam` (`L_tmpnam`), `fgetpos`/`fsetpos`
-  (`fpos_t`). `sprintf` first counts its output with `snprintf(NULL, 0, ...)`.
+  (`fpos_t`).
+* `sprintf` uses `snprintf` twice. The first call counts the bytes before touching the destination.
+  The second call caps the write at that count plus the terminator and rejects growth. In that case the buffer may contain truncated output.
+  Keep inputs stable across both calls. A `%n` conversion can write twice.
+* Both narrow and wide `scanf` functions require nonempty, writable native segments as destinations.
 
 What cannot be checked is left to the caller, as in C: variadic arguments that do not match the format, `scanf`
 targets too small for their conversions, a buffer of `setbuf`/`setvbuf` freed while its stream is open, and the use
@@ -98,9 +102,9 @@ of a stream after `fclose`.
 
 === Variadic functions
 
-The linker needs the layout of each variadic argument; `_Variadic` maps each `Object` argument after C's default
+The linker needs the layout of each variadic argument; `Variadic` maps each `Object` argument after C's default
 argument promotions (`Integer`, `Short`, `Byte`, `Character` -> `int`; `Long` -> 8-byte integer; `Float`, `Double`
--> `double`; `MemorySegment` -> pointer), and caches a downcall handle per sequence of layouts. The `Arena` overloads
+-> `double`; `MemorySegment` -> pointer), and caches a downcall handle per sequence of layouts. The narrow formatted output `Arena` overloads
 also take a `String` argument, as a pointer to a native copy of it. Other types are rejected.
 
 === fpos_t
@@ -117,8 +121,11 @@ also take a `String` argument, as a pointer to a native copy of it. Other types 
 
 === Functions
 
-Each C function has a package-private holder class (e.g. `_F_puts`) whose `HANDLE` is created when the holder is first
+Each directly bound C function has a package-private holder class (e.g. `_F_puts`) whose `HANDLE` is created when the holder is first
 used, a private method invoking the handle (e.g. `_puts(MemorySegment)`), and a public method taking Java types.
+
+The bindings resolve plain libc symbols. Header redirects to newer symbol versions, such as glibc's
+C23 integer parsers, do not apply. Parsing of binary prefixes and format extensions depends on the host libc.
 
 A holder's handle comes from `Handles.downcall`. A function missing from the running C library, such as a C23
 function on an older libc, does not fail the holder's initialization; its handle throws an `UnsatisfiedLinkError` on
@@ -129,7 +136,7 @@ each invocation instead. Tests of such functions are skipped where `Handles.avai
 public static int puts(final Arena arena, final String s) throws Throwable {
     Objects.requireNonNull(arena, "arena is null");
     Objects.requireNonNull(s, "s is null");
-    return _puts(arena.allocateFrom(s));
+    return _puts(Segments.allocateString(arena, s));
 }
 ----
 
@@ -283,8 +290,8 @@ jextract --target-package com.github.jinahya.ffmc.stdio.gen.darwin \
 Considerations:
 
 * jextract output would replace the holder classes, the macro table, and the `stdout` lookup.
-* Functions are the same on all platforms; only macros and the stream variables need per-platform code, so the glue
-  can share the function part.
+* Share generated function bindings only where signatures and layouts agree. Preserve the libc version checks
+  for symbols whose signatures changed, and verify opaque layouts and stream variables per platform.
 * jextract-generated methods rethrow `Throwable` as `AssertionError`, while the current methods declare
   `throws Throwable`; the interface must pick one convention.
 * jextract is not part of the JDK, and needs to run on each platform (a CI matrix, or committed generated sources).
@@ -297,7 +304,9 @@ replace the implementation with jextract-based glue without changing the API see
 == Testing with other C libraries
 
 `docker.maven.sh` runs Maven in an official https://hub.docker.com/_/maven[Maven image]; the image's C library is the
-one the bindings link to. `PLATFORM` chooses the architecture, emulated if not the host's.
+one the bindings link to. Single builds mount the checkout and the local Maven repository cache.
+The matrix mounts only the POM and source tree read-only alongside that cache. Each container builds in its own
+working directory so it cannot overwrite host test reports. Host Maven settings are excluded. `PLATFORM` chooses the architecture, emulated if not the host's.
 
 [source,shell]
 ----

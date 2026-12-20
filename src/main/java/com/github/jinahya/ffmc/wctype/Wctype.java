@@ -1,6 +1,7 @@
 package com.github.jinahya.ffmc.wctype;
 
 import com.github.jinahya.ffmc.internal.Libc;
+import com.github.jinahya.ffmc.internal.Segments;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -423,7 +424,7 @@ public final class Wctype {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(property, "property is null");
         _Values.require("wctype_t");
-        return _wctype(arena.allocateFrom(property));
+        return _wctype(Segments.allocateString(arena, property));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -538,7 +539,7 @@ public final class Wctype {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(property, "property is null");
         _Values.require("wctrans_t");
-        return _wctrans(arena.allocateFrom(property));
+        return _wctrans(Segments.allocateString(arena, property));
     }
 
     // -----------------------------------------------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 package com.github.jinahya.ffmc.time;
 
+import com.github.jinahya.ffmc.internal.Segments;
 import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.Arena;
@@ -409,7 +410,7 @@ public final class Time {
     // --------------------------------------------------------------------------------------- 7.29.3 time conversion
 
     private static MemorySegment _asctime(final MemorySegment timeptr) throws Throwable {
-        return (MemorySegment) _F_asctime.HANDLE.invokeExact(timeptr);
+        return Segments.borrowedString((MemorySegment) _F_asctime.HANDLE.invokeExact(timeptr));
     }
 
     /**
@@ -461,7 +462,7 @@ public final class Time {
     // -----------------------------------------------------------------------------------------------------------------
 
     private static MemorySegment _ctime(final MemorySegment timer) throws Throwable {
-        return (MemorySegment) _F_ctime.HANDLE.invokeExact(timer);
+        return Segments.borrowedString((MemorySegment) _F_ctime.HANDLE.invokeExact(timer));
     }
 
     /**
@@ -683,7 +684,7 @@ public final class Time {
         Objects.requireNonNull(format, "format is null");
         requireNonNULL(s, "s");
         requireNonNULL(timeptr, "timeptr");
-        return strftime(s, maxsize, arena.allocateFrom(format), timeptr);
+        return strftime(s, maxsize, Segments.allocateString(arena, format), timeptr);
     }
 
     // -----------------------------------------------------------------------------------------------------------------

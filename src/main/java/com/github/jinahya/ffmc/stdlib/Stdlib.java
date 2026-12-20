@@ -1,6 +1,7 @@
 package com.github.jinahya.ffmc.stdlib;
 
 import com.github.jinahya.ffmc.internal.Handles;
+import com.github.jinahya.ffmc.internal.Segments;
 import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.Arena;
@@ -267,7 +268,7 @@ public final class Stdlib {
      *                                  memory is freed.
      * @throws Throwable                if the invocation fails.
      * @see <a
-     *         href="https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/lang/foreign/Linker.html#by-ref">
+     *         href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html#by-ref">
      *         Functions returning pointers</a>
      */
     public static MemorySegment malloc(final long size, final Arena arena) throws Throwable {
@@ -495,7 +496,7 @@ public final class Stdlib {
     // -----------------------------------------------------------------------------------------------------------------
 
     private static MemorySegment _getenv(final MemorySegment name) throws Throwable {
-        return (MemorySegment) _F_getenv.HANDLE.invokeExact(name);
+        return Segments.borrowedString((MemorySegment) _F_getenv.HANDLE.invokeExact(name));
     }
 
     /**
@@ -529,7 +530,7 @@ public final class Stdlib {
     public static MemorySegment getenv(final Arena arena, final String name) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(name, "name is null");
-        return _getenv(arena.allocateFrom(name));
+        return _getenv(Segments.allocateString(arena, name));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -820,7 +821,7 @@ public final class Stdlib {
     public static double atof(final Arena arena, final String nptr) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(nptr, "nptr is null");
-        return _atof(arena.allocateFrom(nptr));
+        return _atof(Segments.allocateString(arena, nptr));
     }
 
     // ------------------------------------------------------------------------------------------ atoi, atol, atoll
@@ -860,7 +861,7 @@ public final class Stdlib {
     public static int atoi(final Arena arena, final String nptr) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(nptr, "nptr is null");
-        return _atoi(arena.allocateFrom(nptr));
+        return _atoi(Segments.allocateString(arena, nptr));
     }
 
     private static long _atol(final MemorySegment nptr) throws Throwable {
@@ -898,7 +899,7 @@ public final class Stdlib {
     public static long atol(final Arena arena, final String nptr) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(nptr, "nptr is null");
-        return _atol(arena.allocateFrom(nptr));
+        return _atol(Segments.allocateString(arena, nptr));
     }
 
     private static long _atoll(final MemorySegment nptr) throws Throwable {
@@ -936,7 +937,7 @@ public final class Stdlib {
     public static long atoll(final Arena arena, final String nptr) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(nptr, "nptr is null");
-        return _atoll(arena.allocateFrom(nptr));
+        return _atoll(Segments.allocateString(arena, nptr));
     }
 
     // ------------------------------------------------------------------------------------------ strfromd, strfromf
@@ -1030,7 +1031,7 @@ public final class Stdlib {
             throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         checkStrfrom(s, n, Objects.requireNonNull(format, "format is null"));
-        return _strfromd(s, n, arena.allocateFrom(format), fp);
+        return _strfromd(s, n, Segments.allocateString(arena, format), fp);
     }
 
     private static int _strfromf(final MemorySegment s, final long n, final MemorySegment format, final float fp)
@@ -1089,7 +1090,7 @@ public final class Stdlib {
             throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         checkStrfrom(s, n, Objects.requireNonNull(format, "format is null"));
-        return _strfromf(s, n, arena.allocateFrom(format), fp);
+        return _strfromf(s, n, Segments.allocateString(arena, format), fp);
     }
 
     // ------------------------------------------------------------------------------------------- strtod, strtof
@@ -1852,7 +1853,7 @@ public final class Stdlib {
     public static int system(final Arena arena, final String string) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(string, "string is null");
-        return _system(arena.allocateFrom(string));
+        return _system(Segments.allocateString(arena, string));
     }
 
     // ------------------------------------------------------------------------------------------------------- bsearch
@@ -2401,7 +2402,7 @@ public final class Stdlib {
         Objects.requireNonNull(arena, "arena is null");
         checkMbstowcs(pwcs, n);
         Objects.requireNonNull(s, "s is null");
-        return _mbstowcs(pwcs, arena.allocateFrom(s), n);
+        return _mbstowcs(pwcs, Segments.allocateString(arena, s), n);
     }
 
     private static long _wcstombs(final MemorySegment s, final MemorySegment pwcs, final long n) throws Throwable {

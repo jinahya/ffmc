@@ -1,10 +1,10 @@
 package com.github.jinahya.ffmc.locale;
 
 import com.github.jinahya.ffmc.internal.Libc;
-import com.github.jinahya.ffmc.internal.Segments;
 
 import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.StructLayout;
+import java.lang.foreign.ValueLayout;
 import java.util.ArrayList;
 import java.util.Optional;
 
@@ -91,7 +91,7 @@ enum _Values {
         for (final var name : new String[] {
                 "decimal_point", "thousands_sep", "grouping", "int_curr_symbol", "currency_symbol",
                 "mon_decimal_point", "mon_thousands_sep", "mon_grouping", "positive_sign", "negative_sign"}) {
-            members.add(Segments.C_STRING.withName(name));
+            members.add(ValueLayout.ADDRESS.withName(name));
         }
         for (final var name : new String[] {
                 "int_frac_digits", "frac_digits", "p_cs_precedes", "p_sep_by_space", "n_cs_precedes",
@@ -109,7 +109,7 @@ enum _Values {
             members.add(JAVA_BYTE.withName(name));
         }
         final long size = members.stream().mapToLong(MemoryLayout::byteSize).sum();
-        final long alignment = Segments.C_STRING.byteAlignment();
+        final long alignment = ValueLayout.ADDRESS.byteAlignment();
         final long padding = (alignment - size % alignment) % alignment;
         if (padding > 0L) {
             members.add(MemoryLayout.paddingLayout(padding));

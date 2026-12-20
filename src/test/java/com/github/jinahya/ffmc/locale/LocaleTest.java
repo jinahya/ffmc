@@ -2,7 +2,6 @@ package com.github.jinahya.ffmc.locale;
 
 import org.junit.jupiter.api.Test;
 
-import java.lang.foreign.AddressLayout;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
@@ -16,12 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LocaleTest {
-
-    private static String string(final MemorySegment lconv, final String name) {
-        final var path = MemoryLayout.PathElement.groupElement(name);
-        final var layout = (AddressLayout) Locale.lconv().select(path);
-        return lconv.get(layout, Locale.lconv().byteOffset(path)).getString(0L);
-    }
 
     private static byte character(final MemorySegment lconv, final String name) {
         final var path = MemoryLayout.PathElement.groupElement(name);
@@ -55,11 +48,16 @@ class LocaleTest {
                 assertEquals("C", Locale.setlocale(Locale.Macro.LC_NUMERIC(), MemorySegment.NULL).getString(0L));
                 // the "C" locale's conventions
                 final var lconv = Locale.localeconv();
+                assertTrue(lconv.isReadOnly());
+                assertTrue(Locale.localeconv("decimal_point").isReadOnly());
+                assertEquals(2L, Locale.localeconv("decimal_point").byteSize());
+                assertEquals(1L, Locale.localeconv("grouping").byteSize());
+                assertThrows(IllegalArgumentException.class, () -> Locale.localeconv("frac_digits"));
                 assertEquals(Locale.lconv().byteSize(), lconv.byteSize());
-                assertEquals(".", string(lconv, "decimal_point"));
-                assertEquals("", string(lconv, "thousands_sep"));
-                assertEquals("", string(lconv, "currency_symbol"));
-                assertEquals("", string(lconv, "int_curr_symbol"));
+                assertEquals(".", Locale.localeconv("decimal_point").getString(0L));
+                assertEquals("", Locale.localeconv("thousands_sep").getString(0L));
+                assertEquals("", Locale.localeconv("currency_symbol").getString(0L));
+                assertEquals("", Locale.localeconv("int_curr_symbol").getString(0L));
                 // CHAR_MAX: 127 where char is signed (macOS), 255 where unsigned (aarch64 Linux)
                 final byte charMax = character(lconv, "frac_digits");
                 assertTrue(charMax == Byte.MAX_VALUE || charMax == (byte) 0xFF, "CHAR_MAX: " + charMax);

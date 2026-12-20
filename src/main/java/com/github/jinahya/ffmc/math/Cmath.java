@@ -2,6 +2,7 @@ package com.github.jinahya.ffmc.math;
 
 import com.github.jinahya.ffmc.internal.Handles;
 import com.github.jinahya.ffmc.internal.Libc;
+import com.github.jinahya.ffmc.internal.Segments;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -3383,7 +3384,7 @@ public final class Cmath {
     public static double nan(final Arena arena, final String tagp) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(tagp, "tagp is null");
-        return _nan(arena.allocateFrom(tagp)); // allocateFrom always terminates
+        return _nan(Segments.allocateString(arena, tagp)); // allocateFrom always terminates
     }
 
     private static float _nanf(final MemorySegment tagp) throws Throwable {
@@ -3428,7 +3429,7 @@ public final class Cmath {
     public static float nanf(final Arena arena, final String tagp) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(tagp, "tagp is null");
-        return _nanf(arena.allocateFrom(tagp)); // allocateFrom always terminates
+        return _nanf(Segments.allocateString(arena, tagp)); // allocateFrom always terminates
     }
 
     // -----------------------------------------------------------------------------------------------------------------

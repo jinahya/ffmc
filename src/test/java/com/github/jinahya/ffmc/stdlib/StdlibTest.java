@@ -36,6 +36,8 @@ class StdlibTest {
         try (var arena = Arena.ofConfined()) {
             final var path = Stdlib.getenv(arena, "PATH");
             assertNotEquals(MemorySegment.NULL, path);
+            assertTrue(path.isReadOnly());
+            assertThrows(IllegalArgumentException.class, () -> Stdlib.getenv(arena, "PATH\0suffix"));
             assertEquals(System.getenv("PATH"), path.getString(0L));
             assertEquals(MemorySegment.NULL, Stdlib.getenv(arena, "FFMC_SURELY_NOT_SET"));
             assertThrows(IllegalArgumentException.class,

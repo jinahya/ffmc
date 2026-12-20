@@ -1,0 +1,46 @@
+= ffmc
+
+Java 25 bindings for the standard C library using the Foreign Function & Memory API.
+The library links to the host libc at runtime. It ships no native binaries.
+This branch is experimental and targets macOS and Linux (glibc and musl).
+
+== Build and try it
+
+With Maven and JDK 25, run these commands from the repository root.
+
+[source,shell]
+----
+mvn clean verify
+jshell --module-path target/classes --add-modules ffmc --enable-native-access=ffmc
+----
+
+In JShell, measure a UTF-8 string in bytes.
+
+[source,java]
+----
+import java.lang.foreign.Arena;
+import com.github.jinahya.ffmc.string.Cstring;
+try (var arena = Arena.ofConfined()) {
+    System.out.println(Cstring.strlen(arena.allocateFrom("hello"))); // 5
+}
+----
+
+For a modular application, add `requires ffmc;` and launch with `--enable-native-access=ffmc`.
+Classpath applications use `--enable-native-access=ALL-UNNAMED`.
+
+== Calling C
+
+* Java strings containing an embedded NUL are rejected, including filenames, formats and wide strings.
+* Borrowed strings such as `getenv` and `strerror` are read-only through the first terminator.
+  Copy them promptly with `getString(0)` because libc can overwrite or invalidate the storage.
+  For locale fields, use `Locale.localeconv("decimal_point").getString(0)`.
+  Raw pointer fields from `Locale.lconv()` now have zero-length targets.
+* Keep every buffer alive while C can use it. Follow the method's ownership rules for returned pointers.
+* Match variadic arguments to the format. For example, pass a writable native `JAVA_INT` allocation
+  to `%d` in `sscanf`. Limit string conversions to leave room for the terminator.
+  Incorrect types, sizes or lifetimes can crash the JVM.
+* A missing or incompatible native function can throw `UnsatisfiedLinkError`.
+  Review skipped tests when comparing platforms.
+
+See link:DESIGN.asciidoc[the design notes] for header coverage, platform assumptions,
+the proposed jextract migration and Docker test commands.

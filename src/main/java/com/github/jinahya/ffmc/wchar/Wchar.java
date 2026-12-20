@@ -1,6 +1,7 @@
 package com.github.jinahya.ffmc.wchar;
 
 import com.github.jinahya.ffmc.internal.Handles;
+import com.github.jinahya.ffmc.internal.Segments;
 import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.Arena;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Objects;
 
 import static com.github.jinahya.ffmc.internal.Segments.requireBytes;
+import static com.github.jinahya.ffmc.internal.Segments.requireScanfArgs;
 import static com.github.jinahya.ffmc.internal.Segments.requireNonNULL;
 
 /**
@@ -157,7 +159,7 @@ public final class Wchar {
     public static MemorySegment allocateFrom(final Arena arena, final String s) {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(s, "s is null");
-        final byte[] bytes = s.getBytes(charset());
+        final byte[] bytes = Segments.requireNoNul(s).getBytes(charset());
         final var segment = arena.allocate(bytes.length + WCHAR_BYTES, WCHAR_BYTES); // zeroed; so terminated
         MemorySegment.copy(bytes, 0, segment, ValueLayout.JAVA_BYTE, 0L, bytes.length);
         return segment;
@@ -413,23 +415,6 @@ public final class Wchar {
         return requireWritableBytes(state, Linker.Option.captureStateLayout().byteSize(), "state");
     }
 
-    /**
-     * Checks the variadic arguments of the {@code scanf} family; each {@link MemorySegment}, a pointer C stores into,
-     * must not be read-only.
-     *
-     * @param args the arguments.
-     * @return the {@code args}.
-     */
-    private static Object[] requireScanfArgs(final Object[] args) {
-        Objects.requireNonNull(args, "args is null");
-        for (int i = 0; i < args.length; i++) {
-            if (args[i] instanceof MemorySegment s && s.isReadOnly()) {
-                throw new IllegalArgumentException("args[" + i + "] is read-only");
-            }
-        }
-        return args;
-    }
-
     // --------------------------------------------------------------- 7.31.2 formatted wide character input/output
 
     private static int _fwprintf(final MemorySegment stream, final MemorySegment format, final Object... args)
@@ -530,8 +515,7 @@ public final class Wchar {
         Objects.requireNonNull(arena, "arena is null");
         requireStream(stream);
         Objects.requireNonNull(format, "format is null");
-        requireScanfArgs(args);
-        return _fwscanf(stream, allocateFrom(arena, format), args);
+        return _fwscanf(stream, allocateFrom(arena, format), requireScanfArgs(args));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -647,8 +631,7 @@ public final class Wchar {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(s, "s is null");
         Objects.requireNonNull(format, "format is null");
-        requireScanfArgs(args);
-        return _swscanf(allocateFrom(arena, s), allocateFrom(arena, format), args);
+        return _swscanf(allocateFrom(arena, s), allocateFrom(arena, format), requireScanfArgs(args));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -726,7 +709,7 @@ public final class Wchar {
     /**
      * Reads input from {@code stdin}, under control of the specified wide format, using C's {@code wscanf}.
      * <p>
-     * Each argument is a {@link MemorySegment}, not read-only, pointing to where a converted input item is stored;
+     * Each argument is a nonempty writable native {@link MemorySegment} pointing to where a converted input item is stored;
      * e.g. {@code arena.allocate(ValueLayout.JAVA_INT)} for {@code %d}. As in C, a pointer to an object too small for
      * its conversion, such as a {@code %ls} without a maximum field width, is undefined behaviour, and may crash the
      * JVM.
@@ -742,8 +725,7 @@ public final class Wchar {
     public static int wscanf(final Arena arena, final String format, final Object... args) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(format, "format is null");
-        requireScanfArgs(args);
-        return _wscanf(allocateFrom(arena, format), args);
+        return _wscanf(allocateFrom(arena, format), requireScanfArgs(args));
     }
 
     // ------------------------------------------------------------------------- 7.31.3 wide character input/output

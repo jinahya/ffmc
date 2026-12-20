@@ -2,6 +2,7 @@ package com.github.jinahya.ffmc.stdio;
 
 import com.github.jinahya.ffmc.internal.Handles;
 import com.github.jinahya.ffmc.internal.Libc;
+import com.github.jinahya.ffmc.internal.Segments;
 import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.Arena;
@@ -16,6 +17,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 import static com.github.jinahya.ffmc.internal.Segments.requireBytes;
+import static com.github.jinahya.ffmc.internal.Segments.requireScanfArgs;
 import static com.github.jinahya.ffmc.internal.Segments.requireWritableBytes;
 import static com.github.jinahya.ffmc.internal.Segments.requireNonNULL;
 import static com.github.jinahya.ffmc.internal.Segments.requireString;
@@ -393,7 +395,7 @@ public final class Stdio {
      * @return a segment holding {@code s} as a null-terminated UTF-8 string, or {@link MemorySegment#NULL}.
      */
     private static MemorySegment stringOrNULL(final Arena arena, final String s) {
-        return s == null ? MemorySegment.NULL : arena.allocateFrom(s);
+        return s == null ? MemorySegment.NULL : Segments.allocateString(arena, s);
     }
 
     /**
@@ -407,27 +409,9 @@ public final class Stdio {
         Objects.requireNonNull(args, "args is null");
         final var copy = new Object[args.length];
         for (int i = 0; i < args.length; i++) {
-            copy[i] = args[i] instanceof String s ? arena.allocateFrom(s) : args[i];
+            copy[i] = args[i] instanceof String s ? Segments.allocateString(arena, s) : args[i];
         }
         return copy;
-    }
-
-    /**
-     * Checks the specified arguments of a function of the {@code scanf} family, which C writes through: none may be a
-     * {@linkplain MemorySegment#isReadOnly() read-only} segment.
-     *
-     * @param args the arguments to check.
-     * @return the {@code args}.
-     * @throws IllegalArgumentException if an argument is a read-only segment.
-     */
-    private static Object[] requireWritableArgs(final Object[] args) {
-        Objects.requireNonNull(args, "args is null");
-        for (int i = 0; i < args.length; i++) {
-            if (args[i] instanceof MemorySegment segment && segment.isReadOnly()) {
-                throw new IllegalArgumentException("args[" + i + "] is read-only");
-            }
-        }
-        return args;
     }
 
     // ------------------------------------------------------------------------------------------------------ fpos_t
@@ -700,7 +684,7 @@ public final class Stdio {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(filename, "filename is null");
         Objects.requireNonNull(mode, "mode is null");
-        return _fopen(arena.allocateFrom(filename), arena.allocateFrom(mode));
+        return _fopen(Segments.allocateString(arena, filename), Segments.allocateString(arena, mode));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -750,7 +734,7 @@ public final class Stdio {
         Objects.requireNonNull(arena, "arena is null");
         requireStream(stream);
         Objects.requireNonNull(format, "format is null");
-        return _fprintf(stream, arena.allocateFrom(format), varargs(arena, args));
+        return _fprintf(stream, Segments.allocateString(arena, format), varargs(arena, args));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -840,7 +824,7 @@ public final class Stdio {
         if (Objects.requireNonNull(stream, "stream is null").equals(MemorySegment.NULL)) {
             throw new IllegalArgumentException("stream is NULL");
         }
-        return _fputs(arena.allocateFrom(s), stream); // allocateFrom always terminates
+        return _fputs(Segments.allocateString(arena, s), stream); // allocateFrom always terminates
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -938,7 +922,7 @@ public final class Stdio {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(mode, "mode is null");
         requireStream(stream);
-        return _freopen(stringOrNULL(arena, filename), arena.allocateFrom(mode), stream);
+        return _freopen(stringOrNULL(arena, filename), Segments.allocateString(arena, mode), stream);
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -965,7 +949,7 @@ public final class Stdio {
      */
     static int fscanf(final MemorySegment stream, final MemorySegment format, final Object... args)
             throws Throwable {
-        return _fscanf(requireStream(stream), requireString(format, "format"), requireWritableArgs(args));
+        return _fscanf(requireStream(stream), requireString(format, "format"), requireScanfArgs(args));
     }
 
     /**
@@ -989,7 +973,7 @@ public final class Stdio {
         Objects.requireNonNull(arena, "arena is null");
         requireStream(stream);
         Objects.requireNonNull(format, "format is null");
-        return _fscanf(stream, arena.allocateFrom(format), varargs(arena, requireWritableArgs(args)));
+        return _fscanf(stream, Segments.allocateString(arena, format), requireScanfArgs(args));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1213,7 +1197,7 @@ public final class Stdio {
     public static int printf(final Arena arena, final String format, final Object... args) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(format, "format is null");
-        return _printf(arena.allocateFrom(format), varargs(arena, args));
+        return _printf(Segments.allocateString(arena, format), varargs(arena, args));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1298,7 +1282,7 @@ public final class Stdio {
     public static int puts(final Arena arena, final String s) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(s, "s is null");
-        return _puts(arena.allocateFrom(s));
+        return _puts(Segments.allocateString(arena, s));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1332,7 +1316,7 @@ public final class Stdio {
     public static int remove(final Arena arena, final String filename) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(filename, "filename is null");
-        return _remove(arena.allocateFrom(filename));
+        return _remove(Segments.allocateString(arena, filename));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1373,7 +1357,7 @@ public final class Stdio {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(old, "old is null");
         Objects.requireNonNull(new_, "new is null");
-        return _rename(arena.allocateFrom(old), arena.allocateFrom(new_));
+        return _rename(Segments.allocateString(arena, old), Segments.allocateString(arena, new_));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1413,13 +1397,13 @@ public final class Stdio {
      * @see #scanf(Arena, String, Object...)
      */
     static int scanf(final MemorySegment format, final Object... args) throws Throwable {
-        return _scanf(requireString(format, "format"), requireWritableArgs(args));
+        return _scanf(requireString(format, "format"), requireScanfArgs(args));
     }
 
     /**
      * Reads input from {@code stdin}, under control of the specified format, using C's {@code scanf}.
      * <p>
-     * Each argument is a {@link MemorySegment} pointing to where a converted input item is stored; e.g.
+     * Each argument is a nonempty writable native {@link MemorySegment} pointing to where a converted input item is stored; e.g.
      * {@code arena.allocate(ValueLayout.JAVA_INT)} for {@code %d}. As in C, a pointer to an object too small for its
      * conversion, such as a {@code %s} without a maximum field width, is undefined behaviour, and may crash the JVM.
      * C's {@code stdin} and {@link System#in} have separate buffers.
@@ -1435,7 +1419,7 @@ public final class Stdio {
     public static int scanf(final Arena arena, final String format, final Object... args) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(format, "format is null");
-        return _scanf(arena.allocateFrom(format), varargs(arena, requireWritableArgs(args)));
+        return _scanf(Segments.allocateString(arena, format), requireScanfArgs(args));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1557,7 +1541,7 @@ public final class Stdio {
         Objects.requireNonNull(arena, "arena is null");
         checkSnprintf(s, n);
         Objects.requireNonNull(format, "format is null");
-        return _snprintf(s, n, arena.allocateFrom(format), varargs(arena, args));
+        return _snprintf(s, n, Segments.allocateString(arena, format), varargs(arena, args));
     }
 
     private static void checkSnprintf(final MemorySegment s, final long n) {
@@ -1577,7 +1561,7 @@ public final class Stdio {
 
     private static int _sprintf(final MemorySegment s, final MemorySegment format, final Object... args)
             throws Throwable {
-        // C's sprintf has no bound; count first, with snprintf, so that it never writes past s's
+        // Reject insufficient space before touching the destination.
         final int length = _snprintf(MemorySegment.NULL, 0L, format, args);
         if (length < 0) {
             return length; // an encoding error, which sprintf would meet as well
@@ -1586,11 +1570,16 @@ public final class Stdio {
             throw new IllegalArgumentException(
                     "s has " + s.byteSize() + " byte(s); at least " + (length + 1L) + " required");
         }
-        return (int) _F_sprintf.FUNCTION.invoke(List.of(s, format), args);
+        // The output can grow between passes, for example if a shared string changes.
+        final int written = _snprintf(s, length + 1L, format, args);
+        if (written > length) {
+            throw new IllegalArgumentException("formatted output grew between passes");
+        }
+        return written;
     }
 
     /**
-     * Writes output, under control of the specified format, into the specified array using C's {@code sprintf}.
+     * Writes output, under control of the specified format, into the specified array using two calls to {@code snprintf}.
      * <p>
      * C's {@code sprintf} has no bound; this method first counts the bytes to be written, with {@code snprintf}, and
      * rejects an {@code s} too small for them, rather than let C write past it.
@@ -1611,7 +1600,7 @@ public final class Stdio {
     }
 
     /**
-     * Writes output, under control of the specified format, into the specified array using C's {@code sprintf}.
+     * Writes output, under control of the specified format, into the specified array using two calls to {@code snprintf}.
      * <p>
      * See {@link #printf(Arena, String, Object...) printf} for how {@code args} are passed. C's {@code sprintf} has no
      * bound; this method first counts the bytes to be written, with {@code snprintf}, and rejects an {@code s} too
@@ -1632,7 +1621,7 @@ public final class Stdio {
         Objects.requireNonNull(arena, "arena is null");
         requireWritableBytes(s, 0L, "s");
         Objects.requireNonNull(format, "format is null");
-        return _sprintf(s, arena.allocateFrom(format), varargs(arena, args));
+        return _sprintf(s, Segments.allocateString(arena, format), varargs(arena, args));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1657,7 +1646,7 @@ public final class Stdio {
      * @throws Throwable                if the invocation fails.
      */
     static int sscanf(final MemorySegment s, final MemorySegment format, final Object... args) throws Throwable {
-        return _sscanf(requireString(s, "s"), requireString(format, "format"), requireWritableArgs(args));
+        return _sscanf(requireString(s, "s"), requireString(format, "format"), requireScanfArgs(args));
     }
 
     /**
@@ -1679,7 +1668,7 @@ public final class Stdio {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(s, "s is null");
         Objects.requireNonNull(format, "format is null");
-        return _sscanf(arena.allocateFrom(s), arena.allocateFrom(format), varargs(arena, requireWritableArgs(args)));
+        return _sscanf(Segments.allocateString(arena, s), Segments.allocateString(arena, format), requireScanfArgs(args));
     }
 
     // -----------------------------------------------------------------------------------------------------------------

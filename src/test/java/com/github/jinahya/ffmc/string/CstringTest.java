@@ -408,6 +408,9 @@ class CstringTest {
 
     @Test
     void strerrorDescribes() throws Throwable {
-        assertFalse(Cstring.strerror(2).getString(0L).isBlank()); // ENOENT
+        final var message = Cstring.strerror(2);
+        assertEquals(Cstring.strlen(message) + 1L, message.byteSize());
+        assertTrue(message.isReadOnly());
+        assertFalse(message.getString(0L).isBlank()); // ENOENT
     }
 }

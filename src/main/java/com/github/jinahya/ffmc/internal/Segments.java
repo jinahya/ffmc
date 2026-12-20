@@ -1,6 +1,7 @@
 package com.github.jinahya.ffmc.internal;
 
 import java.lang.foreign.AddressLayout;
+import java.lang.foreign.Arena;
 import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
@@ -18,6 +19,30 @@ public final class Segments {
      */
     public static final AddressLayout C_STRING =
             ValueLayout.ADDRESS.withTargetLayout(MemoryLayout.sequenceLayout(Long.MAX_VALUE, ValueLayout.JAVA_BYTE));
+
+    /** Limit a libc-owned string to its current bytes, including the terminator. */
+    public static MemorySegment borrowedString(final MemorySegment pointer) {
+        if (pointer.equals(MemorySegment.NULL)) {
+            return MemorySegment.NULL;
+        }
+        for (long i = 0; i < pointer.byteSize(); i++) {
+            if (pointer.get(ValueLayout.JAVA_BYTE, i) == 0) {
+                return pointer.asSlice(0L, i + 1L).asReadOnly();
+            }
+        }
+        throw new IllegalArgumentException("unterminated C string");
+    }
+
+    public static String requireNoNul(final String s) {
+        if (s.indexOf('\0') >= 0) {
+            throw new IllegalArgumentException("embedded NUL in C string");
+        }
+        return s;
+    }
+
+    public static MemorySegment allocateString(final Arena arena, final String s) {
+        return arena.allocateFrom(requireNoNul(s));
+    }
 
     /**
      * Checks that the specified segment is neither {@code null} nor {@link MemorySegment#NULL}.
@@ -106,6 +131,19 @@ public final class Segments {
             }
         }
         return false;
+    }
+
+    /** Snapshot the destinations so the downcall uses the same pointers that were checked. */
+    public static Object[] requireScanfArgs(final Object[] args) {
+        final var copy = Objects.requireNonNull(args, "args is null").clone();
+        for (int i = 0; i < copy.length; i++) {
+            final var name = "args[" + i + "]";
+            if (!(copy[i] instanceof MemorySegment segment) || !segment.isNative()) {
+                throw new IllegalArgumentException(name + " must be a native segment");
+            }
+            requireWritableBytes(segment, 1L, name);
+        }
+        return copy;
     }
 
     private Segments() {
