@@ -6,6 +6,8 @@
  * {@code --enable-native-access=ffmc}.
  */
 module ffmc {
+    requires static jakarta.validation;
+
     exports com.github.jinahya.ffmc.ctype;
     exports com.github.jinahya.ffmc.fenv;
     exports com.github.jinahya.ffmc.inttypes;
