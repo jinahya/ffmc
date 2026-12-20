@@ -1,0 +1,2231 @@
+= C standard library inventory
+:toc: left
+:toclevels: 1
+
+Every function, macro, type and identifier that the C standard's library summary lists, by header and by edition,
+and the ffmc class that binds it. The lists were extracted mechanically from the sources below; the ffmc column
+matches the bindings as of 2026-12-20.
+
+== Sources
+
+Each edition of the C standard ends with an informative annex, "Library summary", that lists every declaration of
+the library by header. Its entries come from the Synopses of the normative clauses; for a binding's exact
+signature, the Synopsis is still the authority (see `CLAUDE.md`).
+
+[cols="1,2,3"]
+|===
+|Column |Source |Notes
+
+|C90
+|http://port70.net/~nsz/c/c89/c89-draft.html[ANSI X3J11 draft of C89], A.3 "Library summary"
+|The published C90 (ISO/IEC 9899:1990) is not freely available; ANSI C89 and ISO C90 have the same
+library. The draft names `CLK_TCK` where the published standard has `CLOCKS_PER_SEC`; this table uses the
+latter. The draft's summary also omits
+`<float.h>` and `<limits.h>` (described in its 2.2.4.2), so those have no C90 marks.
+
+|C99
+|https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1256.pdf[N1256], Annex B
+|C99 with Technical Corrigenda 1 to 3. Includes the C95 additions (`<iso646.h>`, `<wchar.h>`, `<wctype.h>`),
+which have no column of their own.
+
+|C11 / C17
+|https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf[N1570], Annex B
+|C17 (https://www.open-std.org/jtc1/sc22/wg14/www/docs/n2176.pdf[N2176]) made technical corrections and added
+nothing to the library, so it shares this column. N2176 could not be extracted mechanically; this is not
+checked against it.
+
+|C23
+|https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf[N3220], Annex B
+|
+|===
+
+== Columns
+
+Kind:: `function` (a prototype, including generic ones such as `ckd_add`), `macro()` (a function-like macro
+listed without a prototype), `macro` (an all-capitals name), `type` (a `struct` tag or a name ending in `_t`),
+`identifier` (any other name: an object such as `errno` or `stdin`, a keyword macro such as `alignas`, a type
+such as `atomic_bool`, an enumeration constant, or a type-generic name of `<tgmath.h>`), or `pragma`.
+The kind is inferred from how the summary lists the name; it is a guide, not a classification by the standard.
+C90, C99, C11, C23:: `x` where that edition's summary lists the name. A name listed by C90 but not by C23 was
+removed (e.g. `gets` in C11).
+Condition:: Where the latest edition listing the name makes it conditional:
+`Annex K` (bounds-checking interfaces; `+__STDC_LIB_EXT1__+` and `+__STDC_WANT_LIB_EXT1__+`),
+`DFP` (decimal floating types; `+__STDC_IEC_60559_DFP__+`),
+`IEC 60559 ext.` (`+__STDC_WANT_IEC_60559_EXT__+`), `F.2.2` (recommended practice of Annex F),
+`complex` (unless `+__STDC_NO_COMPLEX__+`), `impl.` (if the implementation supports it).
+Whole headers can also be optional: `<complex.h>`, `<stdatomic.h>`, `<threads.h>` (`+__STDC_NO_*__+`).
+ffmc:: The ffmc class with a public static member, or nested class, of the same name (a `struct` by its tag).
+The match is by name only; it does not check the signature, and some names are bound as layouts or constants.
+
+== Summary
+
+Counts of listed names, of any kind; "bound" counts those of the edition that an ffmc class matches.
+
+[cols="2,1,1,1,1,1,1,1",options="header"]
+|===
+|Header |C90 |C99 |C11 |C23 |C23 functions |C90 bound |C23 bound
+|<<assert_h,`<assert.h>`>> |2 |2 |3 |3 |1 | |
+|<<complex_h,`<complex.h>`>> | |72 |76 |77 |69 | |
+|<<ctype_h,`<ctype.h>`>> |13 |14 |14 |14 |14 |13 |14
+|<<errno_h,`<errno.h>`>> |3 |4 |6 |5 | | |
+|<<fenv_h,`<fenv.h>`>> | |25 |25 |43 |17 | |30
+|<<float_h,`<float.h>`>> | |31 |40 |64 | | |
+|<<inttypes_h,`<inttypes.h>`>> | |62 |62 |78 |6 | |7
+|<<iso646_h,`<iso646.h>`>> | |11 |11 |11 | | |
+|<<limits_h,`<limits.h>`>> | |19 |19 |34 | | |
+|<<locale_h,`<locale.h>`>> |10 |10 |10 |10 |2 |9 |9
+|<<math_h,`<math.h>`>> |23 |204 |204 |731 |656 |22 |203
+|<<setjmp_h,`<setjmp.h>`>> |3 |3 |3 |4 |2 | |
+|<<signal_h,`<signal.h>`>> |12 |12 |12 |12 |2 | |
+|<<stdalign_h,`<stdalign.h>`>> | | |2 | | | |
+|<<stdarg_h,`<stdarg.h>`>> |4 |5 |5 |6 |4 | |
+|<<stdatomic_h,`<stdatomic.h>`>> | | |78 |81 |21 | |
+|<<stdbit_h,`<stdbit.h>`>> | | | |89 |84 | |73
+|<<stdbool_h,`<stdbool.h>`>> | |4 |4 |1 | | |
+|<<stdckdint_h,`<stdckdint.h>`>> | | | |4 |3 | |
+|<<stddef_h,`<stddef.h>`>> |5 |5 |8 |10 | |1 |1
+|<<stdint_h,`<stdint.h>`>> | |30 |32 |46 | | |
+|<<stdio_h,`<stdio.h>`>> |60 |65 |88 |89 |64 |54 |55
+|<<stdlib_h,`<stdlib.h>`>> |37 |46 |62 |77 |61 |35 |54
+|<<stdnoreturn_h,`<stdnoreturn.h>`>> | | |1 |1 | | |
+|<<string_h,`<string.h>`>> |24 |24 |38 |42 |36 |23 |27
+|<<tgmath_h,`<tgmath.h>`>> | |60 |60 |123 | | |
+|<<threads_h,`<threads.h>`>> | | |43 |43 |25 | |40
+|<<time_h,`<time.h>`>> |15 |15 |25 |32 |18 |14 |21
+|<<uchar_h,`<uchar.h>`>> | | |8 |13 |6 | |8
+|<<wchar_h,`<wchar.h>`>> | |68 |96 |100 |87 | |57
+|<<wctype_h,`<wctype.h>`>> | |22 |22 |22 |18 | |20
+|Total |211 |813 |1057 |1865 |1196 |171 |619
+|===
+
+[[assert_h]]
+== `<assert.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+assert+` |function |x |x |x |x | |
+|`+NDEBUG+` |macro |x |x |x |x | |
+|`+static_assert+` |identifier | | |x | | |
+|`+__STDC_VERSION_ASSERT_H__+` |macro | | | |x | |
+|===
+
+[[complex_h]]
+== `<complex.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+#pragma STDC CX_LIMITED_RANGE+` |pragma | |x |x |x | |
+|`+_Complex_I+` |identifier | |x |x |x | |
+|`+_Imaginary_I+` |identifier | |x |x |x | |
+|`+cabs+` |function | |x |x |x | |
+|`+cabsf+` |function | |x |x |x | |
+|`+cabsl+` |function | |x |x |x | |
+|`+cacos+` |function | |x |x |x | |
+|`+cacosf+` |function | |x |x |x | |
+|`+cacosh+` |function | |x |x |x | |
+|`+cacoshf+` |function | |x |x |x | |
+|`+cacoshl+` |function | |x |x |x | |
+|`+cacosl+` |function | |x |x |x | |
+|`+carg+` |function | |x |x |x | |
+|`+cargf+` |function | |x |x |x | |
+|`+cargl+` |function | |x |x |x | |
+|`+casin+` |function | |x |x |x | |
+|`+casinf+` |function | |x |x |x | |
+|`+casinh+` |function | |x |x |x | |
+|`+casinhf+` |function | |x |x |x | |
+|`+casinhl+` |function | |x |x |x | |
+|`+casinl+` |function | |x |x |x | |
+|`+catan+` |function | |x |x |x | |
+|`+catanf+` |function | |x |x |x | |
+|`+catanh+` |function | |x |x |x | |
+|`+catanhf+` |function | |x |x |x | |
+|`+catanhl+` |function | |x |x |x | |
+|`+catanl+` |function | |x |x |x | |
+|`+ccos+` |function | |x |x |x | |
+|`+ccosf+` |function | |x |x |x | |
+|`+ccosh+` |function | |x |x |x | |
+|`+ccoshf+` |function | |x |x |x | |
+|`+ccoshl+` |function | |x |x |x | |
+|`+ccosl+` |function | |x |x |x | |
+|`+cexp+` |function | |x |x |x | |
+|`+cexpf+` |function | |x |x |x | |
+|`+cexpl+` |function | |x |x |x | |
+|`+cimag+` |function | |x |x |x | |
+|`+cimagf+` |function | |x |x |x | |
+|`+cimagl+` |function | |x |x |x | |
+|`+clog+` |function | |x |x |x | |
+|`+clogf+` |function | |x |x |x | |
+|`+clogl+` |function | |x |x |x | |
+|`+complex+` |identifier | |x |x |x | |
+|`+conj+` |function | |x |x |x | |
+|`+conjf+` |function | |x |x |x | |
+|`+conjl+` |function | |x |x |x | |
+|`+cpow+` |function | |x |x |x | |
+|`+cpowf+` |function | |x |x |x | |
+|`+cpowl+` |function | |x |x |x | |
+|`+cproj+` |function | |x |x |x | |
+|`+cprojf+` |function | |x |x |x | |
+|`+cprojl+` |function | |x |x |x | |
+|`+creal+` |function | |x |x |x | |
+|`+crealf+` |function | |x |x |x | |
+|`+creall+` |function | |x |x |x | |
+|`+csin+` |function | |x |x |x | |
+|`+csinf+` |function | |x |x |x | |
+|`+csinh+` |function | |x |x |x | |
+|`+csinhf+` |function | |x |x |x | |
+|`+csinhl+` |function | |x |x |x | |
+|`+csinl+` |function | |x |x |x | |
+|`+csqrt+` |function | |x |x |x | |
+|`+csqrtf+` |function | |x |x |x | |
+|`+csqrtl+` |function | |x |x |x | |
+|`+ctan+` |function | |x |x |x | |
+|`+ctanf+` |function | |x |x |x | |
+|`+ctanh+` |function | |x |x |x | |
+|`+ctanhf+` |function | |x |x |x | |
+|`+ctanhl+` |function | |x |x |x | |
+|`+ctanl+` |function | |x |x |x | |
+|`+I+` |macro | |x |x |x | |
+|`+imaginary+` |identifier | |x |x |x | |
+|`+__STDC_NO_COMPLEX__+` |macro | | |x |x | |
+|`+CMPLX+` |function | | |x |x | |
+|`+CMPLXF+` |function | | |x |x | |
+|`+CMPLXL+` |function | | |x |x | |
+|`+__STDC_VERSION_COMPLEX_H__+` |macro | | | |x | |
+|===
+
+[[ctype_h]]
+== `<ctype.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+isalnum+` |function |x |x |x |x | |Ctype
+|`+isalpha+` |function |x |x |x |x | |Ctype
+|`+iscntrl+` |function |x |x |x |x | |Ctype
+|`+isdigit+` |function |x |x |x |x | |Ctype
+|`+isgraph+` |function |x |x |x |x | |Ctype
+|`+islower+` |function |x |x |x |x | |Ctype
+|`+isprint+` |function |x |x |x |x | |Ctype
+|`+ispunct+` |function |x |x |x |x | |Ctype
+|`+isspace+` |function |x |x |x |x | |Ctype
+|`+isupper+` |function |x |x |x |x | |Ctype
+|`+isxdigit+` |function |x |x |x |x | |Ctype
+|`+tolower+` |function |x |x |x |x | |Ctype
+|`+toupper+` |function |x |x |x |x | |Ctype
+|`+isblank+` |function | |x |x |x | |Ctype
+|===
+
+[[errno_h]]
+== `<errno.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+EDOM+` |macro |x |x |x |x | |
+|`+ERANGE+` |macro |x |x |x |x | |
+|`+errno+` |identifier |x |x |x |x | |
+|`+EILSEQ+` |macro | |x |x |x | |
+|`+__STDC_WANT_LIB_EXT1__+` |macro | | |x | |Annex K |
+|`+errno_t+` |type | | |x |x |Annex K |
+|===
+
+[[fenv_h]]
+== `<fenv.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+#pragma STDC FENV_ACCESS+` |pragma | |x |x |x | |
+|`+FE_ALL_EXCEPT+` |macro | |x |x |x | |Fenv
+|`+FE_DFL_ENV+` |macro | |x |x |x | |Fenv
+|`+FE_DIVBYZERO+` |macro | |x |x |x | |Fenv
+|`+FE_DOWNWARD+` |macro | |x |x |x | |Fenv
+|`+FE_INEXACT+` |macro | |x |x |x | |Fenv
+|`+FE_INVALID+` |macro | |x |x |x | |Fenv
+|`+FE_OVERFLOW+` |macro | |x |x |x | |Fenv
+|`+FE_TONEAREST+` |macro | |x |x |x | |Fenv
+|`+FE_TOWARDZERO+` |macro | |x |x |x | |Fenv
+|`+FE_UNDERFLOW+` |macro | |x |x |x | |Fenv
+|`+FE_UPWARD+` |macro | |x |x |x | |Fenv
+|`+feclearexcept+` |function | |x |x |x | |Fenv
+|`+fegetenv+` |function | |x |x |x | |Fenv
+|`+fegetexceptflag+` |function | |x |x |x | |Fenv
+|`+fegetround+` |function | |x |x |x | |Fenv
+|`+feholdexcept+` |function | |x |x |x | |Fenv
+|`+fenv_t+` |type | |x |x |x | |Fenv
+|`+feraiseexcept+` |function | |x |x |x | |Fenv
+|`+fesetenv+` |function | |x |x |x | |Fenv
+|`+fesetexceptflag+` |function | |x |x |x | |Fenv
+|`+fesetround+` |function | |x |x |x | |Fenv
+|`+fetestexcept+` |function | |x |x |x | |Fenv
+|`+feupdateenv+` |function | |x |x |x | |Fenv
+|`+fexcept_t+` |type | |x |x |x | |Fenv
+|`+#pragma STDC FENV_DEC_ROUND+` |pragma | | | |x |DFP |
+|`+#pragma STDC FENV_ROUND+` |pragma | | | |x | |
+|`+__STDC_VERSION_FENV_H__+` |macro | | | |x | |
+|`+FE_DEC_DOWNWARD+` |macro | | | |x |DFP |
+|`+fe_dec_getround+` |function | | | |x |DFP |
+|`+fe_dec_setround+` |function | | | |x |DFP |
+|`+FE_DEC_TONEAREST+` |macro | | | |x |DFP |
+|`+FE_DEC_TONEARESTFROMZERO+` |macro | | | |x |DFP |
+|`+FE_DEC_TOWARDZERO+` |macro | | | |x |DFP |
+|`+FE_DEC_UPWARD+` |macro | | | |x |DFP |
+|`+FE_DFL_MODE+` |macro | | | |x | |Fenv
+|`+FE_SNANS_ALWAYS_SIGNAL+` |macro | | | |x |F.2.2 |
+|`+FE_TONEARESTFROMZERO+` |macro | | | |x | |
+|`+fegetmode+` |function | | | |x | |Fenv
+|`+femode_t+` |type | | | |x | |Fenv
+|`+fesetexcept+` |function | | | |x | |Fenv
+|`+fesetmode+` |function | | | |x | |Fenv
+|`+fetestexceptflag+` |function | | | |x | |Fenv
+|===
+
+[[float_h]]
+== `<float.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+DBL_DIG+` |macro | |x |x |x | |
+|`+DBL_EPSILON+` |macro | |x |x |x | |
+|`+DBL_MANT_DIG+` |macro | |x |x |x | |
+|`+DBL_MAX+` |macro | |x |x |x | |
+|`+DBL_MAX_10_EXP+` |macro | |x |x |x | |
+|`+DBL_MAX_EXP+` |macro | |x |x |x | |
+|`+DBL_MIN+` |macro | |x |x |x | |
+|`+DBL_MIN_10_EXP+` |macro | |x |x |x | |
+|`+DBL_MIN_EXP+` |macro | |x |x |x | |
+|`+DECIMAL_DIG+` |macro | |x |x |x | |
+|`+FLT_DIG+` |macro | |x |x |x | |
+|`+FLT_EPSILON+` |macro | |x |x |x | |
+|`+FLT_EVAL_METHOD+` |macro | |x |x |x | |
+|`+FLT_MANT_DIG+` |macro | |x |x |x | |
+|`+FLT_MAX+` |macro | |x |x |x | |
+|`+FLT_MAX_10_EXP+` |macro | |x |x |x | |
+|`+FLT_MAX_EXP+` |macro | |x |x |x | |
+|`+FLT_MIN+` |macro | |x |x |x | |
+|`+FLT_MIN_10_EXP+` |macro | |x |x |x | |
+|`+FLT_MIN_EXP+` |macro | |x |x |x | |
+|`+FLT_RADIX+` |macro | |x |x |x | |
+|`+FLT_ROUNDS+` |macro | |x |x |x | |
+|`+LDBL_DIG+` |macro | |x |x |x | |
+|`+LDBL_EPSILON+` |macro | |x |x |x | |
+|`+LDBL_MANT_DIG+` |macro | |x |x |x | |
+|`+LDBL_MAX+` |macro | |x |x |x | |
+|`+LDBL_MAX_10_EXP+` |macro | |x |x |x | |
+|`+LDBL_MAX_EXP+` |macro | |x |x |x | |
+|`+LDBL_MIN+` |macro | |x |x |x | |
+|`+LDBL_MIN_10_EXP+` |macro | |x |x |x | |
+|`+LDBL_MIN_EXP+` |macro | |x |x |x | |
+|`+DBL_DECIMAL_DIG+` |macro | | |x |x | |
+|`+DBL_HAS_SUBNORM+` |macro | | |x |x | |
+|`+DBL_TRUE_MIN+` |macro | | |x |x | |
+|`+FLT_DECIMAL_DIG+` |macro | | |x |x | |
+|`+FLT_HAS_SUBNORM+` |macro | | |x |x | |
+|`+FLT_TRUE_MIN+` |macro | | |x |x | |
+|`+LDBL_DECIMAL_DIG+` |macro | | |x |x | |
+|`+LDBL_HAS_SUBNORM+` |macro | | |x |x | |
+|`+LDBL_TRUE_MIN+` |macro | | |x |x | |
+|`+__STDC_VERSION_FLOAT_H__+` |macro | | | |x | |
+|`+CR_DECIMAL_DIG+` |macro | | | |x |IEC 60559 ext. |
+|`+DBL_IS_IEC_60559+` |macro | | | |x | |
+|`+DBL_NORM_MAX+` |macro | | | |x | |
+|`+DBL_SNAN+` |macro | | | |x | |
+|`+DEC_EVAL_METHOD+` |macro | | | |x |DFP |
+|`+DEC_INFINITY+` |macro | | | |x |DFP |
+|`+DEC_NAN+` |macro | | | |x |DFP |
+|`+DECN_EPSILON+` |macro | | | |x |DFP |
+|`+DECN_MANT_DIG+` |macro | | | |x |DFP |
+|`+DECN_MAX+` |macro | | | |x |DFP |
+|`+DECN_MAX_EXP+` |macro | | | |x |DFP |
+|`+DECN_MIN+` |macro | | | |x |DFP |
+|`+DECN_MIN_EXP+` |macro | | | |x |DFP |
+|`+DECN_SNAN+` |macro | | | |x |DFP |
+|`+DECN_TRUE_MIN+` |macro | | | |x |DFP |
+|`+FLT_IS_IEC_60559+` |macro | | | |x | |
+|`+FLT_NORM_MAX+` |macro | | | |x | |
+|`+FLT_SNAN+` |macro | | | |x | |
+|`+INFINITY+` |macro | | | |x | |
+|`+LDBL_IS_IEC_60559+` |macro | | | |x | |
+|`+LDBL_NORM_MAX+` |macro | | | |x | |
+|`+LDBL_SNAN+` |macro | | | |x | |
+|`+NAN+` |macro | | | |x | |
+|===
+
+[[inttypes_h]]
+== `<inttypes.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+imaxabs+` |function | |x |x |x | |Inttypes
+|`+imaxdiv+` |function | |x |x |x | |Inttypes
+|`+imaxdiv_t+` |type | |x |x |x | |Inttypes
+|`+PRIdFASTN+` |identifier | |x |x |x | |
+|`+PRIdLEASTN+` |identifier | |x |x |x | |
+|`+PRIdMAX+` |identifier | |x |x |x | |
+|`+PRIdN+` |identifier | |x |x |x | |
+|`+PRIdPTR+` |identifier | |x |x |x | |
+|`+PRIiFASTN+` |identifier | |x |x |x | |
+|`+PRIiLEASTN+` |identifier | |x |x |x | |
+|`+PRIiMAX+` |identifier | |x |x |x | |
+|`+PRIiN+` |identifier | |x |x |x | |
+|`+PRIiPTR+` |identifier | |x |x |x | |
+|`+PRIoFASTN+` |identifier | |x |x |x | |
+|`+PRIoLEASTN+` |identifier | |x |x |x | |
+|`+PRIoMAX+` |identifier | |x |x |x | |
+|`+PRIoN+` |identifier | |x |x |x | |
+|`+PRIoPTR+` |identifier | |x |x |x | |
+|`+PRIuFASTN+` |identifier | |x |x |x | |
+|`+PRIuLEASTN+` |identifier | |x |x |x | |
+|`+PRIuMAX+` |identifier | |x |x |x | |
+|`+PRIuN+` |identifier | |x |x |x | |
+|`+PRIuPTR+` |identifier | |x |x |x | |
+|`+PRIXFASTN+` |macro | |x |x |x | |
+|`+PRIxFASTN+` |identifier | |x |x |x | |
+|`+PRIXLEASTN+` |macro | |x |x |x | |
+|`+PRIxLEASTN+` |identifier | |x |x |x | |
+|`+PRIXMAX+` |macro | |x |x |x | |
+|`+PRIxMAX+` |identifier | |x |x |x | |
+|`+PRIXN+` |macro | |x |x |x | |
+|`+PRIxN+` |identifier | |x |x |x | |
+|`+PRIXPTR+` |macro | |x |x |x | |
+|`+PRIxPTR+` |identifier | |x |x |x | |
+|`+SCNdFASTN+` |identifier | |x |x |x | |
+|`+SCNdLEASTN+` |identifier | |x |x |x | |
+|`+SCNdMAX+` |identifier | |x |x |x | |
+|`+SCNdN+` |identifier | |x |x |x | |
+|`+SCNdPTR+` |identifier | |x |x |x | |
+|`+SCNiFASTN+` |identifier | |x |x |x | |
+|`+SCNiLEASTN+` |identifier | |x |x |x | |
+|`+SCNiMAX+` |identifier | |x |x |x | |
+|`+SCNiN+` |identifier | |x |x |x | |
+|`+SCNiPTR+` |identifier | |x |x |x | |
+|`+SCNoFASTN+` |identifier | |x |x |x | |
+|`+SCNoLEASTN+` |identifier | |x |x |x | |
+|`+SCNoMAX+` |identifier | |x |x |x | |
+|`+SCNoN+` |identifier | |x |x |x | |
+|`+SCNoPTR+` |identifier | |x |x |x | |
+|`+SCNuFASTN+` |identifier | |x |x |x | |
+|`+SCNuLEASTN+` |identifier | |x |x |x | |
+|`+SCNuMAX+` |identifier | |x |x |x | |
+|`+SCNuN+` |identifier | |x |x |x | |
+|`+SCNuPTR+` |identifier | |x |x |x | |
+|`+SCNxFASTN+` |identifier | |x |x |x | |
+|`+SCNxLEASTN+` |identifier | |x |x |x | |
+|`+SCNxMAX+` |identifier | |x |x |x | |
+|`+SCNxN+` |identifier | |x |x |x | |
+|`+SCNxPTR+` |identifier | |x |x |x | |
+|`+strtoimax+` |function | |x |x |x | |Inttypes
+|`+strtoumax+` |function | |x |x |x | |Inttypes
+|`+wcstoimax+` |function | |x |x |x | |Inttypes
+|`+wcstoumax+` |function | |x |x |x | |Inttypes
+|`+__STDC_VERSION_INTTYPES_H__+` |macro | | | |x | |
+|`+PRIBFASTN+` |macro | | | |x | |
+|`+PRIbFASTN+` |identifier | | | |x | |
+|`+PRIBLEASTN+` |macro | | | |x | |
+|`+PRIbLEASTN+` |identifier | | | |x | |
+|`+PRIBMAX+` |macro | | | |x | |
+|`+PRIbMAX+` |identifier | | | |x | |
+|`+PRIBN+` |macro | | | |x | |
+|`+PRIbN+` |identifier | | | |x | |
+|`+PRIBPTR+` |macro | | | |x | |
+|`+PRIbPTR+` |identifier | | | |x | |
+|`+SCNbFASTN+` |identifier | | | |x | |
+|`+SCNbLEASTN+` |identifier | | | |x | |
+|`+SCNbMAX+` |identifier | | | |x | |
+|`+SCNbN+` |identifier | | | |x | |
+|`+SCNbPTR+` |identifier | | | |x | |
+|===
+
+[[iso646_h]]
+== `<iso646.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+and+` |identifier | |x |x |x | |
+|`+and_eq+` |identifier | |x |x |x | |
+|`+bitand+` |identifier | |x |x |x | |
+|`+bitor+` |identifier | |x |x |x | |
+|`+compl+` |identifier | |x |x |x | |
+|`+not+` |identifier | |x |x |x | |
+|`+not_eq+` |identifier | |x |x |x | |
+|`+or+` |identifier | |x |x |x | |
+|`+or_eq+` |identifier | |x |x |x | |
+|`+xor+` |identifier | |x |x |x | |
+|`+xor_eq+` |identifier | |x |x |x | |
+|===
+
+[[limits_h]]
+== `<limits.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+CHAR_BIT+` |macro | |x |x |x | |
+|`+CHAR_MAX+` |macro | |x |x |x | |
+|`+CHAR_MIN+` |macro | |x |x |x | |
+|`+INT_MAX+` |macro | |x |x |x | |
+|`+INT_MIN+` |macro | |x |x |x | |
+|`+LLONG_MAX+` |macro | |x |x |x | |
+|`+LLONG_MIN+` |macro | |x |x |x | |
+|`+LONG_MAX+` |macro | |x |x |x | |
+|`+LONG_MIN+` |macro | |x |x |x | |
+|`+MB_LEN_MAX+` |macro | |x |x |x | |
+|`+SCHAR_MAX+` |macro | |x |x |x | |
+|`+SCHAR_MIN+` |macro | |x |x |x | |
+|`+SHRT_MAX+` |macro | |x |x |x | |
+|`+SHRT_MIN+` |macro | |x |x |x | |
+|`+UCHAR_MAX+` |macro | |x |x |x | |
+|`+UINT_MAX+` |macro | |x |x |x | |
+|`+ULLONG_MAX+` |macro | |x |x |x | |
+|`+ULONG_MAX+` |macro | |x |x |x | |
+|`+USHRT_MAX+` |macro | |x |x |x | |
+|`+__STDC_VERSION_LIMITS_H__+` |macro | | | |x | |
+|`+BITINT_MAXWIDTH+` |macro | | | |x | |
+|`+BOOL_MAX+` |macro | | | |x | |
+|`+BOOL_WIDTH+` |macro | | | |x | |
+|`+CHAR_WIDTH+` |macro | | | |x | |
+|`+INT_WIDTH+` |macro | | | |x | |
+|`+LLONG_WIDTH+` |macro | | | |x | |
+|`+LONG_WIDTH+` |macro | | | |x | |
+|`+SCHAR_WIDTH+` |macro | | | |x | |
+|`+SHRT_WIDTH+` |macro | | | |x | |
+|`+UCHAR_WIDTH+` |macro | | | |x | |
+|`+UINT_WIDTH+` |macro | | | |x | |
+|`+ULLONG_WIDTH+` |macro | | | |x | |
+|`+ULONG_WIDTH+` |macro | | | |x | |
+|`+USHRT_WIDTH+` |macro | | | |x | |
+|===
+
+[[locale_h]]
+== `<locale.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+LC_ALL+` |macro |x |x |x |x | |Locale
+|`+LC_COLLATE+` |macro |x |x |x |x | |Locale
+|`+LC_CTYPE+` |macro |x |x |x |x | |Locale
+|`+LC_MONETARY+` |macro |x |x |x |x | |Locale
+|`+LC_NUMERIC+` |macro |x |x |x |x | |Locale
+|`+LC_TIME+` |macro |x |x |x |x | |Locale
+|`+localeconv+` |function |x |x |x |x | |Locale
+|`+NULL+` |macro |x |x |x |x | |
+|`+setlocale+` |function |x |x |x |x | |Locale
+|`+struct lconv+` |type |x |x |x |x | |Locale
+|===
+
+[[math_h]]
+== `<math.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+acos+` |function |x |x |x |x | |Cmath
+|`+asin+` |function |x |x |x |x | |Cmath
+|`+atan+` |function |x |x |x |x | |Cmath
+|`+atan2+` |function |x |x |x |x | |Cmath
+|`+ceil+` |function |x |x |x |x | |Cmath
+|`+cos+` |function |x |x |x |x | |Cmath
+|`+cosh+` |function |x |x |x |x | |Cmath
+|`+exp+` |function |x |x |x |x | |Cmath
+|`+fabs+` |function |x |x |x |x | |Cmath
+|`+floor+` |function |x |x |x |x | |Cmath
+|`+fmod+` |function |x |x |x |x | |Cmath
+|`+frexp+` |function |x |x |x |x | |Cmath
+|`+HUGE_VAL+` |macro |x |x |x |x | |
+|`+ldexp+` |function |x |x |x |x | |Cmath
+|`+log+` |function |x |x |x |x | |Cmath
+|`+log10+` |function |x |x |x |x | |Cmath
+|`+modf+` |function |x |x |x |x | |Cmath
+|`+pow+` |function |x |x |x |x | |Cmath
+|`+sin+` |function |x |x |x |x | |Cmath
+|`+sinh+` |function |x |x |x |x | |Cmath
+|`+sqrt+` |function |x |x |x |x | |Cmath
+|`+tan+` |function |x |x |x |x | |Cmath
+|`+tanh+` |function |x |x |x |x | |Cmath
+|`+#pragma STDC FP_CONTRACT+` |pragma | |x |x |x | |
+|`+acosf+` |function | |x |x |x | |Cmath
+|`+acosh+` |function | |x |x |x | |Cmath
+|`+acoshf+` |function | |x |x |x | |Cmath
+|`+acoshl+` |function | |x |x |x | |
+|`+acosl+` |function | |x |x |x | |
+|`+asinf+` |function | |x |x |x | |Cmath
+|`+asinh+` |function | |x |x |x | |Cmath
+|`+asinhf+` |function | |x |x |x | |Cmath
+|`+asinhl+` |function | |x |x |x | |
+|`+asinl+` |function | |x |x |x | |
+|`+atan2f+` |function | |x |x |x | |Cmath
+|`+atan2l+` |function | |x |x |x | |
+|`+atanf+` |function | |x |x |x | |Cmath
+|`+atanh+` |function | |x |x |x | |Cmath
+|`+atanhf+` |function | |x |x |x | |Cmath
+|`+atanhl+` |function | |x |x |x | |
+|`+atanl+` |function | |x |x |x | |
+|`+cbrt+` |function | |x |x |x | |Cmath
+|`+cbrtf+` |function | |x |x |x | |Cmath
+|`+cbrtl+` |function | |x |x |x | |
+|`+ceilf+` |function | |x |x |x | |Cmath
+|`+ceill+` |function | |x |x |x | |
+|`+copysign+` |function | |x |x |x | |Cmath
+|`+copysignf+` |function | |x |x |x | |Cmath
+|`+copysignl+` |function | |x |x |x | |
+|`+cosf+` |function | |x |x |x | |Cmath
+|`+coshf+` |function | |x |x |x | |Cmath
+|`+coshl+` |function | |x |x |x | |
+|`+cosl+` |function | |x |x |x | |
+|`+double_t+` |type | |x |x |x | |
+|`+erf+` |function | |x |x |x | |Cmath
+|`+erfc+` |function | |x |x |x | |Cmath
+|`+erfcf+` |function | |x |x |x | |Cmath
+|`+erfcl+` |function | |x |x |x | |
+|`+erff+` |function | |x |x |x | |Cmath
+|`+erfl+` |function | |x |x |x | |
+|`+exp2+` |function | |x |x |x | |Cmath
+|`+exp2f+` |function | |x |x |x | |Cmath
+|`+exp2l+` |function | |x |x |x | |
+|`+expf+` |function | |x |x |x | |Cmath
+|`+expl+` |function | |x |x |x | |
+|`+expm1+` |function | |x |x |x | |Cmath
+|`+expm1f+` |function | |x |x |x | |Cmath
+|`+expm1l+` |function | |x |x |x | |
+|`+fabsf+` |function | |x |x |x | |Cmath
+|`+fabsl+` |function | |x |x |x | |
+|`+fdim+` |function | |x |x |x | |Cmath
+|`+fdimf+` |function | |x |x |x | |Cmath
+|`+fdiml+` |function | |x |x |x | |
+|`+float_t+` |type | |x |x |x | |
+|`+floorf+` |function | |x |x |x | |Cmath
+|`+floorl+` |function | |x |x |x | |
+|`+fma+` |function | |x |x |x | |Cmath
+|`+fmaf+` |function | |x |x |x | |Cmath
+|`+fmal+` |function | |x |x |x | |
+|`+fmax+` |function | |x |x |x | |Cmath
+|`+fmaxf+` |function | |x |x |x | |Cmath
+|`+fmaxl+` |function | |x |x |x | |
+|`+fmin+` |function | |x |x |x | |Cmath
+|`+fminf+` |function | |x |x |x | |Cmath
+|`+fminl+` |function | |x |x |x | |
+|`+fmodf+` |function | |x |x |x | |Cmath
+|`+fmodl+` |function | |x |x |x | |
+|`+FP_FAST_FMA+` |macro | |x |x |x | |
+|`+FP_FAST_FMAF+` |macro | |x |x |x | |
+|`+FP_FAST_FMAL+` |macro | |x |x |x | |
+|`+FP_ILOGB0+` |macro | |x |x |x | |
+|`+FP_ILOGBNAN+` |macro | |x |x |x | |
+|`+FP_INFINITE+` |macro | |x |x |x | |
+|`+FP_NAN+` |macro | |x |x |x | |
+|`+FP_NORMAL+` |macro | |x |x |x | |
+|`+FP_SUBNORMAL+` |macro | |x |x |x | |
+|`+FP_ZERO+` |macro | |x |x |x | |
+|`+fpclassify+` |function | |x |x |x | |
+|`+frexpf+` |function | |x |x |x | |Cmath
+|`+frexpl+` |function | |x |x |x | |
+|`+HUGE_VALF+` |macro | |x |x |x | |
+|`+HUGE_VALL+` |macro | |x |x |x | |
+|`+hypot+` |function | |x |x |x | |Cmath
+|`+hypotf+` |function | |x |x |x | |Cmath
+|`+hypotl+` |function | |x |x |x | |
+|`+ilogb+` |function | |x |x |x | |Cmath
+|`+ilogbf+` |function | |x |x |x | |Cmath
+|`+ilogbl+` |function | |x |x |x | |
+|`+INFINITY+` |macro | |x |x |x | |
+|`+isfinite+` |function | |x |x |x | |
+|`+isgreater+` |function | |x |x |x | |
+|`+isgreaterequal+` |function | |x |x |x | |
+|`+isinf+` |function | |x |x |x | |
+|`+isless+` |function | |x |x |x | |
+|`+islessequal+` |function | |x |x |x | |
+|`+islessgreater+` |function | |x |x |x | |
+|`+isnan+` |function | |x |x |x | |
+|`+isnormal+` |function | |x |x |x | |
+|`+isunordered+` |function | |x |x |x | |
+|`+ldexpf+` |function | |x |x |x | |Cmath
+|`+ldexpl+` |function | |x |x |x | |
+|`+lgamma+` |function | |x |x |x | |Cmath
+|`+lgammaf+` |function | |x |x |x | |Cmath
+|`+lgammal+` |function | |x |x |x | |
+|`+llrint+` |function | |x |x |x | |Cmath
+|`+llrintf+` |function | |x |x |x | |Cmath
+|`+llrintl+` |function | |x |x |x | |
+|`+llround+` |function | |x |x |x | |Cmath
+|`+llroundf+` |function | |x |x |x | |Cmath
+|`+llroundl+` |function | |x |x |x | |
+|`+log10f+` |function | |x |x |x | |Cmath
+|`+log10l+` |function | |x |x |x | |
+|`+log1p+` |function | |x |x |x | |Cmath
+|`+log1pf+` |function | |x |x |x | |Cmath
+|`+log1pl+` |function | |x |x |x | |
+|`+log2+` |function | |x |x |x | |Cmath
+|`+log2f+` |function | |x |x |x | |Cmath
+|`+log2l+` |function | |x |x |x | |
+|`+logb+` |function | |x |x |x | |Cmath
+|`+logbf+` |function | |x |x |x | |Cmath
+|`+logbl+` |function | |x |x |x | |
+|`+logf+` |function | |x |x |x | |Cmath
+|`+logl+` |function | |x |x |x | |
+|`+lrint+` |function | |x |x |x | |Cmath
+|`+lrintf+` |function | |x |x |x | |Cmath
+|`+lrintl+` |function | |x |x |x | |
+|`+lround+` |function | |x |x |x | |Cmath
+|`+lroundf+` |function | |x |x |x | |Cmath
+|`+lroundl+` |function | |x |x |x | |
+|`+MATH_ERREXCEPT+` |macro | |x |x |x | |
+|`+math_errhandling+` |identifier | |x |x |x | |
+|`+MATH_ERRNO+` |macro | |x |x |x | |
+|`+modff+` |function | |x |x |x | |Cmath
+|`+modfl+` |function | |x |x |x | |
+|`+NAN+` |macro | |x |x |x | |
+|`+nan+` |function | |x |x |x | |Cmath
+|`+nanf+` |function | |x |x |x | |Cmath
+|`+nanl+` |function | |x |x |x | |
+|`+nearbyint+` |function | |x |x |x | |Cmath
+|`+nearbyintf+` |function | |x |x |x | |Cmath
+|`+nearbyintl+` |function | |x |x |x | |
+|`+nextafter+` |function | |x |x |x | |Cmath
+|`+nextafterf+` |function | |x |x |x | |Cmath
+|`+nextafterl+` |function | |x |x |x | |
+|`+nexttoward+` |function | |x |x |x | |
+|`+nexttowardf+` |function | |x |x |x | |
+|`+nexttowardl+` |function | |x |x |x | |
+|`+powf+` |function | |x |x |x | |Cmath
+|`+powl+` |function | |x |x |x | |
+|`+remainder+` |function | |x |x |x | |Cmath
+|`+remainderf+` |function | |x |x |x | |Cmath
+|`+remainderl+` |function | |x |x |x | |
+|`+remquo+` |function | |x |x |x | |Cmath
+|`+remquof+` |function | |x |x |x | |Cmath
+|`+remquol+` |function | |x |x |x | |
+|`+rint+` |function | |x |x |x | |Cmath
+|`+rintf+` |function | |x |x |x | |Cmath
+|`+rintl+` |function | |x |x |x | |
+|`+round+` |function | |x |x |x | |Cmath
+|`+roundf+` |function | |x |x |x | |Cmath
+|`+roundl+` |function | |x |x |x | |
+|`+scalbln+` |function | |x |x |x | |Cmath
+|`+scalblnf+` |function | |x |x |x | |Cmath
+|`+scalblnl+` |function | |x |x |x | |
+|`+scalbn+` |function | |x |x |x | |Cmath
+|`+scalbnf+` |function | |x |x |x | |Cmath
+|`+scalbnl+` |function | |x |x |x | |
+|`+signbit+` |function | |x |x |x | |
+|`+sinf+` |function | |x |x |x | |Cmath
+|`+sinhf+` |function | |x |x |x | |Cmath
+|`+sinhl+` |function | |x |x |x | |
+|`+sinl+` |function | |x |x |x | |
+|`+sqrtf+` |function | |x |x |x | |Cmath
+|`+sqrtl+` |function | |x |x |x | |
+|`+tanf+` |function | |x |x |x | |Cmath
+|`+tanhf+` |function | |x |x |x | |Cmath
+|`+tanhl+` |function | |x |x |x | |
+|`+tanl+` |function | |x |x |x | |
+|`+tgamma+` |function | |x |x |x | |Cmath
+|`+tgammaf+` |function | |x |x |x | |Cmath
+|`+tgammal+` |function | |x |x |x | |
+|`+trunc+` |function | |x |x |x | |Cmath
+|`+truncf+` |function | |x |x |x | |Cmath
+|`+truncl+` |function | |x |x |x | |
+|`+__STDC_VERSION_MATH_H__+` |macro | | | |x | |
+|`+_Decimal32_t+` |type | | | |x |DFP |
+|`+_Decimal64_t+` |type | | | |x |DFP |
+|`+acosd128+` |function | | | |x |DFP |
+|`+acosd32+` |function | | | |x |DFP |
+|`+acosd64+` |function | | | |x |DFP |
+|`+acoshd128+` |function | | | |x |DFP |
+|`+acoshd32+` |function | | | |x |DFP |
+|`+acoshd64+` |function | | | |x |DFP |
+|`+acospi+` |function | | | |x | |Cmath
+|`+acospid128+` |function | | | |x |DFP |
+|`+acospid32+` |function | | | |x |DFP |
+|`+acospid64+` |function | | | |x |DFP |
+|`+acospif+` |function | | | |x | |Cmath
+|`+acospil+` |function | | | |x | |
+|`+asind128+` |function | | | |x |DFP |
+|`+asind32+` |function | | | |x |DFP |
+|`+asind64+` |function | | | |x |DFP |
+|`+asinhd128+` |function | | | |x |DFP |
+|`+asinhd32+` |function | | | |x |DFP |
+|`+asinhd64+` |function | | | |x |DFP |
+|`+asinpi+` |function | | | |x | |Cmath
+|`+asinpid128+` |function | | | |x |DFP |
+|`+asinpid32+` |function | | | |x |DFP |
+|`+asinpid64+` |function | | | |x |DFP |
+|`+asinpif+` |function | | | |x | |Cmath
+|`+asinpil+` |function | | | |x | |
+|`+atan2d128+` |function | | | |x |DFP |
+|`+atan2d32+` |function | | | |x |DFP |
+|`+atan2d64+` |function | | | |x |DFP |
+|`+atan2pi+` |function | | | |x | |Cmath
+|`+atan2pid128+` |function | | | |x |DFP |
+|`+atan2pid32+` |function | | | |x |DFP |
+|`+atan2pid64+` |function | | | |x |DFP |
+|`+atan2pif+` |function | | | |x | |Cmath
+|`+atan2pil+` |function | | | |x | |
+|`+atand128+` |function | | | |x |DFP |
+|`+atand32+` |function | | | |x |DFP |
+|`+atand64+` |function | | | |x |DFP |
+|`+atanhd128+` |function | | | |x |DFP |
+|`+atanhd32+` |function | | | |x |DFP |
+|`+atanhd64+` |function | | | |x |DFP |
+|`+atanpi+` |function | | | |x | |Cmath
+|`+atanpid128+` |function | | | |x |DFP |
+|`+atanpid32+` |function | | | |x |DFP |
+|`+atanpid64+` |function | | | |x |DFP |
+|`+atanpif+` |function | | | |x | |Cmath
+|`+atanpil+` |function | | | |x | |
+|`+canonicalize+` |function | | | |x | |Cmath
+|`+canonicalized128+` |function | | | |x |DFP |
+|`+canonicalized32+` |function | | | |x |DFP |
+|`+canonicalized64+` |function | | | |x |DFP |
+|`+canonicalizef+` |function | | | |x | |Cmath
+|`+canonicalizel+` |function | | | |x | |
+|`+cbrtd128+` |function | | | |x |DFP |
+|`+cbrtd32+` |function | | | |x |DFP |
+|`+cbrtd64+` |function | | | |x |DFP |
+|`+ceild128+` |function | | | |x |DFP |
+|`+ceild32+` |function | | | |x |DFP |
+|`+ceild64+` |function | | | |x |DFP |
+|`+compoundn+` |function | | | |x | |Cmath
+|`+compoundnd128+` |function | | | |x |DFP |
+|`+compoundnd32+` |function | | | |x |DFP |
+|`+compoundnd64+` |function | | | |x |DFP |
+|`+compoundnf+` |function | | | |x | |Cmath
+|`+compoundnl+` |function | | | |x | |
+|`+copysignd128+` |function | | | |x |DFP |
+|`+copysignd32+` |function | | | |x |DFP |
+|`+copysignd64+` |function | | | |x |DFP |
+|`+cosd128+` |function | | | |x |DFP |
+|`+cosd32+` |function | | | |x |DFP |
+|`+cosd64+` |function | | | |x |DFP |
+|`+coshd128+` |function | | | |x |DFP |
+|`+coshd32+` |function | | | |x |DFP |
+|`+coshd64+` |function | | | |x |DFP |
+|`+cospi+` |function | | | |x | |Cmath
+|`+cospid128+` |function | | | |x |DFP |
+|`+cospid32+` |function | | | |x |DFP |
+|`+cospid64+` |function | | | |x |DFP |
+|`+cospif+` |function | | | |x | |Cmath
+|`+cospil+` |function | | | |x | |
+|`+d32addd128+` |function | | | |x |DFP |
+|`+d32addd64+` |function | | | |x |DFP |
+|`+d32divd128+` |function | | | |x |DFP |
+|`+d32divd64+` |function | | | |x |DFP |
+|`+d32fmad128+` |function | | | |x |DFP |
+|`+d32fmad64+` |function | | | |x |DFP |
+|`+d32muld128+` |function | | | |x |DFP |
+|`+d32muld64+` |function | | | |x |DFP |
+|`+d32sqrtd128+` |function | | | |x |DFP |
+|`+d32sqrtd64+` |function | | | |x |DFP |
+|`+d32subd128+` |function | | | |x |DFP |
+|`+d32subd64+` |function | | | |x |DFP |
+|`+d64addd128+` |function | | | |x |DFP |
+|`+d64divd128+` |function | | | |x |DFP |
+|`+d64fmad128+` |function | | | |x |DFP |
+|`+d64muld128+` |function | | | |x |DFP |
+|`+d64sqrtd128+` |function | | | |x |DFP |
+|`+d64subd128+` |function | | | |x |DFP |
+|`+daddl+` |function | | | |x | |
+|`+ddivl+` |function | | | |x | |
+|`+DEC_INFINITY+` |macro | | | |x |DFP |
+|`+DEC_NAN+` |macro | | | |x |DFP |
+|`+decodebind128+` |function | | | |x |DFP |
+|`+decodebind32+` |function | | | |x |DFP |
+|`+decodebind64+` |function | | | |x |DFP |
+|`+decodedecd128+` |function | | | |x |DFP |
+|`+decodedecd32+` |function | | | |x |DFP |
+|`+decodedecd64+` |function | | | |x |DFP |
+|`+dfmal+` |function | | | |x | |
+|`+dmull+` |function | | | |x | |
+|`+dsqrtl+` |function | | | |x | |
+|`+dsubl+` |function | | | |x | |
+|`+encodebind128+` |function | | | |x |DFP |
+|`+encodebind32+` |function | | | |x |DFP |
+|`+encodebind64+` |function | | | |x |DFP |
+|`+encodedecd128+` |function | | | |x |DFP |
+|`+encodedecd32+` |function | | | |x |DFP |
+|`+encodedecd64+` |function | | | |x |DFP |
+|`+erfcd128+` |function | | | |x |DFP |
+|`+erfcd32+` |function | | | |x |DFP |
+|`+erfcd64+` |function | | | |x |DFP |
+|`+erfd128+` |function | | | |x |DFP |
+|`+erfd32+` |function | | | |x |DFP |
+|`+erfd64+` |function | | | |x |DFP |
+|`+exp10+` |function | | | |x | |Cmath
+|`+exp10d128+` |function | | | |x |DFP |
+|`+exp10d32+` |function | | | |x |DFP |
+|`+exp10d64+` |function | | | |x |DFP |
+|`+exp10f+` |function | | | |x | |Cmath
+|`+exp10l+` |function | | | |x | |
+|`+exp10m1+` |function | | | |x | |Cmath
+|`+exp10m1d128+` |function | | | |x |DFP |
+|`+exp10m1d32+` |function | | | |x |DFP |
+|`+exp10m1d64+` |function | | | |x |DFP |
+|`+exp10m1f+` |function | | | |x | |Cmath
+|`+exp10m1l+` |function | | | |x | |
+|`+exp2d128+` |function | | | |x |DFP |
+|`+exp2d32+` |function | | | |x |DFP |
+|`+exp2d64+` |function | | | |x |DFP |
+|`+exp2m1+` |function | | | |x | |Cmath
+|`+exp2m1d128+` |function | | | |x |DFP |
+|`+exp2m1d32+` |function | | | |x |DFP |
+|`+exp2m1d64+` |function | | | |x |DFP |
+|`+exp2m1f+` |function | | | |x | |Cmath
+|`+exp2m1l+` |function | | | |x | |
+|`+expd128+` |function | | | |x |DFP |
+|`+expd32+` |function | | | |x |DFP |
+|`+expd64+` |function | | | |x |DFP |
+|`+expm1d128+` |function | | | |x |DFP |
+|`+expm1d32+` |function | | | |x |DFP |
+|`+expm1d64+` |function | | | |x |DFP |
+|`+fabsd128+` |function | | | |x |DFP |
+|`+fabsd32+` |function | | | |x |DFP |
+|`+fabsd64+` |function | | | |x |DFP |
+|`+fadd+` |function | | | |x | |Cmath
+|`+faddl+` |function | | | |x | |
+|`+fdimd128+` |function | | | |x |DFP |
+|`+fdimd32+` |function | | | |x |DFP |
+|`+fdimd64+` |function | | | |x |DFP |
+|`+fdiv+` |function | | | |x | |Cmath
+|`+fdivl+` |function | | | |x | |
+|`+ffma+` |function | | | |x | |Cmath
+|`+ffmal+` |function | | | |x | |
+|`+floord128+` |function | | | |x |DFP |
+|`+floord32+` |function | | | |x |DFP |
+|`+floord64+` |function | | | |x |DFP |
+|`+fmad128+` |function | | | |x |DFP |
+|`+fmad32+` |function | | | |x |DFP |
+|`+fmad64+` |function | | | |x |DFP |
+|`+fmaxd128+` |function | | | |x |DFP |
+|`+fmaxd32+` |function | | | |x |DFP |
+|`+fmaxd64+` |function | | | |x |DFP |
+|`+fmaximum+` |function | | | |x | |Cmath
+|`+fmaximum_mag+` |function | | | |x | |Cmath
+|`+fmaximum_mag_num+` |function | | | |x | |Cmath
+|`+fmaximum_mag_numd128+` |function | | | |x |DFP |
+|`+fmaximum_mag_numd32+` |function | | | |x |DFP |
+|`+fmaximum_mag_numd64+` |function | | | |x |DFP |
+|`+fmaximum_mag_numf+` |function | | | |x | |Cmath
+|`+fmaximum_mag_numl+` |function | | | |x | |
+|`+fmaximum_magd128+` |function | | | |x |DFP |
+|`+fmaximum_magd32+` |function | | | |x |DFP |
+|`+fmaximum_magd64+` |function | | | |x |DFP |
+|`+fmaximum_magf+` |function | | | |x | |Cmath
+|`+fmaximum_magl+` |function | | | |x | |
+|`+fmaximum_num+` |function | | | |x | |Cmath
+|`+fmaximum_numd128+` |function | | | |x |DFP |
+|`+fmaximum_numd32+` |function | | | |x |DFP |
+|`+fmaximum_numd64+` |function | | | |x |DFP |
+|`+fmaximum_numf+` |function | | | |x | |Cmath
+|`+fmaximum_numl+` |function | | | |x | |
+|`+fmaximumd128+` |function | | | |x |DFP |
+|`+fmaximumd32+` |function | | | |x |DFP |
+|`+fmaximumd64+` |function | | | |x |DFP |
+|`+fmaximumf+` |function | | | |x | |Cmath
+|`+fmaximuml+` |function | | | |x | |
+|`+fmind128+` |function | | | |x |DFP |
+|`+fmind32+` |function | | | |x |DFP |
+|`+fmind64+` |function | | | |x |DFP |
+|`+fminimum+` |function | | | |x | |Cmath
+|`+fminimum_mag+` |function | | | |x | |Cmath
+|`+fminimum_mag_num+` |function | | | |x | |Cmath
+|`+fminimum_mag_numd128+` |function | | | |x |DFP |
+|`+fminimum_mag_numd32+` |function | | | |x |DFP |
+|`+fminimum_mag_numd64+` |function | | | |x |DFP |
+|`+fminimum_mag_numf+` |function | | | |x | |Cmath
+|`+fminimum_mag_numl+` |function | | | |x | |
+|`+fminimum_magd128+` |function | | | |x |DFP |
+|`+fminimum_magd32+` |function | | | |x |DFP |
+|`+fminimum_magd64+` |function | | | |x |DFP |
+|`+fminimum_magf+` |function | | | |x | |Cmath
+|`+fminimum_magl+` |function | | | |x | |
+|`+fminimum_num+` |function | | | |x | |Cmath
+|`+fminimum_numd128+` |function | | | |x |DFP |
+|`+fminimum_numd32+` |function | | | |x |DFP |
+|`+fminimum_numd64+` |function | | | |x |DFP |
+|`+fminimum_numf+` |function | | | |x | |Cmath
+|`+fminimum_numl+` |function | | | |x | |
+|`+fminimumd128+` |function | | | |x |DFP |
+|`+fminimumd32+` |function | | | |x |DFP |
+|`+fminimumd64+` |function | | | |x |DFP |
+|`+fminimumf+` |function | | | |x | |Cmath
+|`+fminimuml+` |function | | | |x | |
+|`+fmodd128+` |function | | | |x |DFP |
+|`+fmodd32+` |function | | | |x |DFP |
+|`+fmodd64+` |function | | | |x |DFP |
+|`+fmul+` |function | | | |x | |Cmath
+|`+fmull+` |function | | | |x | |
+|`+FP_FAST_D32ADDD128+` |macro | | | |x |DFP |
+|`+FP_FAST_D32ADDD64+` |macro | | | |x |DFP |
+|`+FP_FAST_D32DIVD128+` |macro | | | |x |DFP |
+|`+FP_FAST_D32DIVD64+` |macro | | | |x |DFP |
+|`+FP_FAST_D32FMAD128+` |macro | | | |x |DFP |
+|`+FP_FAST_D32FMAD64+` |macro | | | |x |DFP |
+|`+FP_FAST_D32MULD128+` |macro | | | |x |DFP |
+|`+FP_FAST_D32MULD64+` |macro | | | |x |DFP |
+|`+FP_FAST_D32SQRTD128+` |macro | | | |x |DFP |
+|`+FP_FAST_D32SQRTD64+` |macro | | | |x |DFP |
+|`+FP_FAST_D32SUBD128+` |macro | | | |x |DFP |
+|`+FP_FAST_D32SUBD64+` |macro | | | |x |DFP |
+|`+FP_FAST_D64ADDD128+` |macro | | | |x |DFP |
+|`+FP_FAST_D64DIVD128+` |macro | | | |x |DFP |
+|`+FP_FAST_D64FMAD128+` |macro | | | |x |DFP |
+|`+FP_FAST_D64MULD128+` |macro | | | |x |DFP |
+|`+FP_FAST_D64SQRTD128+` |macro | | | |x |DFP |
+|`+FP_FAST_D64SUBD128+` |macro | | | |x |DFP |
+|`+FP_FAST_DADDL+` |macro | | | |x | |
+|`+FP_FAST_DDIVL+` |macro | | | |x | |
+|`+FP_FAST_DFMAL+` |macro | | | |x | |
+|`+FP_FAST_DMULL+` |macro | | | |x | |
+|`+FP_FAST_DSQRTL+` |macro | | | |x | |
+|`+FP_FAST_DSUBL+` |macro | | | |x | |
+|`+FP_FAST_FADD+` |macro | | | |x | |
+|`+FP_FAST_FADDL+` |macro | | | |x | |
+|`+FP_FAST_FDIV+` |macro | | | |x | |
+|`+FP_FAST_FDIVL+` |macro | | | |x | |
+|`+FP_FAST_FFMA+` |macro | | | |x | |
+|`+FP_FAST_FFMAL+` |macro | | | |x | |
+|`+FP_FAST_FMAD128+` |macro | | | |x |DFP |
+|`+FP_FAST_FMAD32+` |macro | | | |x |DFP |
+|`+FP_FAST_FMAD64+` |macro | | | |x |DFP |
+|`+FP_FAST_FMUL+` |macro | | | |x | |
+|`+FP_FAST_FMULL+` |macro | | | |x | |
+|`+FP_FAST_FSQRT+` |macro | | | |x | |
+|`+FP_FAST_FSQRTL+` |macro | | | |x | |
+|`+FP_FAST_FSUB+` |macro | | | |x | |
+|`+FP_FAST_FSUBL+` |macro | | | |x | |
+|`+FP_INT_DOWNWARD+` |macro | | | |x | |Cmath
+|`+FP_INT_TONEAREST+` |macro | | | |x | |Cmath
+|`+FP_INT_TONEARESTFROMZERO+` |macro | | | |x | |Cmath
+|`+FP_INT_TOWARDZERO+` |macro | | | |x | |Cmath
+|`+FP_INT_UPWARD+` |macro | | | |x | |Cmath
+|`+FP_LLOGB0+` |macro | | | |x | |
+|`+FP_LLOGBNAN+` |macro | | | |x | |
+|`+frexpd128+` |function | | | |x |DFP |
+|`+frexpd32+` |function | | | |x |DFP |
+|`+frexpd64+` |function | | | |x |DFP |
+|`+fromfp+` |function | | | |x | |Cmath
+|`+fromfpd128+` |function | | | |x |DFP |
+|`+fromfpd32+` |function | | | |x |DFP |
+|`+fromfpd64+` |function | | | |x |DFP |
+|`+fromfpf+` |function | | | |x | |Cmath
+|`+fromfpl+` |function | | | |x | |
+|`+fromfpx+` |function | | | |x | |Cmath
+|`+fromfpxd128+` |function | | | |x |DFP |
+|`+fromfpxd32+` |function | | | |x |DFP |
+|`+fromfpxd64+` |function | | | |x |DFP |
+|`+fromfpxf+` |function | | | |x | |Cmath
+|`+fromfpxl+` |function | | | |x | |
+|`+fsqrt+` |function | | | |x | |Cmath
+|`+fsqrtl+` |function | | | |x | |
+|`+fsub+` |function | | | |x | |Cmath
+|`+fsubl+` |function | | | |x | |
+|`+getpayload+` |function | | | |x |IEC 60559 ext. |Cmath
+|`+getpayloadd128+` |function | | | |x |DFP |
+|`+getpayloadd32+` |function | | | |x |DFP |
+|`+getpayloadd64+` |function | | | |x |DFP |
+|`+getpayloadf+` |function | | | |x |IEC 60559 ext. |Cmath
+|`+getpayloadl+` |function | | | |x |IEC 60559 ext. |
+|`+HUGE_VAL_D128+` |macro | | | |x |DFP |
+|`+HUGE_VAL_D32+` |macro | | | |x |DFP |
+|`+HUGE_VAL_D64+` |macro | | | |x |DFP |
+|`+hypotd128+` |function | | | |x |DFP |
+|`+hypotd32+` |function | | | |x |DFP |
+|`+hypotd64+` |function | | | |x |DFP |
+|`+ilogbd128+` |function | | | |x |DFP |
+|`+ilogbd32+` |function | | | |x |DFP |
+|`+ilogbd64+` |function | | | |x |DFP |
+|`+iscanonical+` |function | | | |x | |
+|`+iseqsig+` |function | | | |x | |
+|`+issignaling+` |function | | | |x | |
+|`+issubnormal+` |function | | | |x | |
+|`+iszero+` |function | | | |x | |
+|`+ldexpd128+` |function | | | |x |DFP |
+|`+ldexpd32+` |function | | | |x |DFP |
+|`+ldexpd64+` |function | | | |x |DFP |
+|`+lgammad128+` |function | | | |x |DFP |
+|`+lgammad32+` |function | | | |x |DFP |
+|`+lgammad64+` |function | | | |x |DFP |
+|`+llogb+` |function | | | |x | |Cmath
+|`+llogbd128+` |function | | | |x |DFP |
+|`+llogbd32+` |function | | | |x |DFP |
+|`+llogbd64+` |function | | | |x |DFP |
+|`+llogbf+` |function | | | |x | |Cmath
+|`+llogbl+` |function | | | |x | |
+|`+llquantexpd128+` |function | | | |x |DFP |
+|`+llquantexpd32+` |function | | | |x |DFP |
+|`+llquantexpd64+` |function | | | |x |DFP |
+|`+llrintd128+` |function | | | |x |DFP |
+|`+llrintd32+` |function | | | |x |DFP |
+|`+llrintd64+` |function | | | |x |DFP |
+|`+llroundd128+` |function | | | |x |DFP |
+|`+llroundd32+` |function | | | |x |DFP |
+|`+llroundd64+` |function | | | |x |DFP |
+|`+log10d128+` |function | | | |x |DFP |
+|`+log10d32+` |function | | | |x |DFP |
+|`+log10d64+` |function | | | |x |DFP |
+|`+log10p1+` |function | | | |x | |Cmath
+|`+log10p1d128+` |function | | | |x |DFP |
+|`+log10p1d32+` |function | | | |x |DFP |
+|`+log10p1d64+` |function | | | |x |DFP |
+|`+log10p1f+` |function | | | |x | |Cmath
+|`+log10p1l+` |function | | | |x | |
+|`+log1pd128+` |function | | | |x |DFP |
+|`+log1pd32+` |function | | | |x |DFP |
+|`+log1pd64+` |function | | | |x |DFP |
+|`+log2d128+` |function | | | |x |DFP |
+|`+log2d32+` |function | | | |x |DFP |
+|`+log2d64+` |function | | | |x |DFP |
+|`+log2p1+` |function | | | |x | |Cmath
+|`+log2p1d128+` |function | | | |x |DFP |
+|`+log2p1d32+` |function | | | |x |DFP |
+|`+log2p1d64+` |function | | | |x |DFP |
+|`+log2p1f+` |function | | | |x | |Cmath
+|`+log2p1l+` |function | | | |x | |
+|`+logbd128+` |function | | | |x |DFP |
+|`+logbd32+` |function | | | |x |DFP |
+|`+logbd64+` |function | | | |x |DFP |
+|`+logd128+` |function | | | |x |DFP |
+|`+logd32+` |function | | | |x |DFP |
+|`+logd64+` |function | | | |x |DFP |
+|`+logp1+` |function | | | |x | |Cmath
+|`+logp1d128+` |function | | | |x |DFP |
+|`+logp1d32+` |function | | | |x |DFP |
+|`+logp1d64+` |function | | | |x |DFP |
+|`+logp1f+` |function | | | |x | |Cmath
+|`+logp1l+` |function | | | |x | |
+|`+lrintd128+` |function | | | |x |DFP |
+|`+lrintd32+` |function | | | |x |DFP |
+|`+lrintd64+` |function | | | |x |DFP |
+|`+lroundd128+` |function | | | |x |DFP |
+|`+lroundd32+` |function | | | |x |DFP |
+|`+lroundd64+` |function | | | |x |DFP |
+|`+modfd128+` |function | | | |x |DFP |
+|`+modfd32+` |function | | | |x |DFP |
+|`+modfd64+` |function | | | |x |DFP |
+|`+nand128+` |function | | | |x |DFP |
+|`+nand32+` |function | | | |x |DFP |
+|`+nand64+` |function | | | |x |DFP |
+|`+nearbyintd128+` |function | | | |x |DFP |
+|`+nearbyintd32+` |function | | | |x |DFP |
+|`+nearbyintd64+` |function | | | |x |DFP |
+|`+nextafterd128+` |function | | | |x |DFP |
+|`+nextafterd32+` |function | | | |x |DFP |
+|`+nextafterd64+` |function | | | |x |DFP |
+|`+nextdown+` |function | | | |x | |Cmath
+|`+nextdownd128+` |function | | | |x |DFP |
+|`+nextdownd32+` |function | | | |x |DFP |
+|`+nextdownd64+` |function | | | |x |DFP |
+|`+nextdownf+` |function | | | |x | |Cmath
+|`+nextdownl+` |function | | | |x | |
+|`+nexttowardd128+` |function | | | |x |DFP |
+|`+nexttowardd32+` |function | | | |x |DFP |
+|`+nexttowardd64+` |function | | | |x |DFP |
+|`+nextup+` |function | | | |x | |Cmath
+|`+nextupd128+` |function | | | |x |DFP |
+|`+nextupd32+` |function | | | |x |DFP |
+|`+nextupd64+` |function | | | |x |DFP |
+|`+nextupf+` |function | | | |x | |Cmath
+|`+nextupl+` |function | | | |x | |
+|`+powd128+` |function | | | |x |DFP |
+|`+powd32+` |function | | | |x |DFP |
+|`+powd64+` |function | | | |x |DFP |
+|`+pown+` |function | | | |x | |Cmath
+|`+pownd128+` |function | | | |x |DFP |
+|`+pownd32+` |function | | | |x |DFP |
+|`+pownd64+` |function | | | |x |DFP |
+|`+pownf+` |function | | | |x | |Cmath
+|`+pownl+` |function | | | |x | |
+|`+powr+` |function | | | |x | |Cmath
+|`+powrd128+` |function | | | |x |DFP |
+|`+powrd32+` |function | | | |x |DFP |
+|`+powrd64+` |function | | | |x |DFP |
+|`+powrf+` |function | | | |x | |Cmath
+|`+powrl+` |function | | | |x | |
+|`+quantized128+` |function | | | |x |DFP |
+|`+quantized32+` |function | | | |x |DFP |
+|`+quantized64+` |function | | | |x |DFP |
+|`+quantumd128+` |function | | | |x |DFP |
+|`+quantumd32+` |function | | | |x |DFP |
+|`+quantumd64+` |function | | | |x |DFP |
+|`+remainderd128+` |function | | | |x |DFP |
+|`+remainderd32+` |function | | | |x |DFP |
+|`+remainderd64+` |function | | | |x |DFP |
+|`+rintd128+` |function | | | |x |DFP |
+|`+rintd32+` |function | | | |x |DFP |
+|`+rintd64+` |function | | | |x |DFP |
+|`+rootn+` |function | | | |x | |Cmath
+|`+rootnd128+` |function | | | |x |DFP |
+|`+rootnd32+` |function | | | |x |DFP |
+|`+rootnd64+` |function | | | |x |DFP |
+|`+rootnf+` |function | | | |x | |Cmath
+|`+rootnl+` |function | | | |x | |
+|`+roundd128+` |function | | | |x |DFP |
+|`+roundd32+` |function | | | |x |DFP |
+|`+roundd64+` |function | | | |x |DFP |
+|`+roundeven+` |function | | | |x | |Cmath
+|`+roundevend128+` |function | | | |x |DFP |
+|`+roundevend32+` |function | | | |x |DFP |
+|`+roundevend64+` |function | | | |x |DFP |
+|`+roundevenf+` |function | | | |x | |Cmath
+|`+roundevenl+` |function | | | |x | |
+|`+rsqrt+` |function | | | |x | |Cmath
+|`+rsqrtd128+` |function | | | |x |DFP |
+|`+rsqrtd32+` |function | | | |x |DFP |
+|`+rsqrtd64+` |function | | | |x |DFP |
+|`+rsqrtf+` |function | | | |x | |Cmath
+|`+rsqrtl+` |function | | | |x | |
+|`+samequantumd128+` |function | | | |x |DFP |
+|`+samequantumd32+` |function | | | |x |DFP |
+|`+samequantumd64+` |function | | | |x |DFP |
+|`+scalblnd128+` |function | | | |x |DFP |
+|`+scalblnd32+` |function | | | |x |DFP |
+|`+scalblnd64+` |function | | | |x |DFP |
+|`+scalbnd128+` |function | | | |x |DFP |
+|`+scalbnd32+` |function | | | |x |DFP |
+|`+scalbnd64+` |function | | | |x |DFP |
+|`+setpayload+` |function | | | |x |IEC 60559 ext. |Cmath
+|`+setpayloadd128+` |function | | | |x |DFP |
+|`+setpayloadd32+` |function | | | |x |DFP |
+|`+setpayloadd64+` |function | | | |x |DFP |
+|`+setpayloadf+` |function | | | |x |IEC 60559 ext. |Cmath
+|`+setpayloadl+` |function | | | |x |IEC 60559 ext. |
+|`+setpayloadsig+` |function | | | |x |IEC 60559 ext. |Cmath
+|`+setpayloadsigd128+` |function | | | |x |DFP |
+|`+setpayloadsigd32+` |function | | | |x |DFP |
+|`+setpayloadsigd64+` |function | | | |x |DFP |
+|`+setpayloadsigf+` |function | | | |x |IEC 60559 ext. |Cmath
+|`+setpayloadsigl+` |function | | | |x |IEC 60559 ext. |
+|`+sind128+` |function | | | |x |DFP |
+|`+sind32+` |function | | | |x |DFP |
+|`+sind64+` |function | | | |x |DFP |
+|`+sinhd128+` |function | | | |x |DFP |
+|`+sinhd32+` |function | | | |x |DFP |
+|`+sinhd64+` |function | | | |x |DFP |
+|`+sinpi+` |function | | | |x | |Cmath
+|`+sinpid128+` |function | | | |x |DFP |
+|`+sinpid32+` |function | | | |x |DFP |
+|`+sinpid64+` |function | | | |x |DFP |
+|`+sinpif+` |function | | | |x | |Cmath
+|`+sinpil+` |function | | | |x | |
+|`+sqrtd128+` |function | | | |x |DFP |
+|`+sqrtd32+` |function | | | |x |DFP |
+|`+sqrtd64+` |function | | | |x |DFP |
+|`+tand128+` |function | | | |x |DFP |
+|`+tand32+` |function | | | |x |DFP |
+|`+tand64+` |function | | | |x |DFP |
+|`+tanhd128+` |function | | | |x |DFP |
+|`+tanhd32+` |function | | | |x |DFP |
+|`+tanhd64+` |function | | | |x |DFP |
+|`+tanpi+` |function | | | |x | |Cmath
+|`+tanpid128+` |function | | | |x |DFP |
+|`+tanpid32+` |function | | | |x |DFP |
+|`+tanpid64+` |function | | | |x |DFP |
+|`+tanpif+` |function | | | |x | |Cmath
+|`+tanpil+` |function | | | |x | |
+|`+tgammad128+` |function | | | |x |DFP |
+|`+tgammad32+` |function | | | |x |DFP |
+|`+tgammad64+` |function | | | |x |DFP |
+|`+totalorder+` |function | | | |x |IEC 60559 ext. |Cmath
+|`+totalorderd128+` |function | | | |x |DFP |
+|`+totalorderd32+` |function | | | |x |DFP |
+|`+totalorderd64+` |function | | | |x |DFP |
+|`+totalorderf+` |function | | | |x |IEC 60559 ext. |Cmath
+|`+totalorderl+` |function | | | |x |IEC 60559 ext. |
+|`+totalordermag+` |function | | | |x |IEC 60559 ext. |Cmath
+|`+totalordermagd128+` |function | | | |x |DFP |
+|`+totalordermagd32+` |function | | | |x |DFP |
+|`+totalordermagd64+` |function | | | |x |DFP |
+|`+totalordermagf+` |function | | | |x |IEC 60559 ext. |Cmath
+|`+totalordermagl+` |function | | | |x |IEC 60559 ext. |
+|`+truncd128+` |function | | | |x |DFP |
+|`+truncd32+` |function | | | |x |DFP |
+|`+truncd64+` |function | | | |x |DFP |
+|`+ufromfp+` |function | | | |x | |Cmath
+|`+ufromfpd128+` |function | | | |x |DFP |
+|`+ufromfpd32+` |function | | | |x |DFP |
+|`+ufromfpd64+` |function | | | |x |DFP |
+|`+ufromfpf+` |function | | | |x | |Cmath
+|`+ufromfpl+` |function | | | |x | |
+|`+ufromfpx+` |function | | | |x | |Cmath
+|`+ufromfpxd128+` |function | | | |x |DFP |
+|`+ufromfpxd32+` |function | | | |x |DFP |
+|`+ufromfpxd64+` |function | | | |x |DFP |
+|`+ufromfpxf+` |function | | | |x | |Cmath
+|`+ufromfpxl+` |function | | | |x | |
+|===
+
+[[setjmp_h]]
+== `<setjmp.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+jmp_buf+` |type |x |x |x |x | |
+|`+longjmp+` |function |x |x |x |x | |
+|`+setjmp+` |function |x |x |x |x | |
+|`+__STDC_VERSION_SETJMP_H__+` |macro | | | |x | |
+|===
+
+[[signal_h]]
+== `<signal.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+raise+` |function |x |x |x |x | |
+|`+sig_atomic_t+` |type |x |x |x |x | |
+|`+SIG_DFL+` |macro |x |x |x |x | |
+|`+SIG_ERR+` |macro |x |x |x |x | |
+|`+SIG_IGN+` |macro |x |x |x |x | |
+|`+SIGABRT+` |macro |x |x |x |x | |
+|`+SIGFPE+` |macro |x |x |x |x | |
+|`+SIGILL+` |macro |x |x |x |x | |
+|`+SIGINT+` |macro |x |x |x |x | |
+|`+signal+` |function |x |x |x |x | |
+|`+SIGSEGV+` |macro |x |x |x |x | |
+|`+SIGTERM+` |macro |x |x |x |x | |
+|===
+
+[[stdalign_h]]
+== `<stdalign.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+__alignas_is_defined+` |identifier | | |x | | |
+|`+alignas+` |identifier | | |x | | |
+|===
+
+[[stdarg_h]]
+== `<stdarg.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+va_arg+` |function |x |x |x |x | |
+|`+va_end+` |function |x |x |x |x | |
+|`+va_list+` |type |x |x |x |x | |
+|`+va_start+` |function |x |x |x |x | |
+|`+va_copy+` |function | |x |x |x | |
+|`+__STDC_VERSION_STDARG_H__+` |macro | | | |x | |
+|===
+
+[[stdatomic_h]]
+== `<stdatomic.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+atomic_bool+` |identifier | | |x |x | |
+|`+ATOMIC_BOOL_LOCK_FREE+` |macro | | |x |x | |
+|`+atomic_char+` |identifier | | |x |x | |
+|`+atomic_char16_t+` |type | | |x |x | |
+|`+ATOMIC_CHAR16_T_LOCK_FREE+` |macro | | |x |x | |
+|`+atomic_char32_t+` |type | | |x |x | |
+|`+ATOMIC_CHAR32_T_LOCK_FREE+` |macro | | |x |x | |
+|`+ATOMIC_CHAR_LOCK_FREE+` |macro | | |x |x | |
+|`+atomic_compare_exchange_strong+` |function | | |x |x | |
+|`+atomic_compare_exchange_strong_explicit+` |function | | |x |x | |
+|`+atomic_compare_exchange_weak+` |function | | |x |x | |
+|`+atomic_compare_exchange_weak_explicit+` |function | | |x |x | |
+|`+atomic_exchange+` |function | | |x |x | |
+|`+atomic_exchange_explicit+` |function | | |x |x | |
+|`+atomic_fetch_key+` |function | | |x |x | |
+|`+atomic_fetch_key_explicit+` |function | | |x |x | |
+|`+atomic_flag+` |identifier | | |x |x | |
+|`+atomic_flag_clear+` |function | | |x |x | |
+|`+atomic_flag_clear_explicit+` |function | | |x |x | |
+|`+ATOMIC_FLAG_INIT+` |macro | | |x |x | |
+|`+atomic_flag_test_and_set+` |function | | |x |x | |
+|`+atomic_flag_test_and_set_explicit+` |function | | |x |x | |
+|`+atomic_init+` |function | | |x |x | |
+|`+atomic_int+` |identifier | | |x |x | |
+|`+atomic_int_fast16_t+` |type | | |x |x | |
+|`+atomic_int_fast32_t+` |type | | |x |x | |
+|`+atomic_int_fast64_t+` |type | | |x |x | |
+|`+atomic_int_fast8_t+` |type | | |x |x | |
+|`+atomic_int_least16_t+` |type | | |x |x | |
+|`+atomic_int_least32_t+` |type | | |x |x | |
+|`+atomic_int_least64_t+` |type | | |x |x | |
+|`+atomic_int_least8_t+` |type | | |x |x | |
+|`+ATOMIC_INT_LOCK_FREE+` |macro | | |x |x | |
+|`+atomic_intmax_t+` |type | | |x |x | |
+|`+atomic_intptr_t+` |type | | |x |x | |
+|`+atomic_is_lock_free+` |function | | |x |x | |
+|`+atomic_llong+` |identifier | | |x |x | |
+|`+ATOMIC_LLONG_LOCK_FREE+` |macro | | |x |x | |
+|`+atomic_load+` |function | | |x |x | |
+|`+atomic_load_explicit+` |function | | |x |x | |
+|`+atomic_long+` |identifier | | |x |x | |
+|`+ATOMIC_LONG_LOCK_FREE+` |macro | | |x |x | |
+|`+ATOMIC_POINTER_LOCK_FREE+` |macro | | |x |x | |
+|`+atomic_ptrdiff_t+` |type | | |x |x | |
+|`+atomic_schar+` |identifier | | |x |x | |
+|`+atomic_short+` |identifier | | |x |x | |
+|`+ATOMIC_SHORT_LOCK_FREE+` |macro | | |x |x | |
+|`+atomic_signal_fence+` |function | | |x |x | |
+|`+atomic_size_t+` |type | | |x |x | |
+|`+atomic_store+` |function | | |x |x | |
+|`+atomic_store_explicit+` |function | | |x |x | |
+|`+atomic_thread_fence+` |function | | |x |x | |
+|`+atomic_uchar+` |identifier | | |x |x | |
+|`+atomic_uint+` |identifier | | |x |x | |
+|`+atomic_uint_fast16_t+` |type | | |x |x | |
+|`+atomic_uint_fast32_t+` |type | | |x |x | |
+|`+atomic_uint_fast64_t+` |type | | |x |x | |
+|`+atomic_uint_fast8_t+` |type | | |x |x | |
+|`+atomic_uint_least16_t+` |type | | |x |x | |
+|`+atomic_uint_least32_t+` |type | | |x |x | |
+|`+atomic_uint_least64_t+` |type | | |x |x | |
+|`+atomic_uint_least8_t+` |type | | |x |x | |
+|`+atomic_uintmax_t+` |type | | |x |x | |
+|`+atomic_uintptr_t+` |type | | |x |x | |
+|`+atomic_ullong+` |identifier | | |x |x | |
+|`+atomic_ulong+` |identifier | | |x |x | |
+|`+atomic_ushort+` |identifier | | |x |x | |
+|`+ATOMIC_VAR_INIT+` |macro() | | |x | | |
+|`+atomic_wchar_t+` |type | | |x |x | |
+|`+ATOMIC_WCHAR_T_LOCK_FREE+` |macro | | |x |x | |
+|`+kill_dependency+` |function | | |x |x | |
+|`+memory_order+` |identifier | | |x |x | |
+|`+memory_order_acq_rel+` |identifier | | |x |x | |
+|`+memory_order_acquire+` |identifier | | |x |x | |
+|`+memory_order_consume+` |identifier | | |x |x | |
+|`+memory_order_relaxed+` |identifier | | |x |x | |
+|`+memory_order_release+` |identifier | | |x |x | |
+|`+memory_order_seq_cst+` |identifier | | |x |x | |
+|`+__STDC_NO_ATOMICS__+` |macro | | | |x | |
+|`+__STDC_VERSION_STDATOMIC_H__+` |macro | | | |x | |
+|`+atomic_char8_t+` |type | | | |x | |
+|`+ATOMIC_CHAR8_T_LOCK_FREE+` |macro | | | |x | |
+|===
+
+[[stdbit_h]]
+== `<stdbit.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+__STDC_ENDIAN_BIG__+` |macro | | | |x | |Stdbit
+|`+__STDC_ENDIAN_LITTLE__+` |macro | | | |x | |Stdbit
+|`+__STDC_ENDIAN_NATIVE__+` |macro | | | |x | |Stdbit
+|`+__STDC_VERSION_STDBIT_H__+` |macro | | | |x | |
+|`+generic_return_type+` |identifier | | | |x | |
+|`+stdc_bit_ceil+` |function | | | |x | |
+|`+stdc_bit_ceil_uc+` |function | | | |x | |Stdbit
+|`+stdc_bit_ceil_ui+` |function | | | |x | |Stdbit
+|`+stdc_bit_ceil_ul+` |function | | | |x | |Stdbit
+|`+stdc_bit_ceil_ull+` |function | | | |x | |Stdbit
+|`+stdc_bit_ceil_us+` |function | | | |x | |Stdbit
+|`+stdc_bit_floor+` |function | | | |x | |
+|`+stdc_bit_floor_uc+` |function | | | |x | |Stdbit
+|`+stdc_bit_floor_ui+` |function | | | |x | |Stdbit
+|`+stdc_bit_floor_ul+` |function | | | |x | |Stdbit
+|`+stdc_bit_floor_ull+` |function | | | |x | |Stdbit
+|`+stdc_bit_floor_us+` |function | | | |x | |Stdbit
+|`+stdc_bit_width+` |function | | | |x | |
+|`+stdc_bit_width_uc+` |function | | | |x | |Stdbit
+|`+stdc_bit_width_ui+` |function | | | |x | |Stdbit
+|`+stdc_bit_width_ul+` |function | | | |x | |Stdbit
+|`+stdc_bit_width_ull+` |function | | | |x | |Stdbit
+|`+stdc_bit_width_us+` |function | | | |x | |Stdbit
+|`+stdc_count_ones+` |function | | | |x | |
+|`+stdc_count_ones_uc+` |function | | | |x | |Stdbit
+|`+stdc_count_ones_ui+` |function | | | |x | |Stdbit
+|`+stdc_count_ones_ul+` |function | | | |x | |Stdbit
+|`+stdc_count_ones_ull+` |function | | | |x | |Stdbit
+|`+stdc_count_ones_us+` |function | | | |x | |Stdbit
+|`+stdc_count_zeros+` |function | | | |x | |
+|`+stdc_count_zeros_uc+` |function | | | |x | |Stdbit
+|`+stdc_count_zeros_ui+` |function | | | |x | |Stdbit
+|`+stdc_count_zeros_ul+` |function | | | |x | |Stdbit
+|`+stdc_count_zeros_ull+` |function | | | |x | |Stdbit
+|`+stdc_count_zeros_us+` |function | | | |x | |Stdbit
+|`+stdc_first_leading_one+` |function | | | |x | |
+|`+stdc_first_leading_one_uc+` |function | | | |x | |Stdbit
+|`+stdc_first_leading_one_ui+` |function | | | |x | |Stdbit
+|`+stdc_first_leading_one_ul+` |function | | | |x | |Stdbit
+|`+stdc_first_leading_one_ull+` |function | | | |x | |Stdbit
+|`+stdc_first_leading_one_us+` |function | | | |x | |Stdbit
+|`+stdc_first_leading_zero+` |function | | | |x | |
+|`+stdc_first_leading_zero_uc+` |function | | | |x | |Stdbit
+|`+stdc_first_leading_zero_ui+` |function | | | |x | |Stdbit
+|`+stdc_first_leading_zero_ul+` |function | | | |x | |Stdbit
+|`+stdc_first_leading_zero_ull+` |function | | | |x | |Stdbit
+|`+stdc_first_leading_zero_us+` |function | | | |x | |Stdbit
+|`+stdc_first_trailing_one+` |function | | | |x | |
+|`+stdc_first_trailing_one_uc+` |function | | | |x | |Stdbit
+|`+stdc_first_trailing_one_ui+` |function | | | |x | |Stdbit
+|`+stdc_first_trailing_one_ul+` |function | | | |x | |Stdbit
+|`+stdc_first_trailing_one_ull+` |function | | | |x | |Stdbit
+|`+stdc_first_trailing_one_us+` |function | | | |x | |Stdbit
+|`+stdc_first_trailing_zero+` |function | | | |x | |
+|`+stdc_first_trailing_zero_uc+` |function | | | |x | |Stdbit
+|`+stdc_first_trailing_zero_ui+` |function | | | |x | |Stdbit
+|`+stdc_first_trailing_zero_ul+` |function | | | |x | |Stdbit
+|`+stdc_first_trailing_zero_ull+` |function | | | |x | |Stdbit
+|`+stdc_first_trailing_zero_us+` |function | | | |x | |Stdbit
+|`+stdc_has_single_bit+` |function | | | |x | |
+|`+stdc_has_single_bit_uc+` |function | | | |x | |Stdbit
+|`+stdc_has_single_bit_ui+` |function | | | |x | |Stdbit
+|`+stdc_has_single_bit_ul+` |function | | | |x | |Stdbit
+|`+stdc_has_single_bit_ull+` |function | | | |x | |Stdbit
+|`+stdc_has_single_bit_us+` |function | | | |x | |Stdbit
+|`+stdc_leading_ones+` |function | | | |x | |
+|`+stdc_leading_ones_uc+` |function | | | |x | |Stdbit
+|`+stdc_leading_ones_ui+` |function | | | |x | |Stdbit
+|`+stdc_leading_ones_ul+` |function | | | |x | |Stdbit
+|`+stdc_leading_ones_ull+` |function | | | |x | |Stdbit
+|`+stdc_leading_ones_us+` |function | | | |x | |Stdbit
+|`+stdc_leading_zeros+` |function | | | |x | |
+|`+stdc_leading_zeros_uc+` |function | | | |x | |Stdbit
+|`+stdc_leading_zeros_ui+` |function | | | |x | |Stdbit
+|`+stdc_leading_zeros_ul+` |function | | | |x | |Stdbit
+|`+stdc_leading_zeros_ull+` |function | | | |x | |Stdbit
+|`+stdc_leading_zeros_us+` |function | | | |x | |Stdbit
+|`+stdc_trailing_ones+` |function | | | |x | |
+|`+stdc_trailing_ones_uc+` |function | | | |x | |Stdbit
+|`+stdc_trailing_ones_ui+` |function | | | |x | |Stdbit
+|`+stdc_trailing_ones_ul+` |function | | | |x | |Stdbit
+|`+stdc_trailing_ones_ull+` |function | | | |x | |Stdbit
+|`+stdc_trailing_ones_us+` |function | | | |x | |Stdbit
+|`+stdc_trailing_zeros+` |function | | | |x | |
+|`+stdc_trailing_zeros_uc+` |function | | | |x | |Stdbit
+|`+stdc_trailing_zeros_ui+` |function | | | |x | |Stdbit
+|`+stdc_trailing_zeros_ul+` |function | | | |x | |Stdbit
+|`+stdc_trailing_zeros_ull+` |function | | | |x | |Stdbit
+|`+stdc_trailing_zeros_us+` |function | | | |x | |Stdbit
+|===
+
+[[stdbool_h]]
+== `<stdbool.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+__bool_true_false_are_defined+` |identifier | |x |x |x | |
+|`+bool+` |identifier | |x |x | | |
+|`+false+` |identifier | |x |x | | |
+|`+true+` |identifier | |x |x | | |
+|===
+
+[[stdckdint_h]]
+== `<stdckdint.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+__STDC_VERSION_STDCKDINT_H__+` |macro | | | |x | |
+|`+ckd_add+` |function | | | |x | |
+|`+ckd_mul+` |function | | | |x | |
+|`+ckd_sub+` |function | | | |x | |
+|===
+
+[[stddef_h]]
+== `<stddef.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+NULL+` |macro |x |x |x |x | |
+|`+offsetof+` |macro() |x |x |x |x | |
+|`+ptrdiff_t+` |type |x |x |x |x | |
+|`+size_t+` |type |x |x |x |x | |Stddef
+|`+wchar_t+` |type |x |x |x |x | |
+|`+__STDC_WANT_LIB_EXT1__+` |macro | | |x | |Annex K |
+|`+max_align_t+` |type | | |x |x | |
+|`+rsize_t+` |type | | |x |x |Annex K |
+|`+__STDC_VERSION_STDDEF_H__+` |macro | | | |x | |
+|`+nullptr_t+` |type | | | |x | |
+|`+unreachable+` |macro() | | | |x | |
+|===
+
+[[stdint_h]]
+== `<stdint.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+INT_FASTN_MAX+` |macro | |x |x |x | |
+|`+INT_FASTN_MIN+` |macro | |x |x |x | |
+|`+int_fastN_t+` |type | |x |x |x | |
+|`+INT_LEASTN_MAX+` |macro | |x |x |x | |
+|`+INT_LEASTN_MIN+` |macro | |x |x | | |
+|`+int_leastN_t+` |type | |x |x |x | |
+|`+INTMAX_C+` |macro() | |x |x |x | |
+|`+INTN_C+` |macro() | |x |x |x | |
+|`+intN_t+` |type | |x |x |x | |
+|`+INTPTR_MAX+` |macro | |x |x |x | |
+|`+INTPTR_MIN+` |macro | |x |x |x | |
+|`+intptr_t+` |type | |x |x |x | |
+|`+PTRDIFF_MAX+` |macro | |x |x |x | |
+|`+PTRDIFF_MIN+` |macro | |x |x |x | |
+|`+SIG_ATOMIC_MAX+` |macro | |x |x |x | |
+|`+SIG_ATOMIC_MIN+` |macro | |x |x |x | |
+|`+SIZE_MAX+` |macro | |x |x |x | |
+|`+UINT_FASTN_MAX+` |macro | |x |x |x | |
+|`+uint_fastN_t+` |type | |x |x |x | |
+|`+UINT_LEASTN_MAX+` |macro | |x |x |x | |
+|`+uint_leastN_t+` |type | |x |x |x | |
+|`+UINTMAX_C+` |macro() | |x |x |x | |
+|`+UINTN_C+` |macro() | |x |x |x | |
+|`+UINTN_MAX+` |macro | |x |x | | |
+|`+uintN_t+` |type | |x |x |x | |
+|`+uintptr_t+` |type | |x |x |x | |
+|`+WCHAR_MAX+` |macro | |x |x |x | |
+|`+WCHAR_MIN+` |macro | |x |x |x | |
+|`+WINT_MAX+` |macro | |x |x |x | |
+|`+WINT_MIN+` |macro | |x |x |x | |
+|`+__STDC_WANT_LIB_EXT1__+` |macro | | |x | |Annex K |
+|`+RSIZE_MAX+` |macro | | |x |x |Annex K |
+|`+__STDC_VERSION_STDINT_H__+` |macro | | | |x | |
+|`+INT_FASTN_WIDTH+` |macro | | | |x | |
+|`+INT_LEASTN_WIDTH+` |macro | | | |x | |
+|`+intmax_t+` |type | | | |x | |
+|`+INTN_MAX+` |macro | | | |x | |
+|`+INTN_MIN+` |macro | | | |x | |
+|`+INTPTR_WIDTH+` |macro | | | |x | |
+|`+SIG_ATOMIC_WIDTH+` |macro | | | |x | |
+|`+SIZE_WIDTH+` |macro | | | |x | |
+|`+UINT_FASTN_WIDTH+` |macro | | | |x | |
+|`+UINT_LEASTN_WIDTH+` |macro | | | |x | |
+|`+uintmax_t+` |type | | | |x | |
+|`+UINTMAX_WIDTH+` |macro | | | |x | |
+|`+UINTPTR_MAX+` |macro | | | |x | |
+|`+UINTPTR_WIDTH+` |macro | | | |x | |
+|`+WCHAR_WIDTH+` |macro | | | |x | |
+|`+WINT_WIDTH+` |macro | | | |x | |
+|===
+
+[[stdio_h]]
+== `<stdio.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+_IOFBF+` |macro |x |x |x |x | |Stdio
+|`+_IOLBF+` |macro |x |x |x |x | |Stdio
+|`+_IONBF+` |macro |x |x |x |x | |Stdio
+|`+BUFSIZ+` |macro |x |x |x |x | |Stdio
+|`+clearerr+` |function |x |x |x |x | |Stdio
+|`+EOF+` |macro |x |x |x |x | |Stdio
+|`+fclose+` |function |x |x |x |x | |Stdio
+|`+feof+` |function |x |x |x |x | |Stdio
+|`+ferror+` |function |x |x |x |x | |Stdio
+|`+fflush+` |function |x |x |x |x | |Stdio
+|`+fgetc+` |function |x |x |x |x | |Stdio
+|`+fgetpos+` |function |x |x |x |x | |Stdio
+|`+fgets+` |function |x |x |x |x | |Stdio
+|`+FILE+` |type |x |x |x |x | |
+|`+FILENAME_MAX+` |macro |x |x |x |x | |Stdio
+|`+fopen+` |function |x |x |x |x | |Stdio
+|`+FOPEN_MAX+` |macro |x |x |x |x | |Stdio
+|`+fpos_t+` |type |x |x |x |x | |Stdio
+|`+fprintf+` |function |x |x |x |x | |Stdio
+|`+fputc+` |function |x |x |x |x | |Stdio
+|`+fputs+` |function |x |x |x |x | |Stdio
+|`+fread+` |function |x |x |x |x | |Stdio
+|`+freopen+` |function |x |x |x |x | |Stdio
+|`+fscanf+` |function |x |x |x |x | |Stdio
+|`+fseek+` |function |x |x |x |x | |Stdio
+|`+fsetpos+` |function |x |x |x |x | |Stdio
+|`+ftell+` |function |x |x |x |x | |Stdio
+|`+fwrite+` |function |x |x |x |x | |Stdio
+|`+getc+` |function |x |x |x |x | |Stdio
+|`+getchar+` |function |x |x |x |x | |Stdio
+|`+gets+` |function |x |x | | | |
+|`+L_tmpnam+` |identifier |x |x |x |x | |Stdio
+|`+NULL+` |macro |x |x |x |x | |
+|`+perror+` |function |x |x |x |x | |Stdio
+|`+printf+` |function |x |x |x |x | |Stdio
+|`+putc+` |function |x |x |x |x | |Stdio
+|`+putchar+` |function |x |x |x |x | |Stdio
+|`+puts+` |function |x |x |x |x | |Stdio
+|`+remove+` |function |x |x |x |x | |Stdio
+|`+rename+` |function |x |x |x |x | |Stdio
+|`+rewind+` |function |x |x |x |x | |Stdio
+|`+scanf+` |function |x |x |x |x | |Stdio
+|`+SEEK_CUR+` |macro |x |x |x |x | |Stdio
+|`+SEEK_END+` |macro |x |x |x |x | |Stdio
+|`+SEEK_SET+` |macro |x |x |x |x | |Stdio
+|`+setbuf+` |function |x |x |x |x | |Stdio
+|`+setvbuf+` |function |x |x |x |x | |Stdio
+|`+size_t+` |type |x |x |x |x | |Stddef
+|`+sprintf+` |function |x |x |x |x | |Stdio
+|`+sscanf+` |function |x |x |x |x | |Stdio
+|`+stderr+` |identifier |x |x |x |x | |Stdio
+|`+stdin+` |identifier |x |x |x |x | |Stdio
+|`+stdout+` |identifier |x |x |x |x | |Stdio
+|`+TMP_MAX+` |macro |x |x |x |x | |Stdio
+|`+tmpfile+` |function |x |x |x |x | |Stdio
+|`+tmpnam+` |function |x |x |x |x | |Stdio
+|`+ungetc+` |function |x |x |x |x | |Stdio
+|`+vfprintf+` |function |x |x |x |x | |
+|`+vprintf+` |function |x |x |x |x | |
+|`+vsprintf+` |function |x |x |x |x | |
+|`+snprintf+` |function | |x |x |x | |Stdio
+|`+vfscanf+` |function | |x |x |x | |
+|`+vscanf+` |function | |x |x |x | |
+|`+vsnprintf+` |function | |x |x |x | |
+|`+vsscanf+` |function | |x |x |x | |
+|`+__STDC_WANT_LIB_EXT1__+` |macro | | |x | |Annex K |
+|`+errno_t+` |type | | |x |x |Annex K |
+|`+fopen_s+` |function | | |x |x |Annex K |
+|`+fprintf_s+` |function | | |x |x |Annex K |
+|`+freopen_s+` |function | | |x |x |Annex K |
+|`+fscanf_s+` |function | | |x |x |Annex K |
+|`+gets_s+` |function | | |x |x |Annex K |
+|`+L_tmpnam_s+` |identifier | | |x |x |Annex K |
+|`+printf_s+` |function | | |x |x |Annex K |
+|`+rsize_t+` |type | | |x |x |Annex K |
+|`+scanf_s+` |function | | |x |x |Annex K |
+|`+snprintf_s+` |function | | |x |x |Annex K |
+|`+sprintf_s+` |function | | |x |x |Annex K |
+|`+sscanf_s+` |function | | |x |x |Annex K |
+|`+TMP_MAX_S+` |macro | | |x |x |Annex K |
+|`+tmpfile_s+` |function | | |x |x |Annex K |
+|`+tmpnam_s+` |function | | |x |x |Annex K |
+|`+vfprintf_s+` |function | | |x |x |Annex K |
+|`+vfscanf_s+` |function | | |x |x |Annex K |
+|`+vprintf_s+` |function | | |x |x |Annex K |
+|`+vscanf_s+` |function | | |x |x |Annex K |
+|`+vsnprintf_s+` |function | | |x |x |Annex K |
+|`+vsprintf_s+` |function | | |x |x |Annex K |
+|`+vsscanf_s+` |function | | |x |x |Annex K |
+|`+__STDC_VERSION_STDIO_H__+` |macro | | | |x | |
+|`+_PRINTF_NAN_LEN_MAX+` |macro | | | |x | |
+|===
+
+[[stdlib_h]]
+== `<stdlib.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+abort+` |function |x |x |x |x | |Stdlib
+|`+abs+` |function |x |x |x |x | |Stdlib
+|`+atexit+` |function |x |x |x |x | |Stdlib
+|`+atof+` |function |x |x |x |x | |Stdlib
+|`+atoi+` |function |x |x |x |x | |Stdlib
+|`+atol+` |function |x |x |x |x | |Stdlib
+|`+bsearch+` |function |x |x |x |x | |Stdlib
+|`+calloc+` |function |x |x |x |x | |Stdlib
+|`+div+` |function |x |x |x |x | |Stdlib
+|`+div_t+` |type |x |x |x |x | |Stdlib
+|`+exit+` |function |x |x |x |x | |Stdlib
+|`+EXIT_FAILURE+` |macro |x |x |x |x | |Stdlib
+|`+EXIT_SUCCESS+` |macro |x |x |x |x | |Stdlib
+|`+free+` |function |x |x |x |x | |Stdlib
+|`+getenv+` |function |x |x |x |x | |Stdlib
+|`+labs+` |function |x |x |x |x | |Stdlib
+|`+ldiv+` |function |x |x |x |x | |Stdlib
+|`+ldiv_t+` |type |x |x |x |x | |Stdlib
+|`+malloc+` |function |x |x |x |x | |Stdlib
+|`+MB_CUR_MAX+` |macro |x |x |x |x | |Stdlib
+|`+mblen+` |function |x |x |x |x | |Stdlib
+|`+mbstowcs+` |function |x |x |x |x | |Stdlib
+|`+mbtowc+` |function |x |x |x |x | |Stdlib
+|`+NULL+` |macro |x |x |x |x | |
+|`+qsort+` |function |x |x |x |x | |Stdlib
+|`+rand+` |function |x |x |x |x | |Stdlib
+|`+RAND_MAX+` |macro |x |x |x |x | |Stdlib
+|`+realloc+` |function |x |x |x |x | |Stdlib
+|`+size_t+` |type |x |x |x |x | |Stddef
+|`+srand+` |function |x |x |x |x | |Stdlib
+|`+strtod+` |function |x |x |x |x | |Stdlib
+|`+strtol+` |function |x |x |x |x | |Stdlib
+|`+strtoul+` |function |x |x |x |x | |Stdlib
+|`+system+` |function |x |x |x |x | |Stdlib
+|`+wchar_t+` |type |x |x |x |x | |
+|`+wcstombs+` |function |x |x |x |x | |Stdlib
+|`+wctomb+` |function |x |x |x |x | |Stdlib
+|`+_Exit+` |function | |x |x |x | |Stdlib
+|`+atoll+` |function | |x |x |x | |Stdlib
+|`+llabs+` |function | |x |x |x | |Stdlib
+|`+lldiv+` |function | |x |x |x | |Stdlib
+|`+lldiv_t+` |type | |x |x |x | |Stdlib
+|`+strtof+` |function | |x |x |x | |Stdlib
+|`+strtold+` |function | |x |x |x | |
+|`+strtoll+` |function | |x |x |x | |Stdlib
+|`+strtoull+` |function | |x |x |x | |Stdlib
+|`+__STDC_WANT_LIB_EXT1__+` |macro | | |x | |Annex K |
+|`+abort_handler_s+` |function | | |x |x |Annex K |
+|`+aligned_alloc+` |function | | |x |x | |Stdlib
+|`+at_quick_exit+` |function | | |x |x | |Stdlib
+|`+bsearch_s+` |function | | |x |x |Annex K |
+|`+constraint_handler_t+` |type | | |x |x |Annex K |
+|`+errno_t+` |type | | |x |x |Annex K |
+|`+getenv_s+` |function | | |x |x |Annex K |
+|`+ignore_handler_s+` |function | | |x |x |Annex K |
+|`+mbstowcs_s+` |function | | |x |x |Annex K |
+|`+qsort_s+` |function | | |x |x |Annex K |
+|`+quick_exit+` |function | | |x |x | |Stdlib
+|`+rsize_t+` |type | | |x |x |Annex K |
+|`+set_constraint_handler_s+` |function | | |x |x |Annex K |
+|`+wcstombs_s+` |function | | |x |x |Annex K |
+|`+wctomb_s+` |function | | |x |x |Annex K |
+|`+__STDC_VERSION_STDLIB_H__+` |macro | | | |x | |
+|`+call_once+` |function | | | |x | |Threads
+|`+free_aligned_sized+` |function | | | |x | |Stdlib
+|`+free_sized+` |function | | | |x | |Stdlib
+|`+memalignment+` |function | | | |x | |Stdlib
+|`+once_flag+` |identifier | | | |x | |Threads
+|`+ONCE_FLAG_INIT+` |macro | | | |x | |Threads
+|`+strfromd+` |function | | | |x | |Stdlib
+|`+strfromd128+` |function | | | |x |DFP |
+|`+strfromd32+` |function | | | |x |DFP |
+|`+strfromd64+` |function | | | |x |DFP |
+|`+strfromf+` |function | | | |x | |Stdlib
+|`+strfroml+` |function | | | |x | |
+|`+strtod128+` |function | | | |x |DFP |
+|`+strtod32+` |function | | | |x |DFP |
+|`+strtod64+` |function | | | |x |DFP |
+|===
+
+[[stdnoreturn_h]]
+== `<stdnoreturn.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+noreturn+` |identifier | | |x |x | |
+|===
+
+[[string_h]]
+== `<string.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+memchr+` |function |x |x |x |x | |Cstring
+|`+memcmp+` |function |x |x |x |x | |Cstring
+|`+memcpy+` |function |x |x |x |x | |Cstring
+|`+memmove+` |function |x |x |x |x | |Cstring
+|`+memset+` |function |x |x |x |x | |Cstring
+|`+NULL+` |macro |x |x |x |x | |
+|`+size_t+` |type |x |x |x |x | |Stddef
+|`+strcat+` |function |x |x |x |x | |Cstring
+|`+strchr+` |function |x |x |x |x | |Cstring
+|`+strcmp+` |function |x |x |x |x | |Cstring
+|`+strcoll+` |function |x |x |x |x | |Cstring
+|`+strcpy+` |function |x |x |x |x | |Cstring
+|`+strcspn+` |function |x |x |x |x | |Cstring
+|`+strerror+` |function |x |x |x |x | |Cstring
+|`+strlen+` |function |x |x |x |x | |Cstring
+|`+strncat+` |function |x |x |x |x | |Cstring
+|`+strncmp+` |function |x |x |x |x | |Cstring
+|`+strncpy+` |function |x |x |x |x | |Cstring
+|`+strpbrk+` |function |x |x |x |x | |Cstring
+|`+strrchr+` |function |x |x |x |x | |Cstring
+|`+strspn+` |function |x |x |x |x | |Cstring
+|`+strstr+` |function |x |x |x |x | |Cstring
+|`+strtok+` |function |x |x |x |x | |Cstring
+|`+strxfrm+` |function |x |x |x |x | |Cstring
+|`+__STDC_WANT_LIB_EXT1__+` |macro | | |x | |Annex K |
+|`+errno_t+` |type | | |x |x |Annex K |
+|`+memcpy_s+` |function | | |x |x |Annex K |
+|`+memmove_s+` |function | | |x |x |Annex K |
+|`+memset_s+` |macro() | | |x |x |Annex K |
+|`+rsize_t+` |type | | |x |x |Annex K |
+|`+strcat_s+` |function | | |x |x |Annex K |
+|`+strcpy_s+` |function | | |x |x |Annex K |
+|`+strerror_s+` |function | | |x |x |Annex K |
+|`+strerrorlen_s+` |function | | |x |x |Annex K |
+|`+strncat_s+` |function | | |x |x |Annex K |
+|`+strncpy_s+` |function | | |x |x |Annex K |
+|`+strnlen_s+` |function | | |x |x |Annex K |
+|`+strtok_s+` |function | | |x |x |Annex K |
+|`+__STDC_VERSION_STRING_H__+` |macro | | | |x | |
+|`+memccpy+` |function | | | |x | |Cstring
+|`+memset_explicit+` |function | | | |x | |Cstring
+|`+strdup+` |function | | | |x | |Cstring
+|`+strndup+` |function | | | |x | |Cstring
+|===
+
+[[tgmath_h]]
+== `<tgmath.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+acos+` |identifier | |x |x |x | |
+|`+acosh+` |identifier | |x |x |x | |
+|`+asin+` |identifier | |x |x |x | |
+|`+asinh+` |identifier | |x |x |x | |
+|`+atan+` |identifier | |x |x |x | |
+|`+atan2+` |identifier | |x |x |x | |
+|`+atanh+` |identifier | |x |x |x | |
+|`+carg+` |identifier | |x |x |x |complex |
+|`+cbrt+` |identifier | |x |x |x | |
+|`+ceil+` |identifier | |x |x |x | |
+|`+cimag+` |identifier | |x |x |x |complex |
+|`+conj+` |identifier | |x |x |x |complex |
+|`+copysign+` |identifier | |x |x |x | |
+|`+cos+` |identifier | |x |x |x | |
+|`+cosh+` |identifier | |x |x |x | |
+|`+cproj+` |identifier | |x |x |x |complex |
+|`+creal+` |identifier | |x |x |x |complex |
+|`+erf+` |identifier | |x |x |x | |
+|`+erfc+` |identifier | |x |x |x | |
+|`+exp+` |identifier | |x |x |x | |
+|`+exp2+` |identifier | |x |x |x | |
+|`+expm1+` |identifier | |x |x |x | |
+|`+fabs+` |identifier | |x |x |x | |
+|`+fdim+` |identifier | |x |x |x | |
+|`+floor+` |identifier | |x |x |x | |
+|`+fma+` |identifier | |x |x |x | |
+|`+fmax+` |identifier | |x |x |x | |
+|`+fmin+` |identifier | |x |x |x | |
+|`+fmod+` |identifier | |x |x |x | |
+|`+frexp+` |identifier | |x |x |x | |
+|`+hypot+` |identifier | |x |x |x | |
+|`+ilogb+` |identifier | |x |x |x | |
+|`+ldexp+` |identifier | |x |x |x | |
+|`+lgamma+` |identifier | |x |x |x | |
+|`+llrint+` |identifier | |x |x |x | |
+|`+llround+` |identifier | |x |x |x | |
+|`+log+` |identifier | |x |x |x | |
+|`+log10+` |identifier | |x |x |x | |
+|`+log1p+` |identifier | |x |x |x | |
+|`+log2+` |identifier | |x |x |x | |
+|`+logb+` |identifier | |x |x |x | |
+|`+lrint+` |identifier | |x |x |x | |
+|`+lround+` |identifier | |x |x |x | |
+|`+nearbyint+` |identifier | |x |x |x | |
+|`+nextafter+` |identifier | |x |x |x | |
+|`+nexttoward+` |identifier | |x |x |x | |
+|`+pow+` |identifier | |x |x |x | |
+|`+remainder+` |identifier | |x |x |x | |
+|`+remquo+` |identifier | |x |x |x | |
+|`+rint+` |identifier | |x |x |x | |
+|`+round+` |identifier | |x |x |x | |
+|`+scalbln+` |identifier | |x |x |x | |
+|`+scalbn+` |identifier | |x |x |x | |
+|`+sin+` |identifier | |x |x |x | |
+|`+sinh+` |identifier | |x |x |x | |
+|`+sqrt+` |identifier | |x |x |x | |
+|`+tan+` |identifier | |x |x |x | |
+|`+tanh+` |identifier | |x |x |x | |
+|`+tgamma+` |identifier | |x |x |x | |
+|`+trunc+` |identifier | |x |x |x | |
+|`+__STDC_VERSION_TGMATH_H__+` |macro | | | |x | |
+|`+acospi+` |identifier | | | |x | |
+|`+asinpi+` |identifier | | | |x | |
+|`+atan2pi+` |identifier | | | |x | |
+|`+atanpi+` |identifier | | | |x | |
+|`+compoundn+` |identifier | | | |x | |
+|`+cospi+` |identifier | | | |x | |
+|`+d32add+` |identifier | | | |x |DFP |
+|`+d32div+` |identifier | | | |x |DFP |
+|`+d32fma+` |identifier | | | |x |DFP |
+|`+d32mul+` |identifier | | | |x |DFP |
+|`+d32sqrt+` |identifier | | | |x |DFP |
+|`+d32sub+` |identifier | | | |x |DFP |
+|`+d64add+` |identifier | | | |x |DFP |
+|`+d64div+` |identifier | | | |x |DFP |
+|`+d64fma+` |identifier | | | |x |DFP |
+|`+d64mul+` |identifier | | | |x |DFP |
+|`+d64sqrt+` |identifier | | | |x |DFP |
+|`+d64sub+` |identifier | | | |x |DFP |
+|`+dadd+` |identifier | | | |x | |
+|`+ddiv+` |identifier | | | |x | |
+|`+dfma+` |identifier | | | |x | |
+|`+dmul+` |identifier | | | |x | |
+|`+dsqrt+` |identifier | | | |x | |
+|`+dsub+` |identifier | | | |x | |
+|`+exp10+` |identifier | | | |x | |
+|`+exp10m1+` |identifier | | | |x | |
+|`+exp2m1+` |identifier | | | |x | |
+|`+fadd+` |identifier | | | |x | |
+|`+fdiv+` |identifier | | | |x | |
+|`+ffma+` |identifier | | | |x | |
+|`+fmaximum+` |identifier | | | |x | |
+|`+fmaximum_mag+` |identifier | | | |x | |
+|`+fmaximum_mag_num+` |identifier | | | |x | |
+|`+fmaximum_num+` |identifier | | | |x | |
+|`+fminimum+` |identifier | | | |x | |
+|`+fminimum_mag+` |identifier | | | |x | |
+|`+fminimum_mag_num+` |identifier | | | |x | |
+|`+fminimum_num+` |identifier | | | |x | |
+|`+fmul+` |identifier | | | |x | |
+|`+fromfp+` |identifier | | | |x | |
+|`+fromfpx+` |identifier | | | |x | |
+|`+fsqrt+` |identifier | | | |x | |
+|`+fsub+` |identifier | | | |x | |
+|`+llogb+` |identifier | | | |x | |
+|`+llquantexp+` |identifier | | | |x |DFP |
+|`+log10p1+` |identifier | | | |x | |
+|`+log2p1+` |identifier | | | |x | |
+|`+logp1+` |identifier | | | |x | |
+|`+nextdown+` |identifier | | | |x | |
+|`+nextup+` |identifier | | | |x | |
+|`+pown+` |identifier | | | |x | |
+|`+powr+` |identifier | | | |x | |
+|`+quantize+` |identifier | | | |x |DFP |
+|`+quantum+` |identifier | | | |x |DFP |
+|`+rootn+` |identifier | | | |x | |
+|`+roundeven+` |identifier | | | |x | |
+|`+rsqrt+` |identifier | | | |x | |
+|`+samequantum+` |identifier | | | |x |DFP |
+|`+sinpi+` |identifier | | | |x | |
+|`+tanpi+` |identifier | | | |x | |
+|`+ufromfp+` |identifier | | | |x | |
+|`+ufromfpx+` |identifier | | | |x | |
+|===
+
+[[threads_h]]
+== `<threads.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+call_once+` |function | | |x |x | |Threads
+|`+cnd_broadcast+` |function | | |x |x | |Threads
+|`+cnd_destroy+` |function | | |x |x | |Threads
+|`+cnd_init+` |function | | |x |x | |Threads
+|`+cnd_signal+` |function | | |x |x | |Threads
+|`+cnd_t+` |type | | |x |x | |Threads
+|`+cnd_timedwait+` |function | | |x |x | |Threads
+|`+cnd_wait+` |function | | |x |x | |Threads
+|`+mtx_destroy+` |function | | |x |x | |Threads
+|`+mtx_init+` |function | | |x |x | |Threads
+|`+mtx_lock+` |function | | |x |x | |Threads
+|`+mtx_plain+` |identifier | | |x |x | |Threads
+|`+mtx_recursive+` |identifier | | |x |x | |Threads
+|`+mtx_t+` |type | | |x |x | |Threads
+|`+mtx_timed+` |identifier | | |x |x | |Threads
+|`+mtx_timedlock+` |function | | |x |x | |Threads
+|`+mtx_trylock+` |function | | |x |x | |Threads
+|`+mtx_unlock+` |function | | |x |x | |Threads
+|`+once_flag+` |identifier | | |x |x | |Threads
+|`+ONCE_FLAG_INIT+` |macro | | |x |x | |Threads
+|`+thrd_busy+` |identifier | | |x |x | |Threads
+|`+thrd_create+` |function | | |x |x | |Threads
+|`+thrd_current+` |function | | |x |x | |Threads
+|`+thrd_detach+` |function | | |x |x | |Threads
+|`+thrd_equal+` |function | | |x |x | |Threads
+|`+thrd_error+` |identifier | | |x |x | |Threads
+|`+thrd_exit+` |function | | |x |x | |Threads
+|`+thrd_join+` |function | | |x |x | |Threads
+|`+thrd_nomem+` |identifier | | |x |x | |Threads
+|`+thrd_sleep+` |function | | |x |x | |Threads
+|`+thrd_start_t+` |type | | |x |x | |
+|`+thrd_success+` |identifier | | |x |x | |Threads
+|`+thrd_t+` |type | | |x |x | |Threads
+|`+thrd_timedout+` |identifier | | |x |x | |Threads
+|`+thrd_yield+` |function | | |x |x | |Threads
+|`+thread_local+` |identifier | | |x | | |
+|`+tss_create+` |function | | |x |x | |Threads
+|`+tss_delete+` |function | | |x |x | |Threads
+|`+TSS_DTOR_ITERATIONS+` |macro | | |x |x | |Threads
+|`+tss_dtor_t+` |type | | |x |x | |
+|`+tss_get+` |function | | |x |x | |Threads
+|`+tss_set+` |function | | |x |x | |Threads
+|`+tss_t+` |type | | |x |x | |Threads
+|`+__STDC_NO_THREADS__+` |macro | | | |x | |
+|===
+
+[[time_h]]
+== `<time.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+asctime+` |function |x |x |x |x | |Time
+|`+clock+` |function |x |x |x |x | |Time
+|`+clock_t+` |type |x |x |x |x | |Time
+|`+CLOCKS_PER_SEC+` |macro |x |x |x |x | |Time
+|`+ctime+` |function |x |x |x |x | |Time
+|`+difftime+` |function |x |x |x |x | |Time
+|`+gmtime+` |function |x |x |x |x | |Time
+|`+localtime+` |function |x |x |x |x | |Time
+|`+mktime+` |function |x |x |x |x | |Time
+|`+NULL+` |macro |x |x |x |x | |
+|`+size_t+` |type |x |x |x |x | |Stddef
+|`+strftime+` |function |x |x |x |x | |Time
+|`+struct tm+` |type |x |x |x |x | |Time
+|`+time+` |function |x |x |x |x | |Time
+|`+time_t+` |type |x |x |x |x | |Time
+|`+__STDC_WANT_LIB_EXT1__+` |macro | | |x | |Annex K |
+|`+asctime_s+` |function | | |x |x |Annex K |
+|`+ctime_s+` |function | | |x |x |Annex K |
+|`+errno_t+` |type | | |x |x |Annex K |
+|`+gmtime_s+` |function | | |x |x |Annex K |
+|`+localtime_s+` |function | | |x |x |Annex K |
+|`+rsize_t+` |type | | |x |x |Annex K |
+|`+struct timespec+` |type | | |x |x | |Time
+|`+TIME_UTC+` |macro | | |x |x | |Time
+|`+timespec_get+` |function | | |x |x | |Time
+|`+__STDC_VERSION_TIME_H__+` |macro | | | |x | |
+|`+gmtime_r+` |function | | | |x | |Time
+|`+localtime_r+` |function | | | |x | |Time
+|`+TIME_ACTIVE+` |macro | | | |x |impl. |
+|`+TIME_MONOTONIC+` |macro | | | |x |impl. |
+|`+TIME_THREAD_ACTIVE+` |macro | | | |x |impl. (threads) |
+|`+timegm+` |function | | | |x | |Time
+|`+timespec_getres+` |function | | | |x | |Time
+|===
+
+[[uchar_h]]
+== `<uchar.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+c16rtomb+` |function | | |x |x | |Uchar
+|`+c32rtomb+` |function | | |x |x | |Uchar
+|`+char16_t+` |type | | |x |x | |
+|`+char32_t+` |type | | |x |x | |
+|`+mbrtoc16+` |function | | |x |x | |Uchar
+|`+mbrtoc32+` |function | | |x |x | |Uchar
+|`+mbstate_t+` |type | | |x |x | |Uchar
+|`+size_t+` |type | | |x |x | |Stddef
+|`+_+` |identifier | | | |x | |
+|`+__STDC_VERSION_UCHAR_H__+` |macro | | | |x | |
+|`+c8rtomb+` |function | | | |x | |Uchar
+|`+char8_t+` |type | | | |x | |
+|`+mbrtoc8+` |function | | | |x | |Uchar
+|===
+
+[[wchar_h]]
+== `<wchar.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+btowc+` |function | |x |x |x | |Wchar
+|`+fgetwc+` |function | |x |x |x | |Wchar
+|`+fgetws+` |function | |x |x |x | |Wchar
+|`+fputwc+` |function | |x |x |x | |Wchar
+|`+fputws+` |function | |x |x |x | |Wchar
+|`+fwide+` |function | |x |x |x | |Wchar
+|`+fwprintf+` |function | |x |x |x | |Wchar
+|`+fwscanf+` |function | |x |x |x | |Wchar
+|`+getwc+` |function | |x |x |x | |Wchar
+|`+getwchar+` |function | |x |x |x | |Wchar
+|`+mbrlen+` |function | |x |x |x | |Wchar
+|`+mbrtowc+` |function | |x |x |x | |Wchar
+|`+mbsinit+` |function | |x |x |x | |Wchar
+|`+mbsrtowcs+` |function | |x |x |x | |Wchar
+|`+mbstate_t+` |type | |x |x |x | |Wchar
+|`+NULL+` |macro | |x |x |x | |
+|`+putwc+` |function | |x |x |x | |Wchar
+|`+putwchar+` |function | |x |x |x | |Wchar
+|`+size_t+` |type | |x |x |x | |Stddef
+|`+struct tm+` |type | |x |x |x | |Time
+|`+swprintf+` |function | |x |x |x | |Wchar
+|`+swscanf+` |function | |x |x |x | |Wchar
+|`+ungetwc+` |function | |x |x |x | |Wchar
+|`+vfwprintf+` |function | |x |x |x | |
+|`+vfwscanf+` |function | |x |x |x | |
+|`+vswprintf+` |function | |x |x |x | |
+|`+vswscanf+` |function | |x |x |x | |
+|`+vwprintf+` |function | |x |x |x | |
+|`+vwscanf+` |function | |x |x |x | |
+|`+WCHAR_MAX+` |macro | |x |x |x | |
+|`+WCHAR_MIN+` |macro | |x |x |x | |
+|`+wchar_t+` |type | |x |x |x | |
+|`+wcrtomb+` |function | |x |x |x | |Wchar
+|`+wcscat+` |function | |x |x |x | |Wchar
+|`+wcschr+` |function | |x |x |x | |Wchar
+|`+wcscmp+` |function | |x |x |x | |Wchar
+|`+wcscoll+` |function | |x |x |x | |Wchar
+|`+wcscpy+` |function | |x |x |x | |Wchar
+|`+wcscspn+` |function | |x |x |x | |Wchar
+|`+wcsftime+` |function | |x |x |x | |Wchar
+|`+wcslen+` |function | |x |x |x | |Wchar
+|`+wcsncat+` |function | |x |x |x | |Wchar
+|`+wcsncmp+` |function | |x |x |x | |Wchar
+|`+wcsncpy+` |function | |x |x |x | |Wchar
+|`+wcspbrk+` |function | |x |x |x | |Wchar
+|`+wcsrchr+` |function | |x |x |x | |Wchar
+|`+wcsrtombs+` |function | |x |x |x | |Wchar
+|`+wcsspn+` |function | |x |x |x | |Wchar
+|`+wcsstr+` |function | |x |x |x | |Wchar
+|`+wcstod+` |function | |x |x |x | |Wchar
+|`+wcstof+` |function | |x |x |x | |Wchar
+|`+wcstok+` |function | |x |x |x | |Wchar
+|`+wcstol+` |function | |x |x |x | |Wchar
+|`+wcstold+` |function | |x |x |x | |
+|`+wcstoll+` |function | |x |x |x | |Wchar
+|`+wcstoul+` |function | |x |x |x | |Wchar
+|`+wcstoull+` |function | |x |x |x | |Wchar
+|`+wcsxfrm+` |function | |x |x |x | |Wchar
+|`+wctob+` |function | |x |x |x | |Wchar
+|`+WEOF+` |macro | |x |x |x | |Wchar
+|`+wint_t+` |type | |x |x |x | |Wchar
+|`+wmemchr+` |function | |x |x |x | |Wchar
+|`+wmemcmp+` |function | |x |x |x | |Wchar
+|`+wmemcpy+` |function | |x |x |x | |Wchar
+|`+wmemmove+` |function | |x |x |x | |Wchar
+|`+wmemset+` |function | |x |x |x | |Wchar
+|`+wprintf+` |function | |x |x |x | |Wchar
+|`+wscanf+` |function | |x |x |x | |Wchar
+|`+__STDC_WANT_LIB_EXT1__+` |macro | | |x | |Annex K |
+|`+errno_t+` |type | | |x |x |Annex K |
+|`+fwprintf_s+` |function | | |x |x |Annex K |
+|`+fwscanf_s+` |function | | |x |x |Annex K |
+|`+mbsrtowcs_s+` |function | | |x |x |Annex K |
+|`+rsize_t+` |type | | |x |x |Annex K |
+|`+snwprintf_s+` |function | | |x |x |Annex K |
+|`+swprintf_s+` |function | | |x |x |Annex K |
+|`+swscanf_s+` |function | | |x |x |Annex K |
+|`+vfwprintf_s+` |function | | |x |x |Annex K |
+|`+vfwscanf_s+` |function | | |x |x |Annex K |
+|`+vsnwprintf_s+` |function | | |x |x |Annex K |
+|`+vswprintf_s+` |function | | |x |x |Annex K |
+|`+vswscanf_s+` |function | | |x |x |Annex K |
+|`+vwprintf_s+` |function | | |x |x |Annex K |
+|`+vwscanf_s+` |function | | |x |x |Annex K |
+|`+wcrtomb_s+` |function | | |x |x |Annex K |
+|`+wcscat_s+` |function | | |x |x |Annex K |
+|`+wcscpy_s+` |function | | |x |x |Annex K |
+|`+wcsncat_s+` |function | | |x |x |Annex K |
+|`+wcsncpy_s+` |function | | |x |x |Annex K |
+|`+wcsnlen_s+` |function | | |x |x |Annex K |
+|`+wcsrtombs_s+` |function | | |x |x |Annex K |
+|`+wcstok_s+` |function | | |x |x |Annex K |
+|`+wmemcpy_s+` |function | | |x |x |Annex K |
+|`+wmemmove_s+` |function | | |x |x |Annex K |
+|`+wprintf_s+` |function | | |x |x |Annex K |
+|`+wscanf_s+` |function | | |x |x |Annex K |
+|`+_+` |identifier | | | |x |Annex K |
+|`+__STDC_VERSION_WCHAR_H__+` |macro | | | |x | |
+|`+wcstod128+` |function | | | |x |DFP |
+|`+wcstod32+` |function | | | |x |DFP |
+|`+wcstod64+` |function | | | |x |DFP |
+|===
+
+[[wctype_h]]
+== `<wctype.h>`
+
+[cols="3,1,1,1,1,1,2,1",options="header"]
+|===
+|Name |Kind |C90 |C99 |C11 |C23 |Condition |ffmc
+|`+iswalnum+` |function | |x |x |x | |Wctype
+|`+iswalpha+` |function | |x |x |x | |Wctype
+|`+iswblank+` |function | |x |x |x | |Wctype
+|`+iswcntrl+` |function | |x |x |x | |Wctype
+|`+iswctype+` |function | |x |x |x | |Wctype
+|`+iswdigit+` |function | |x |x |x | |Wctype
+|`+iswgraph+` |function | |x |x |x | |Wctype
+|`+iswlower+` |function | |x |x |x | |Wctype
+|`+iswprint+` |function | |x |x |x | |Wctype
+|`+iswpunct+` |function | |x |x |x | |Wctype
+|`+iswspace+` |function | |x |x |x | |Wctype
+|`+iswupper+` |function | |x |x |x | |Wctype
+|`+iswxdigit+` |function | |x |x |x | |Wctype
+|`+towctrans+` |function | |x |x |x | |Wctype
+|`+towlower+` |function | |x |x |x | |Wctype
+|`+towupper+` |function | |x |x |x | |Wctype
+|`+wctrans+` |function | |x |x |x | |Wctype
+|`+wctrans_t+` |type | |x |x |x | |
+|`+wctype+` |function | |x |x |x | |Wctype
+|`+wctype_t+` |type | |x |x |x | |
+|`+WEOF+` |macro | |x |x |x | |Wctype
+|`+wint_t+` |type | |x |x |x | |Wchar
+|===
