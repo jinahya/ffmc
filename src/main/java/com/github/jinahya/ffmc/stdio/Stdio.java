@@ -649,7 +649,7 @@ public final class Stdio {
         return _fgets(requireWritableBytes(s, n, "s"), n, requireStream(stream));
     }
 
-    // -----------------------------------------------------------------------------------------------------------------
+    // ----------------------------------------------------------------------------------------------------------- fopen
 
     private static MemorySegment _fopen(final MemorySegment filename, final MemorySegment mode) throws Throwable {
         return (MemorySegment) _F_fopen.HANDLE.invokeExact(filename, mode);
@@ -660,8 +660,8 @@ public final class Stdio {
      *
      * @param filename a segment holding the null-terminated name of the file.
      * @param mode     a segment holding the null-terminated mode; e.g. {@code "r"}, {@code "w"}, {@code "a+"}.
-     * @return a zero-length segment whose address is the {@code FILE *} of the opened stream, or
-     *         {@link MemorySegment#NULL} on failure; close it with {@link #fclose(MemorySegment) fclose}.
+     * @return a zero-length segment whose address is the {@code FILE *} of the opened stream, to be closed with
+     *         {@link #fclose(MemorySegment) fclose}; or {@link MemorySegment#NULL} on failure.
      * @throws IllegalArgumentException if {@code filename} or {@code mode} is {@link MemorySegment#NULL}, or has no
      *                                  null character within its bounds.
      * @throws Throwable                if the invocation fails.
@@ -676,8 +676,8 @@ public final class Stdio {
      * @param arena    an arena for allocating the native copies of {@code filename} and {@code mode}.
      * @param filename the name of the file; encoded as UTF-8.
      * @param mode     the mode; e.g. {@code "r"}, {@code "w"}, {@code "a+"}.
-     * @return a zero-length segment whose address is the {@code FILE *} of the opened stream, or
-     *         {@link MemorySegment#NULL} on failure; close it with {@link #fclose(MemorySegment) fclose}.
+     * @return a zero-length segment whose address is the {@code FILE *} of the opened stream, to be closed with
+     *         {@link #fclose(MemorySegment) fclose}; or {@link MemorySegment#NULL} on failure.
      * @throws Throwable if the invocation fails.
      */
     public static MemorySegment fopen(final Arena arena, final String filename, final String mode) throws Throwable {
@@ -1681,8 +1681,8 @@ public final class Stdio {
      * Creates a temporary binary file, opened for update ({@code "wb+"}), using C's {@code tmpfile}; the file is
      * removed when it is closed, or when the process ends.
      *
-     * @return a zero-length segment whose address is the {@code FILE *} of the file, or {@link MemorySegment#NULL} on
-     *         failure; close it with {@link #fclose(MemorySegment) fclose}.
+     * @return a zero-length segment whose address is the {@code FILE *} of the file, to be closed with
+     *         {@link #fclose(MemorySegment) fclose}; or {@link MemorySegment#NULL} on failure.
      * @throws Throwable if the invocation fails.
      */
     public static MemorySegment tmpfile() throws Throwable {

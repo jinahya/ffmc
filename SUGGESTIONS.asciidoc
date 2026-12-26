@@ -1,0 +1,219 @@
+= ffmc Suggestions
+:toc:
+:toclevels: 2
+:source-language: java
+
+Suggested enhancements, from a review of `develop` at `eeb3579` (2026-12-20). None of them changes the goals in
+link:DESIGN.asciidoc[the design notes]: the bindings stay hand-written, pure FFM, and without native code.
+
+== How the numbers were taken
+
+On macOS (arm64), with JDK 25 (Temurin 25.0.5), against classes compiled from `src/main/java`. Each case was warmed
+up, then timed over a loop of 0.5 to 5 million calls with `System.nanoTime()`. These are rough measurements, not
+JMH; read them as ratios, and confirm with JMH before relying on the absolute values.
+
+== Summary
+
+[cols="1,3,2,1"]
+|===
+|# |Suggestion |Gain |API change
+
+|1 |Check string terminators with `memchr` |up to ~10x for long strings, in every string parameter |none
+|2 |Call variadic functions through cached spreaders |~1.8x for `printf` family calls |none
+|3 |Use `Linker.Option.critical` where it is safe |small for most; enables heap arrays |optional overloads
+|4 |Capture `errno` where the C standard says it is set |correctness |additions
+|5 |Stop declaring `throws Throwable` |ergonomics |yes (alpha)
+|6 |Smaller items |- |-
+|===
+
+== 1. String terminator checks
+
+`Segments.requireString` calls `Segments.terminated`, which looks for the null character one byte at a time in Java.
+C then reads the same bytes again, so every string parameter is scanned twice, and the Java scan is the slower of
+the two.
+
+[cols="1,1,1,1,1"]
+|===
+|Length |`strlen` handle alone |`Cstring.strlen(MemorySegment)` |`Segments.terminated` alone |`memchr`-based check
+
+|16 |5.1 ns |11.9 ns |7.9 ns |5.9 ns
+|1,024 |58.8 ns |280.4 ns |222.2 ns |29.2 ns
+|65,536 |1.3 µs |14.3 µs |12.9 µs |1.36 µs
+|===
+
+Keep the check, but let libc's `memchr` do it. It is bounded by the segment's size, so it never reads past the
+segment, and libc's implementation is vectorized.
+
+[source]
+----
+private static final MethodHandle MEMCHR = Linker.nativeLinker().downcallHandle(
+        Linker.nativeLinker().defaultLookup().findOrThrow("memchr"),
+        FunctionDescriptor.of(ADDRESS, ADDRESS, JAVA_INT, JAVA_LONG),
+        Linker.Option.critical(true));   // short, never blocks or calls back; accepts heap segments
+
+public static boolean terminated(final MemorySegment s) {
+    try {
+        return !((MemorySegment) MEMCHR.invokeExact(s, 0, s.byteSize())).equals(MemorySegment.NULL);
+    } catch (final RuntimeException | Error e) {
+        throw e;
+    } catch (final Throwable t) {
+        throw new AssertionError(t);
+    }
+}
+----
+
+`memchr` was checked to return `false` for a slice without a terminator, and to work on a heap `byte[]` segment.
+A zero-length segment gives `memchr(s, 0, 0)`, which returns `NULL`, so it is still rejected.
+
+If `internal` must not depend on libc, reading eight bytes at a time is a pure-Java alternative: 89.1 ns at 1,024
+bytes and 4.8 µs at 65,536 bytes, about 2.7x faster than the current loop.
+
+[source]
+----
+long i = 0L;
+for (; i + 8 <= size; i += 8) {
+    final long v = s.get(JAVA_LONG_UNALIGNED, i);
+    if (((v - 0x0101010101010101L) & ~v & 0x8080808080808080L) != 0L) {
+        return true;                                       // some byte of v is zero
+    }
+}
+for (; i < size; i++) {
+    if (s.get(JAVA_BYTE, i) == 0) {
+        return true;
+    }
+}
+return false;
+----
+
+== 2. Variadic calls
+
+`Variadic.invoke` builds a `List<MemoryLayout>` key and a `List<Object>` of arguments on every call, then calls
+`invokeWithArguments`, which adapts the handle on each call. For `snprintf(buf, 64, "%d %.2f", i, 1.5)`:
+
+[cols="3,1"]
+|===
+|Path |Time per call
+
+|`Variadic.invoke` (current) |444.9 ns
+|Cached spreader, `invokeExact(Object[])` |241.1 ns
+|Typed handle, no boxing (lower bound) |104.3 ns
+|===
+
+`Stdio.snprintf(Arena, ...)` measured 607.7 ns with the same arguments; that includes copying the format string.
+
+=== Cache a spreader per sequence of layouts
+
+Adapt each downcall handle once, so that the call site is an `invokeExact` with a fixed type:
+
+[source]
+----
+private MethodHandle downcall(final List<MemoryLayout> variadic) {
+    final var handle = Linker.nativeLinker().downcallHandle(
+            symbol,
+            fixed.appendArgumentLayouts(variadic.toArray(MemoryLayout[]::new)),
+            Linker.Option.firstVariadicArg(fixed.argumentLayouts().size()));
+    return handle.asSpreader(Object[].class, handle.type().parameterCount())
+                 .asType(MethodType.methodType(Object.class, Object[].class));
+}
+
+// at the call site
+return (Object) handles.computeIfAbsent(key, this::downcall).invokeExact(values);   // values: Object[]
+----
+
+=== Make the key cheaper, and bound the cache
+
+There are four variadic argument kinds (`int`, `long`, `double`, pointer). Two bits per argument encode up to 31
+arguments in a `long`, with the count in the top bits, so a call allocates no key:
+
+[source]
+----
+long key = args.length;
+for (final Object arg : args) {
+    key = (key << 2) | kind(arg);                    // 0: int, 1: long, 2: double, 3: pointer
+}
+----
+
+`handles` is a `ConcurrentHashMap` without a limit; a program formatting many argument shapes keeps adding
+handles. Bound it (e.g., a few hundred entries), or document that it grows with the number of distinct shapes.
+
+=== Optional: typed overloads
+
+For the most common shapes, typed overloads avoid boxing entirely, e.g. `printf(Arena, String, int)` and
+`snprintf(Arena, MemorySegment, long, String, long)`, each with its own static handle.
+
+== 3. `Linker.Option.critical`
+
+None of the 393 bound functions uses `Linker.Option.critical`.
+
+* `critical(false)` skips the thread-state transition. `sqrt` measured 3.8 ns as bound now, and 3.4 ns with it.
+  It matters only for very short functions in tight loops: `<math.h>`, `<ctype.h>`, `<wctype.h>`, `<stdbit.h>`.
+* `critical(true)` also lets C read Java heap arrays. `strlen` of a `byte[]` through
+  `MemorySegment.ofArray` measured 4.3 ns, against 31.2 ns for `Cstring.strlen(Arena, String)`, which copies the
+  string to native memory first. This would allow no-copy overloads such as `strlen(byte[])` or
+  `memcpy(byte[], int, byte[], int, long)`.
+
+Critical functions must be short, must not block, and must not call back into Java. Never use it for `qsort`,
+`bsearch`, stream I/O, `<threads.h>`, or `setlocale`.
+
+== 4. `errno`
+
+Only the `strto*` and `wcsto*` functions capture `errno` (`Linker.Option.captureCallState("errno")`, 12 holders).
+The JVM may overwrite `errno` between a downcall and any later read from Java, so for other functions the value is
+not observable. The C standard says these also set `errno` on failure:
+
+[cols="1,3"]
+|===
+|Header |Functions
+
+|`<stdio.h>` |`fgetpos`, `fsetpos`, `ftell`; and `perror` reads it
+|`<wchar.h>`, `<uchar.h>` |`mbrtowc`, `wcrtomb`, `mbsrtowcs`, `wcsrtombs`, `mbrtoc16`, `c16rtomb`, `mbrtoc32`,
+`c32rtomb`, `mbrtoc8`, `c8rtomb` (`EILSEQ`); `fgetwc`, `fputwc` and the functions built on them (`EILSEQ`)
+|`<math.h>` |`EDOM` and `ERANGE`, when `math_errhandling & MATH_ERRNO` (glibc and musl; on macOS
+`math_errhandling` is `MATH_ERREXCEPT` only)
+|===
+
+Add capturing handles for these, following the `strto*` holders. A shared helper in `internal` (e.g.
+`Errno.capture()` returning the segment to pass, and `Errno.value(segment)`) would keep the pattern the same
+everywhere.
+
+== 5. `throws Throwable`
+
+488 public static methods declare `throws Throwable`, so every caller must catch `Throwable`. A downcall
+handle throws no checked exception; what it can throw is an `Error` (e.g. `UnsatisfiedLinkError` from
+`Handles.unresolved`) or a `RuntimeException`. Catch once, in the private `_<name>` methods:
+
+[source]
+----
+private static int _puts(final MemorySegment s) {
+    try {
+        return (int) _F_puts.HANDLE.invokeExact(s);
+    } catch (final RuntimeException | Error e) {
+        throw e;
+    } catch (final Throwable t) {
+        throw new AssertionError(t);                       // unreachable for a downcall
+    }
+}
+----
+
+Then the public methods declare nothing. `DESIGN.asciidoc` lists this convention as an open choice; at
+`0.1.x-alpha`, changing it now is cheaper than later.
+
+== 6. Smaller items
+
+* `fenv._Values` has `DARWIN_AARCH64`, but no `DARWIN_X86_64`; on an Intel Mac, `Fenv` throws
+  `UnsupportedOperationException`. Measure and add the row, or document Apple silicon as the only supported Mac.
+* `.claude/worktrees` holds ten leftover `worktree-agent-*` worktrees, each with a branch. They are git-ignored,
+  but `git worktree remove` and `git branch -d` would tidy the clone.
+
+== Checked, no change needed
+
+* The macOS (`DARWIN`) rows of the value tables were compared with the macOS SDK headers: `BUFSIZ`,
+  `FILENAME_MAX`, `FOPEN_MAX`, `L_tmpnam`, `TMP_MAX`, `RAND_MAX`, `MB_LEN_MAX`, `CLOCKS_PER_SEC`, `TIME_UTC`, `WEOF`,
+  `LC_*`, `FE_*`; and the layouts of `struct tm`, `struct timespec`, `struct lconv` (including the order of
+  `int_n_cs_precedes` and `int_p_sep_by_space`), `div_t`, `ldiv_t`, `lldiv_t`, `imaxdiv_t`, `mbstate_t`, and
+  `fpos_t`. All match.
+* The downcall descriptors of 286 functions were compared with those derived from the same headers. 283 are
+  identical; `wctype`, `wctrans`, and `towctrans` differ only because they are deliberately widened to `long`
+  over a 4-byte native `wctype_t` and `wctrans_t`.
+* `mvn test` on macOS: 429 tests, no failures or errors, 116 skipped (C23 functions macOS does not export).
+* The `GLIBC` and `MUSL` rows, and the x86_64 rows, were not checked; they need the Docker matrix.
