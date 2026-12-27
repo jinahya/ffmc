@@ -49,11 +49,7 @@ import static com.github.jinahya.ffmc.internal.Segments.requireString;
  */
 public final class Time {
 
-    // -----------------------------------------------------------------------------------------------------------------
-
-    // ---------------------------------------------------------------------------------------------------------- types
-
-    // --------------------------------------------------------------------------------------------------------- checks
+    // ---------------------------------------------------------------------------------------------------------- checks
 
     /**
      * Checks that the specified segment, which C writes to, is large enough and not read-only.
@@ -73,14 +69,14 @@ public final class Time {
     /**
      * Checks that the specified segment holds a {@code time_t}.
      */
-    private static MemorySegment requireTime_t(final MemorySegment timer) {
+    private static MemorySegment require_time_t(final MemorySegment timer) {
         return requireBytes(timer, _T_time_t.LAYOUT.byteSize(), "timer");
     }
 
     /**
      * Checks that the specified segment holds a {@code struct tm}.
      */
-    private static MemorySegment requireTm(final MemorySegment tm, final String name) {
+    private static MemorySegment require_tm(final MemorySegment tm, final String name) {
         return requireBytes(tm, _T_tm.LAYOUT.byteSize(), name);
     }
 
@@ -123,7 +119,6 @@ public final class Time {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-
     private static double _difftime(final long time1, final long time0) throws Throwable {
         return (double) _F_difftime.HANDLE.invokeExact(time1, time0);
     }
@@ -331,7 +326,7 @@ public final class Time {
      */
     @Deprecated
     public static MemorySegment asctime(final MemorySegment timeptr) throws Throwable {
-        requireTm(timeptr, "timeptr");
+        require_tm(timeptr, "timeptr");
         requireNormal(timeptr);
         return _asctime(timeptr);
     }
@@ -395,7 +390,7 @@ public final class Time {
      */
     @Deprecated
     public static MemorySegment ctime(final MemorySegment timer) throws Throwable {
-        return _ctime(requireTime_t(timer));
+        return _ctime(require_time_t(timer));
     }
 
     /**
@@ -471,7 +466,7 @@ public final class Time {
      * @throws Throwable                     if the invocation fails.
      */
     public static MemorySegment gmtime(final MemorySegment timer) throws Throwable {
-        return _gmtime(requireTime_t(timer));
+        return _gmtime(require_time_t(timer));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -496,7 +491,7 @@ public final class Time {
      */
     public static MemorySegment gmtime_r(final MemorySegment timer, final MemorySegment buf) throws Throwable {
         final long size = _T_tm.LAYOUT.byteSize();
-        requireTime_t(timer);
+        require_time_t(timer);
         requireWritableBytes(buf, size, "buf");
         return _gmtime_r(timer, buf);
     }
@@ -525,7 +520,7 @@ public final class Time {
      * @throws Throwable                     if the invocation fails.
      */
     public static MemorySegment localtime(final MemorySegment timer) throws Throwable {
-        return _localtime(requireTime_t(timer));
+        return _localtime(require_time_t(timer));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -550,7 +545,7 @@ public final class Time {
      */
     public static MemorySegment localtime_r(final MemorySegment timer, final MemorySegment buf) throws Throwable {
         final long size = _T_tm.LAYOUT.byteSize();
-        requireTime_t(timer);
+        require_time_t(timer);
         requireWritableBytes(buf, size, "buf");
         return _localtime_r(timer, buf);
     }
@@ -595,7 +590,7 @@ public final class Time {
         _T_size_t.require_valid_size_t(maxsize);
         requireWritableBytes(s, maxsize, "s");
         requireString(format, "format");
-        requireTm(timeptr, "timeptr");
+        require_tm(timeptr, "timeptr");
         long length = 0L;
         while (format.get(ValueLayout.JAVA_BYTE, length) != 0) {
             length++;
