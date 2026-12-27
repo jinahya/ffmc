@@ -1,0 +1,23 @@
+<component name="ProjectRunConfigurationManager">
+  <!--
+    All tests of the ffmc module, for Run and Run with Coverage.
+    IntelliJ runs the tests on the module path, with JUnit as named modules; Maven Surefire opens the test packages by
+    itself, IntelliJ does not, so JUnit could not reach the package-private test classes without the add-opens below.
+  -->
+  <configuration default="false" name="All tests" type="JUnit" factoryName="JUnit">
+    <module name="ffmc" />
+    <option name="PACKAGE_NAME" value="com.github.jinahya.ffmc" />
+    <option name="MAIN_CLASS_NAME" value="" />
+    <option name="METHOD_NAME" value="" />
+    <option name="TEST_OBJECT" value="package" />
+    <option name="VM_PARAMETERS" value="--enable-native-access=ffmc --add-opens ffmc/com.github.jinahya.ffmc=org.junit.platform.commons --add-opens ffmc/com.github.jinahya.ffmc.internal=org.junit.platform.commons" />
+    <option name="PARAMETERS" value="" />
+    <option name="WORKING_DIRECTORY" value="$MODULE_WORKING_DIR$" />
+    <option name="TEST_SEARCH_SCOPE">
+      <value defaultName="singleModule" />
+    </option>
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
