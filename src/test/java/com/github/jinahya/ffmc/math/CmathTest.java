@@ -496,6 +496,11 @@ class CmathTest {
                 assertTrue(Double.isNaN(Cmath.nan(arena, "")));
                 assertTrue(Double.isNaN(Cmath.nan(arena, "123")));
                 assertTrue(Float.isNaN(Cmath.nanf(arena, "")));
+                assertTrue(Double.isNaN(Cmath.nan("")));
+                assertTrue(Double.isNaN(Cmath.nan("123")));
+                assertTrue(Float.isNaN(Cmath.nanf("123")));
+                assertThrows(NullPointerException.class, () -> Cmath.nan((String) null));
+                assertThrows(NullPointerException.class, () -> Cmath.nanf((String) null));
                 assertTrue(Double.isNaN(Cmath.nan(arena.allocateFrom("1"))));
                 assertTrue(Float.isNaN(Cmath.nanf(arena.allocateFrom("1"))));
                 // checks

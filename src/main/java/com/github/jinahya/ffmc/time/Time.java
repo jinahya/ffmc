@@ -1,7 +1,26 @@
 package com.github.jinahya.ffmc.time;
 
-import com.github.jinahya.ffmc.internal.Segments;
 import com.github.jinahya.ffmc.stddef.Stddef;
+import com.github.jinahya.ffmc.time.function._F_asctime;
+import com.github.jinahya.ffmc.time.function._F_clock;
+import com.github.jinahya.ffmc.time.function._F_ctime;
+import com.github.jinahya.ffmc.time.function._F_difftime;
+import com.github.jinahya.ffmc.time.function._F_gmtime;
+import com.github.jinahya.ffmc.time.function._F_gmtime_r;
+import com.github.jinahya.ffmc.time.function._F_localtime;
+import com.github.jinahya.ffmc.time.function._F_localtime_r;
+import com.github.jinahya.ffmc.time.function._F_mktime;
+import com.github.jinahya.ffmc.time.function._F_strftime;
+import com.github.jinahya.ffmc.time.function._F_time;
+import com.github.jinahya.ffmc.time.function._F_timegm;
+import com.github.jinahya.ffmc.time.function._F_timespec_get;
+import com.github.jinahya.ffmc.time.function._F_timespec_getres;
+import com.github.jinahya.ffmc.time.macro._Values;
+import com.github.jinahya.ffmc.time.type._T_clock_t;
+import com.github.jinahya.ffmc.time.type._T_time_t;
+import com.github.jinahya.ffmc.time.type._T_timespec;
+import com.github.jinahya.ffmc.time.type._T_tm;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemoryLayout;
@@ -11,9 +30,9 @@ import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import java.util.Objects;
+import java.util.Optional;
 
 import static com.github.jinahya.ffmc.internal.Segments.requireBytes;
-import static com.github.jinahya.ffmc.internal.Segments.requireNonNULL;
 import static com.github.jinahya.ffmc.internal.Segments.requireString;
 
 /**
@@ -29,7 +48,7 @@ import static com.github.jinahya.ffmc.internal.Segments.requireString;
  * library, which a later call of any of them (from any thread) may overwrite; they are neither reentrant nor
  * thread-safe. Prefer {@link #gmtime_r(MemorySegment, MemorySegment) gmtime_r},
  * {@link #localtime_r(MemorySegment, MemorySegment) localtime_r}, and
- * {@link #strftime(Arena, MemorySegment, long, String, MemorySegment) strftime}.
+ * {@link #strftime(Arena, long, String, MemorySegment) strftime}.
  *
  * @see Macro
  */
@@ -410,7 +429,7 @@ public final class Time {
     // --------------------------------------------------------------------------------------- 7.29.3 time conversion
 
     private static MemorySegment _asctime(final MemorySegment timeptr) throws Throwable {
-        return Segments.borrowedString((MemorySegment) _F_asctime.HANDLE.invokeExact(timeptr));
+        return (MemorySegment) _F_asctime.HANDLE.invokeExact(timeptr);
     }
 
     /**
@@ -448,7 +467,7 @@ public final class Time {
      * @throws Throwable                     if the invocation fails.
      * @deprecated {@code asctime} is obsolescent and declared {@code [[deprecated]]} in C23: it is not thread-safe, and
      *         undefined for years outside {@code [1000, 9999]}. Use
-     *         {@link #strftime(Arena, MemorySegment, long, String, MemorySegment) strftime} instead, e.g. with
+     *         {@link #strftime(Arena, long, String, MemorySegment) strftime} instead, e.g. with
      *         {@code "%a %b %e %H:%M:%S %Y\n"}.
      */
     @Deprecated
@@ -459,10 +478,40 @@ public final class Time {
         return _asctime(timeptr);
     }
 
+    /**
+     * Converts the specified broken-down time into a string, in the form {@code "Sun Sep 16 01:03:52 1973\n"}, using
+     * C's {@code asctime}.
+     * <p>
+     * The first {@code sizeof(struct tm)} bytes of {@code timeptr} are copied into {@code arena}, so {@code timeptr}
+     * may also be a heap segment; and C's string, in static storage, is copied into the returned string, so a later
+     * call of {@code asctime} or {@code ctime} does not change it. The members of {@code timeptr} should be within
+     * their normal ranges, and its year within {@code [1000, 9999]}, which is not checked.
+     *
+     * @param arena   an arena for allocating the native copy of {@code timeptr}.
+     * @param timeptr a {@link #tm() struct tm}; read only.
+     * @return the string; or {@code null} if C's {@code asctime} returns a null pointer.
+     * @throws Throwable if the invocation fails.
+     * @deprecated {@code asctime} is obsolescent and declared {@code [[deprecated]]} in C23: it is not thread-safe, and
+     *         undefined for years outside {@code [1000, 9999]}. Use
+     *         {@link #strftime(Arena, long, String, MemorySegment) strftime} instead, e.g. with
+     *         {@code "%a %b %e %H:%M:%S %Y\n"}.
+     */
+    @Deprecated
+    public static @Nullable String asctime(final Arena arena, final MemorySegment timeptr) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(timeptr, "timeptr is null");
+        final var copy = arena.allocate(tm());
+        MemorySegment.copy(timeptr, 0L, copy, 0L, copy.byteSize());
+        return Optional.of(_asctime(copy))
+                .filter(v -> !v.equals(MemorySegment.NULL))
+                .map(v -> v.getString(0L))
+                .orElse(null);
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
 
     private static MemorySegment _ctime(final MemorySegment timer) throws Throwable {
-        return Segments.borrowedString((MemorySegment) _F_ctime.HANDLE.invokeExact(timer));
+        return (MemorySegment) _F_ctime.HANDLE.invokeExact(timer);
     }
 
     /**
@@ -484,12 +533,63 @@ public final class Time {
      * @deprecated {@code ctime} is obsolescent and declared {@code [[deprecated]]} in C23: it is not thread-safe, and
      *         undefined for years outside {@code [1000, 9999]}. Use
      *         {@link #localtime_r(MemorySegment, MemorySegment) localtime_r} and
-     *         {@link #strftime(Arena, MemorySegment, long, String, MemorySegment) strftime} instead.
+     *         {@link #strftime(Arena, long, String, MemorySegment) strftime} instead.
      */
     @Deprecated
     public static MemorySegment ctime(final MemorySegment timer) throws Throwable {
         time_t();
         return _ctime(requireTime_t(timer));
+    }
+
+    /**
+     * Converts the specified calendar time to local time in the form of a string using C's {@code ctime}; equivalent
+     * to {@code asctime(localtime(timer))}.
+     * <p>
+     * {@code timer} is stored, as a {@link #time_t() time_t}, in {@code arena}; and C's string, in static storage, is
+     * copied into the returned string, so a later call of {@code asctime} or {@code ctime} does not change it.
+     * {@code ctime} overwrites the static {@code struct tm} of {@code localtime}. The local year of the time should be
+     * within {@code [1000, 9999]}, which is not checked.
+     *
+     * @param arena an arena for allocating the native {@code time_t} holding {@code timer}.
+     * @param timer the calendar time; e.g. the seconds since the epoch on glibc, musl, and macOS.
+     * @return the string; or {@code null} if the time cannot be converted.
+     * @throws UnsupportedOperationException if {@code time_t} is not known for the current platform.
+     * @throws Throwable                     if the invocation fails.
+     * @deprecated {@code ctime} is obsolescent and declared {@code [[deprecated]]} in C23: it is not thread-safe, and
+     *         undefined for years outside {@code [1000, 9999]}. Use
+     *         {@link #localtime_r(MemorySegment, MemorySegment) localtime_r} and
+     *         {@link #strftime(Arena, long, String, MemorySegment) strftime} instead.
+     */
+    @Deprecated
+    public static @Nullable String ctime(final Arena arena, final long timer) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        return Optional.of(_ctime(arena.allocateFrom(time_t(), timer)))
+                .filter(v -> !v.equals(MemorySegment.NULL))
+                .map(v -> v.getString(0L))
+                .orElse(null);
+    }
+
+    /**
+     * Converts the specified calendar time to local time in the form of a string using C's {@code ctime}; equivalent
+     * to {@code asctime(localtime(timer))}.
+     * <p>
+     * {@code timer} is stored in a temporary arena, freed before this method returns. See
+     * {@link #ctime(Arena, long)}.
+     *
+     * @param timer the calendar time; e.g. the seconds since the epoch on glibc, musl, and macOS.
+     * @return the string; or {@code null} if the time cannot be converted.
+     * @throws UnsupportedOperationException if {@code time_t} is not known for the current platform.
+     * @throws Throwable                     if the invocation fails.
+     * @deprecated {@code ctime} is obsolescent and declared {@code [[deprecated]]} in C23: it is not thread-safe, and
+     *         undefined for years outside {@code [1000, 9999]}. Use
+     *         {@link #localtime_r(MemorySegment, MemorySegment) localtime_r} and
+     *         {@link #strftime(Arena, long, String, MemorySegment) strftime} instead.
+     */
+    @Deprecated
+    public static @Nullable String ctime(final long timer) throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            return ctime(arena, timer);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -614,7 +714,7 @@ public final class Time {
      * {@code strftime}.
      * <p>
      * This is the overload for a format already in native memory; see
-     * {@link #strftime(Arena, MemorySegment, long, String, MemorySegment)}.
+     * {@link #strftime(Arena, long, String, MemorySegment)}.
      *
      * @param s       the destination; at least {@code maxsize} bytes; written.
      * @param maxsize the maximum number of bytes, including the terminating null character, to place into {@code s}.
@@ -651,40 +751,61 @@ public final class Time {
     }
 
     /**
-     * Places characters into the specified array, as controlled by the specified format, using C's
+     * Formats the specified broken-down time, as controlled by the specified format, into a string using C's
      * {@code strftime}.
      * <p>
      * Each conversion specifier (e.g. {@code %Y}) of {@code format} is replaced as C describes, using the
      * {@code LC_TIME} category of the C library's current locale ({@code "C"} unless changed with {@code setlocale})
-     * and members of {@code timeptr}; other characters, including the terminating null character, are copied
-     * unchanged. A conversion specifier C does not describe is undefined behaviour, and is not checked. E.g., with
-     * {@code "%Y-%m-%dT%H:%M:%S"}, {@code 1970-01-01T00:00:00} for the {@link #gmtime_r(MemorySegment, MemorySegment)
-     * gmtime_r} of {@code 0}.
+     * and members of {@code timeptr}; other characters are copied unchanged. A conversion specifier C does not
+     * describe is undefined behaviour, and is not checked. E.g., with {@code "%Y-%m-%dT%H:%M:%S"},
+     * {@code "1970-01-01T00:00:00"} for the {@link #gmtime_r(MemorySegment, MemorySegment) gmtime_r} of {@code 0}.
+     * <p>
+     * A destination of {@code maxsize} bytes is allocated in {@code arena}; C cannot tell the needed size in advance.
      *
-     * @param arena   an arena for allocating the native copy of {@code format}.
-     * @param s       the destination; at least {@code maxsize} bytes; written. The result is readable with
-     *                {@link MemorySegment#getString(long) getString(0)} when the return value is not {@code 0}.
-     * @param maxsize the maximum number of bytes, including the terminating null character, to place into {@code s}.
+     * @param arena   an arena for allocating the native copy of {@code format} and the destination.
+     * @param maxsize the maximum number of bytes, including the terminating null character, to place into the
+     *                destination.
      * @param format  the format; encoded as UTF-8.
      * @param timeptr a {@link #tm() struct tm}; read only.
-     * @return the number of bytes placed into {@code s}, not including the terminating null character, if the result
-     *         with its terminating null character fits in {@code maxsize} bytes; {@code 0} otherwise, in which case the
-     *         contents of {@code s} are indeterminate.
-     * @throws IllegalArgumentException      if {@code maxsize} is negative or greater than {@link Stddef#MAX_SIZE_T};
-     *                                       if {@code s} is {@link MemorySegment#NULL}, smaller than {@code maxsize}
-     *                                       bytes, or read-only; if {@code timeptr} is {@link MemorySegment#NULL}, or
-     *                                       smaller than {@code struct tm}; or if {@code s} overlaps {@code timeptr}.
-     * @throws UnsupportedOperationException if {@code struct tm} is not known for the current platform.
-     * @throws Throwable                     if the invocation fails.
+     * @return the formatted string; or {@code null} if {@code strftime} returns {@code 0}, i.e. if the result with its
+     *         terminating null character does not fit in {@code maxsize} bytes, or if the result is empty.
+     * @throws Throwable if the invocation fails.
      */
-    public static long strftime(final Arena arena, final MemorySegment s, final long maxsize, final String format,
-                                final MemorySegment timeptr)
+    public static @Nullable String strftime(final Arena arena, final long maxsize, final String format,
+                                            final MemorySegment timeptr)
             throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(format, "format is null");
-        requireNonNULL(s, "s");
-        requireNonNULL(timeptr, "timeptr");
-        return strftime(s, maxsize, Segments.allocateString(arena, format), timeptr);
+        Objects.requireNonNull(timeptr, "timeptr is null");
+        final var s = arena.allocate(maxsize);
+        if (_strftime(s, maxsize, arena.allocateFrom(format), timeptr) == 0L) {
+            return null;
+        }
+        return s.getString(0L);
+    }
+
+    /**
+     * Formats the specified broken-down time, as controlled by the specified format, into a string using C's
+     * {@code strftime}.
+     * <p>
+     * The format and the destination are allocated in a temporary arena, freed before this method returns. See
+     * {@link #strftime(Arena, long, String, MemorySegment)}.
+     *
+     * @param maxsize the maximum number of bytes, including the terminating null character, to place into the
+     *                destination.
+     * @param format  the format; encoded as UTF-8.
+     * @param timeptr a {@link #tm() struct tm}; read only.
+     * @return the formatted string; or {@code null} if {@code strftime} returns {@code 0}, i.e. if the result with its
+     *         terminating null character does not fit in {@code maxsize} bytes, or if the result is empty.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String strftime(final long maxsize, final String format, final MemorySegment timeptr)
+            throws Throwable {
+        Objects.requireNonNull(format, "format is null");
+        Objects.requireNonNull(timeptr, "timeptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return strftime(arena, maxsize, format, timeptr);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------

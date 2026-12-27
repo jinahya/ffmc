@@ -141,6 +141,8 @@ class WctypeTest {
         Assumptions.assumeTrue(Handles.available("wctype"));
         try (var arena = Arena.ofConfined()) {
             assertEquals(0L, Wctype.wctype(arena, "nonexistent"));
+            assertEquals(0L, Wctype.wctype("nonexistent"));
+            assertEquals(Wctype.wctype(arena, "alpha"), Wctype.wctype("alpha"));
             assertEquals(0L, Wctype.wctype(arena, ""));
         }
     }
@@ -166,6 +168,8 @@ class WctypeTest {
             assertThrows(NullPointerException.class, () -> Wctype.wctype(arena, null));
             assertThrows(NullPointerException.class, () -> Wctype.wctrans(null, "toupper"));
             assertThrows(NullPointerException.class, () -> Wctype.wctrans(arena, null));
+            assertThrows(NullPointerException.class, () -> Wctype.wctype((String) null));
+            assertThrows(NullPointerException.class, () -> Wctype.wctrans((String) null));
         }
     }
 
@@ -204,6 +208,8 @@ class WctypeTest {
             assertNotEquals(0L, toupper);
             assertEquals(tolower, Wctype.wctrans(arena.allocateFrom("tolower")));
             assertEquals(0L, Wctype.wctrans(arena, "nonexistent"));
+            assertEquals(0L, Wctype.wctrans("nonexistent"));
+            assertEquals(toupper, Wctype.wctrans("toupper"));
             for (int c = 0; c <= 0x17F; c++) {
                 assertEquals(Wctype.towlower(c), Wctype.towctrans(c, tolower), "towctrans(" + c + ", tolower)");
                 assertEquals(Wctype.towupper(c), Wctype.towctrans(c, toupper), "towctrans(" + c + ", toupper)");

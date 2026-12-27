@@ -20,19 +20,6 @@ public final class Segments {
     public static final AddressLayout C_STRING =
             ValueLayout.ADDRESS.withTargetLayout(MemoryLayout.sequenceLayout(Long.MAX_VALUE, ValueLayout.JAVA_BYTE));
 
-    /** Limit a libc-owned string to its current bytes, including the terminator. */
-    public static MemorySegment borrowedString(final MemorySegment pointer) {
-        if (pointer.equals(MemorySegment.NULL)) {
-            return MemorySegment.NULL;
-        }
-        for (long i = 0; i < pointer.byteSize(); i++) {
-            if (pointer.get(ValueLayout.JAVA_BYTE, i) == 0) {
-                return pointer.asSlice(0L, i + 1L).asReadOnly();
-            }
-        }
-        throw new IllegalArgumentException("unterminated C string");
-    }
-
     public static String requireNoNul(final String s) {
         if (s.indexOf('\0') >= 0) {
             throw new IllegalArgumentException("embedded NUL in C string");

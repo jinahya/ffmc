@@ -2,6 +2,12 @@ package com.github.jinahya.ffmc.inttypes;
 
 import com.github.jinahya.ffmc.internal.Handles;
 import com.github.jinahya.ffmc.internal.Libc;
+import com.github.jinahya.ffmc.inttypes.function._F_imaxabs;
+import com.github.jinahya.ffmc.inttypes.function._F_imaxdiv;
+import com.github.jinahya.ffmc.inttypes.function._F_strtoimax;
+import com.github.jinahya.ffmc.inttypes.function._F_strtoumax;
+import com.github.jinahya.ffmc.inttypes.function._F_wcstoimax;
+import com.github.jinahya.ffmc.inttypes.function._F_wcstoumax;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.Linker;
@@ -287,6 +293,44 @@ public final class Inttypes {
         return _strtoimax(nptr, endptr, base, state);
     }
 
+    /**
+     * Converts the initial portion of the specified string to an {@code intmax_t} using C's {@code strtoimax}.
+     * <p>
+     * The same as {@code strtoll}, but to {@code intmax_t}. Out-of-range values are clamped to {@link Long#MIN_VALUE}
+     * ({@code INTMAX_MIN}) or {@link Long#MAX_VALUE} ({@code INTMAX_MAX}). C's {@code endptr} is passed as a null pointer.
+     *
+     * @param arena an arena for allocating the native copy of {@code nptr}.
+     * @param nptr  the string; encoded as UTF-8.
+     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
+     *              {@code 36}.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strtoimax(final Arena arena, final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(nptr, "nptr is null");
+        return _strtoimax(arena.allocateFrom(nptr), MemorySegment.NULL, base);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to an {@code intmax_t} using C's {@code strtoimax}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #strtoimax(Arena, String, int)}.
+     *
+     * @param nptr the string; encoded as UTF-8.
+     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
+     *             {@code 36}.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strtoimax(final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return strtoimax(arena, nptr, base);
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------------- strtoumax
 
     private static long _strtoumax(final MemorySegment nptr, final MemorySegment endptr, final int base)
@@ -354,6 +398,44 @@ public final class Inttypes {
         checkStrto(nptr, endptr);
         requireState(state);
         return _strtoumax(nptr, endptr, base, state);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code uintmax_t} using C's {@code strtoumax}.
+     * <p>
+     * The result is returned as the bits of the {@code uintmax_t}; read it with {@link Long#toUnsignedString(long)}
+     * or {@link Long#compareUnsigned(long, long)}. See {@link #strtoumax(MemorySegment, MemorySegment, int)}. C's {@code endptr} is passed as a null pointer.
+     *
+     * @param arena an arena for allocating the native copy of {@code nptr}.
+     * @param nptr  the string; encoded as UTF-8.
+     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
+     *              {@code 36}.
+     * @return the bits of the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strtoumax(final Arena arena, final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(nptr, "nptr is null");
+        return _strtoumax(arena.allocateFrom(nptr), MemorySegment.NULL, base);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code uintmax_t} using C's {@code strtoumax}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #strtoumax(Arena, String, int)}.
+     *
+     * @param nptr the string; encoded as UTF-8.
+     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
+     *             {@code 36}.
+     * @return the bits of the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strtoumax(final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return strtoumax(arena, nptr, base);
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------- wcstoimax

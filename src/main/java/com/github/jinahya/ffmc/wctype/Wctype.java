@@ -1,7 +1,25 @@
 package com.github.jinahya.ffmc.wctype;
 
 import com.github.jinahya.ffmc.internal.Libc;
-import com.github.jinahya.ffmc.internal.Segments;
+import com.github.jinahya.ffmc.wctype.function._F_iswalnum;
+import com.github.jinahya.ffmc.wctype.function._F_iswalpha;
+import com.github.jinahya.ffmc.wctype.function._F_iswblank;
+import com.github.jinahya.ffmc.wctype.function._F_iswcntrl;
+import com.github.jinahya.ffmc.wctype.function._F_iswctype;
+import com.github.jinahya.ffmc.wctype.function._F_iswdigit;
+import com.github.jinahya.ffmc.wctype.function._F_iswgraph;
+import com.github.jinahya.ffmc.wctype.function._F_iswlower;
+import com.github.jinahya.ffmc.wctype.function._F_iswprint;
+import com.github.jinahya.ffmc.wctype.function._F_iswpunct;
+import com.github.jinahya.ffmc.wctype.function._F_iswspace;
+import com.github.jinahya.ffmc.wctype.function._F_iswupper;
+import com.github.jinahya.ffmc.wctype.function._F_iswxdigit;
+import com.github.jinahya.ffmc.wctype.function._F_towctrans;
+import com.github.jinahya.ffmc.wctype.function._F_towlower;
+import com.github.jinahya.ffmc.wctype.function._F_towupper;
+import com.github.jinahya.ffmc.wctype.function._F_wctrans;
+import com.github.jinahya.ffmc.wctype.function._F_wctype;
+import com.github.jinahya.ffmc.wctype.macro._Values;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -414,17 +432,34 @@ public final class Wctype {
      * valid in all locales.
      *
      * @param arena    an arena for allocating the native copy of {@code property}.
-     * @param property the name of the class; e.g. {@code "alpha"}.
+     * @param property the name of the class; e.g. {@code "alpha"}; encoded as UTF-8.
      * @return a non-zero descriptor, for {@link #iswctype(int, long) iswctype}, if {@code property} identifies a valid
      *         class of wide characters in the current locale ({@code LC_CTYPE}); {@code 0} otherwise.
-     * @throws UnsupportedOperationException if {@code wctype_t} is not known for the current platform.
-     * @throws Throwable                     if the invocation fails.
+     * @throws Throwable if the invocation fails.
      */
     public static long wctype(final Arena arena, final String property) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(property, "property is null");
-        _Values.require("wctype_t");
-        return _wctype(Segments.allocateString(arena, property));
+        return _wctype(arena.allocateFrom(property));
+    }
+
+    /**
+     * Returns a descriptor of the class of wide characters identified by the specified string using C's
+     * {@code wctype}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #wctype(Arena, String)}.
+     *
+     * @param property the name of the class; e.g. {@code "alpha"}; encoded as UTF-8.
+     * @return a non-zero descriptor, for {@link #iswctype(int, long) iswctype}, if {@code property} identifies a valid
+     *         class of wide characters in the current locale ({@code LC_CTYPE}); {@code 0} otherwise.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wctype(final String property) throws Throwable {
+        Objects.requireNonNull(property, "property is null");
+        try (var arena = Arena.ofConfined()) {
+            return wctype(arena, property);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -529,17 +564,34 @@ public final class Wctype {
      * The names {@code "tolower"} and {@code "toupper"} are valid in all locales.
      *
      * @param arena    an arena for allocating the native copy of {@code property}.
-     * @param property the name of the mapping; e.g. {@code "toupper"}.
-     * @return a non-zero descriptor, for {@link #towctrans(int, long) towctrans}, if {@code property} identifies a
-     *         valid mapping of wide characters in the current locale ({@code LC_CTYPE}); {@code 0} otherwise.
-     * @throws UnsupportedOperationException if {@code wctrans_t} is not known for the current platform.
-     * @throws Throwable                     if the invocation fails.
+     * @param property the name of the mapping; e.g. {@code "toupper"}; encoded as UTF-8.
+     * @return a non-zero descriptor, for {@link #towctrans(int, long) towctrans}, if {@code property} identifies a valid
+     *         mapping of wide characters in the current locale ({@code LC_CTYPE}); {@code 0} otherwise.
+     * @throws Throwable if the invocation fails.
      */
     public static long wctrans(final Arena arena, final String property) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(property, "property is null");
-        _Values.require("wctrans_t");
-        return _wctrans(Segments.allocateString(arena, property));
+        return _wctrans(arena.allocateFrom(property));
+    }
+
+    /**
+     * Returns a descriptor of the mapping of wide characters identified by the specified string using C's
+     * {@code wctrans}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #wctrans(Arena, String)}.
+     *
+     * @param property the name of the mapping; e.g. {@code "toupper"}; encoded as UTF-8.
+     * @return a non-zero descriptor, for {@link #towctrans(int, long) towctrans}, if {@code property} identifies a valid
+     *         mapping of wide characters in the current locale ({@code LC_CTYPE}); {@code 0} otherwise.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wctrans(final String property) throws Throwable {
+        Objects.requireNonNull(property, "property is null");
+        try (var arena = Arena.ofConfined()) {
+            return wctrans(arena, property);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------

@@ -1,5 +1,7 @@
 package com.github.jinahya.ffmc.stddef;
 
+import com.github.jinahya.ffmc.stddef.type._T_size_t;
+
 import java.lang.foreign.Linker;
 import java.lang.foreign.ValueLayout;
 

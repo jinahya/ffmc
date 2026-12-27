@@ -1,5 +1,19 @@
 package com.github.jinahya.ffmc.ctype;
 
+import com.github.jinahya.ffmc.ctype.function._F_isalnum;
+import com.github.jinahya.ffmc.ctype.function._F_isalpha;
+import com.github.jinahya.ffmc.ctype.function._F_isblank;
+import com.github.jinahya.ffmc.ctype.function._F_iscntrl;
+import com.github.jinahya.ffmc.ctype.function._F_isdigit;
+import com.github.jinahya.ffmc.ctype.function._F_isgraph;
+import com.github.jinahya.ffmc.ctype.function._F_islower;
+import com.github.jinahya.ffmc.ctype.function._F_isprint;
+import com.github.jinahya.ffmc.ctype.function._F_ispunct;
+import com.github.jinahya.ffmc.ctype.function._F_isspace;
+import com.github.jinahya.ffmc.ctype.function._F_isupper;
+import com.github.jinahya.ffmc.ctype.function._F_isxdigit;
+import com.github.jinahya.ffmc.ctype.function._F_tolower;
+import com.github.jinahya.ffmc.ctype.function._F_toupper;
 import com.github.jinahya.ffmc.stdio.Stdio;
 
 /**

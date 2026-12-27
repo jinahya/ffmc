@@ -62,6 +62,13 @@ class InttypesTest {
         try (var arena = Arena.ofConfined()) {
             assertEquals(255L, Inttypes.strtoimax(arena.allocateFrom("ff"), MemorySegment.NULL, 16));
             assertEquals(-12L, Inttypes.strtoimax(arena.allocateFrom("  -12"), MemorySegment.NULL, 10));
+            assertEquals(255L, Inttypes.strtoimax(arena, "ff", 16));
+            assertEquals(-12L, Inttypes.strtoimax("  -12", 10));
+            assertEquals(12L, Inttypes.strtoimax("12abc", 10));
+            assertEquals(Long.MAX_VALUE, Inttypes.strtoimax("99999999999999999999", 10));
+            assertThrows(NullPointerException.class, () -> Inttypes.strtoimax(null, "1", 10));
+            assertThrows(NullPointerException.class, () -> Inttypes.strtoimax(arena, null, 10));
+            assertThrows(NullPointerException.class, () -> Inttypes.strtoimax(null, 10));
             final var nptr = arena.allocateFrom("12abc");
             final var endptr = arena.allocate(ValueLayout.ADDRESS);
             assertEquals(12L, Inttypes.strtoimax(nptr, endptr, 10));
@@ -79,6 +86,12 @@ class InttypesTest {
         try (var arena = Arena.ofConfined()) {
             assertEquals(-1L, Inttypes.strtoumax(arena.allocateFrom("18446744073709551615"), MemorySegment.NULL, 10));
             assertEquals(-1L, Inttypes.strtoumax(arena.allocateFrom("-1"), MemorySegment.NULL, 10));
+            assertEquals(-1L, Inttypes.strtoumax(arena, "18446744073709551615", 10));
+            assertEquals(255L, Inttypes.strtoumax("0xff", 0));
+            assertEquals(-1L, Inttypes.strtoumax("-1", 10));
+            assertThrows(NullPointerException.class, () -> Inttypes.strtoumax(null, "1", 10));
+            assertThrows(NullPointerException.class, () -> Inttypes.strtoumax(arena, null, 10));
+            assertThrows(NullPointerException.class, () -> Inttypes.strtoumax(null, 10));
             final var state = arena.allocate(Linker.Option.captureStateLayout());
             assertEquals(-1L, Inttypes.strtoumax(arena.allocateFrom("18446744073709551616"), MemorySegment.NULL, 10,
                                                  state));

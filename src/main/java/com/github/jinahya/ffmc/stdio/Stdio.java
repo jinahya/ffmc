@@ -4,6 +4,45 @@ import com.github.jinahya.ffmc.internal.Handles;
 import com.github.jinahya.ffmc.internal.Libc;
 import com.github.jinahya.ffmc.internal.Segments;
 import com.github.jinahya.ffmc.stddef.Stddef;
+import com.github.jinahya.ffmc.stdio.function._F_clearerr;
+import com.github.jinahya.ffmc.stdio.function._F_fclose;
+import com.github.jinahya.ffmc.stdio.function._F_feof;
+import com.github.jinahya.ffmc.stdio.function._F_ferror;
+import com.github.jinahya.ffmc.stdio.function._F_fflush;
+import com.github.jinahya.ffmc.stdio.function._F_fgetc;
+import com.github.jinahya.ffmc.stdio.function._F_fgetpos;
+import com.github.jinahya.ffmc.stdio.function._F_fgets;
+import com.github.jinahya.ffmc.stdio.function._F_fopen;
+import com.github.jinahya.ffmc.stdio.function._F_fprintf;
+import com.github.jinahya.ffmc.stdio.function._F_fputc;
+import com.github.jinahya.ffmc.stdio.function._F_fputs;
+import com.github.jinahya.ffmc.stdio.function._F_fread;
+import com.github.jinahya.ffmc.stdio.function._F_freopen;
+import com.github.jinahya.ffmc.stdio.function._F_fscanf;
+import com.github.jinahya.ffmc.stdio.function._F_fseek;
+import com.github.jinahya.ffmc.stdio.function._F_fsetpos;
+import com.github.jinahya.ffmc.stdio.function._F_ftell;
+import com.github.jinahya.ffmc.stdio.function._F_fwrite;
+import com.github.jinahya.ffmc.stdio.function._F_getc;
+import com.github.jinahya.ffmc.stdio.function._F_getchar;
+import com.github.jinahya.ffmc.stdio.function._F_perror;
+import com.github.jinahya.ffmc.stdio.function._F_printf;
+import com.github.jinahya.ffmc.stdio.function._F_putc;
+import com.github.jinahya.ffmc.stdio.function._F_putchar;
+import com.github.jinahya.ffmc.stdio.function._F_puts;
+import com.github.jinahya.ffmc.stdio.function._F_remove;
+import com.github.jinahya.ffmc.stdio.function._F_rename;
+import com.github.jinahya.ffmc.stdio.function._F_rewind;
+import com.github.jinahya.ffmc.stdio.function._F_scanf;
+import com.github.jinahya.ffmc.stdio.function._F_setbuf;
+import com.github.jinahya.ffmc.stdio.function._F_setvbuf;
+import com.github.jinahya.ffmc.stdio.function._F_snprintf;
+import com.github.jinahya.ffmc.stdio.function._F_sscanf;
+import com.github.jinahya.ffmc.stdio.function._F_tmpfile;
+import com.github.jinahya.ffmc.stdio.function._F_tmpnam;
+import com.github.jinahya.ffmc.stdio.function._F_ungetc;
+
+import org.jspecify.annotations.Nullable;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.Linker;
@@ -388,17 +427,6 @@ public final class Stdio {
     }
 
     /**
-     * Returns a native copy of the specified string, or {@link MemorySegment#NULL} for {@code null}.
-     *
-     * @param arena an arena for allocating the copy.
-     * @param s     the string; may be {@code null}.
-     * @return a segment holding {@code s} as a null-terminated UTF-8 string, or {@link MemorySegment#NULL}.
-     */
-    private static MemorySegment stringOrNULL(final Arena arena, final String s) {
-        return s == null ? MemorySegment.NULL : Segments.allocateString(arena, s);
-    }
-
-    /**
      * Returns a copy of the specified variadic arguments, with each {@link String} replaced by a native copy of it.
      *
      * @param arena an arena for allocating the copies.
@@ -409,7 +437,7 @@ public final class Stdio {
         Objects.requireNonNull(args, "args is null");
         final var copy = new Object[args.length];
         for (int i = 0; i < args.length; i++) {
-            copy[i] = args[i] instanceof String s ? Segments.allocateString(arena, s) : args[i];
+            copy[i] = args[i] instanceof String s ? arena.allocateFrom(s) : args[i];
         }
         return copy;
     }
@@ -649,6 +677,50 @@ public final class Stdio {
         return _fgets(requireWritableBytes(s, n, "s"), n, requireStream(stream));
     }
 
+    /**
+     * Reads at most {@code n - 1} characters, up to and including a newline, from the specified stream using C's
+     * {@code fgets}, and returns them as a string.
+     * <p>
+     * The array C reads into, of {@code n} bytes, is allocated in {@code arena}.
+     *
+     * @param arena  an arena for allocating the array of {@code n} bytes.
+     * @param n      the size of the array, including the terminating null character.
+     * @param stream a {@code FILE *}; must not be {@link MemorySegment#NULL}.
+     * @return the characters read, including the newline if any, decoded as UTF-8; or {@code null} if end-of-file was
+     *         met before any character was read, or a read error occurred.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String fgets(final Arena arena, final int n, final MemorySegment stream)
+            throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(stream, "stream is null");
+        final var s = arena.allocate(n);
+        return Optional.of(_fgets(s, n, stream))
+                .filter(v -> !v.equals(MemorySegment.NULL))
+                .map(v -> s.getString(0L))
+                .orElse(null);
+    }
+
+    /**
+     * Reads at most {@code n - 1} characters, up to and including a newline, from the specified stream using C's
+     * {@code fgets}, and returns them as a string.
+     * <p>
+     * The array C reads into, of {@code n} bytes, is allocated in a temporary arena, freed before this method
+     * returns.
+     *
+     * @param n      the size of the array, including the terminating null character.
+     * @param stream a {@code FILE *}; must not be {@link MemorySegment#NULL}.
+     * @return the characters read, including the newline if any, decoded as UTF-8; or {@code null} if end-of-file was
+     *         met before any character was read, or a read error occurred.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String fgets(final int n, final MemorySegment stream) throws Throwable {
+        Objects.requireNonNull(stream, "stream is null");
+        try (var arena = Arena.ofConfined()) {
+            return fgets(arena, n, stream);
+        }
+    }
+
     // ----------------------------------------------------------------------------------------------------------- fopen
 
     private static MemorySegment _fopen(final MemorySegment filename, final MemorySegment mode) throws Throwable {
@@ -675,7 +747,7 @@ public final class Stdio {
      *
      * @param arena    an arena for allocating the native copies of {@code filename} and {@code mode}.
      * @param filename the name of the file; encoded as UTF-8.
-     * @param mode     the mode; e.g. {@code "r"}, {@code "w"}, {@code "a+"}.
+     * @param mode     the mode, e.g. {@code "r"}, {@code "w"}, {@code "a+"}; encoded as UTF-8.
      * @return a zero-length segment whose address is the {@code FILE *} of the opened stream, to be closed with
      *         {@link #fclose(MemorySegment) fclose}; or {@link MemorySegment#NULL} on failure.
      * @throws Throwable if the invocation fails.
@@ -684,7 +756,27 @@ public final class Stdio {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(filename, "filename is null");
         Objects.requireNonNull(mode, "mode is null");
-        return _fopen(Segments.allocateString(arena, filename), Segments.allocateString(arena, mode));
+        return _fopen(arena.allocateFrom(filename), arena.allocateFrom(mode));
+    }
+
+    /**
+     * Opens the file of the specified name using C's {@code fopen}.
+     * <p>
+     * The name and the mode are copied into a temporary arena, freed before this method returns; the stream itself is
+     * not of that arena.
+     *
+     * @param filename the name of the file; encoded as UTF-8.
+     * @param mode     the mode, e.g. {@code "r"}, {@code "w"}, {@code "a+"}; encoded as UTF-8.
+     * @return a zero-length segment whose address is the {@code FILE *} of the opened stream, to be closed with
+     *         {@link #fclose(MemorySegment) fclose}; or {@link MemorySegment#NULL} on failure.
+     * @throws Throwable if the invocation fails.
+     */
+    public static MemorySegment fopen(final String filename, final String mode) throws Throwable {
+        Objects.requireNonNull(filename, "filename is null");
+        Objects.requireNonNull(mode, "mode is null");
+        try (var arena = Arena.ofConfined()) {
+            return fopen(arena, filename, mode);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -724,17 +816,38 @@ public final class Stdio {
      * @param format the format; encoded as UTF-8.
      * @param args   the arguments for {@code format}.
      * @return the number of bytes written, or a negative value on failure.
-     * @throws IllegalArgumentException if {@code stream} is {@link MemorySegment#NULL}, or an argument is of an
-     *                                  unsupported type.
+     * @throws IllegalArgumentException if an argument is of an unsupported type.
      * @throws Throwable                if the invocation fails.
      */
     public static int fprintf(final Arena arena, final MemorySegment stream, final String format,
                               final Object... args)
             throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
-        requireStream(stream);
+        Objects.requireNonNull(stream, "stream is null");
         Objects.requireNonNull(format, "format is null");
-        return _fprintf(stream, Segments.allocateString(arena, format), varargs(arena, args));
+        return _fprintf(stream, arena.allocateFrom(format), varargs(arena, args));
+    }
+
+    /**
+     * Writes output, under control of the specified format, to the specified stream using C's {@code fprintf}.
+     * <p>
+     * See {@link #printf(Arena, String, Object...) printf} for how {@code args} are passed. The format, and
+     * {@link String} arguments, are copied into a temporary arena, freed before this method returns.
+     *
+     * @param stream a {@code FILE *}; must not be {@link MemorySegment#NULL}.
+     * @param format the format; encoded as UTF-8.
+     * @param args   the arguments for {@code format}.
+     * @return the number of bytes written, or a negative value on failure.
+     * @throws IllegalArgumentException if an argument is of an unsupported type.
+     * @throws Throwable                if the invocation fails.
+     */
+    public static int fprintf(final MemorySegment stream, final String format, final Object... args)
+            throws Throwable {
+        Objects.requireNonNull(stream, "stream is null");
+        Objects.requireNonNull(format, "format is null");
+        try (var arena = Arena.ofConfined()) {
+            return fprintf(arena, stream, format, args);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -815,16 +928,32 @@ public final class Stdio {
      * @param s      the string to write; encoded as UTF-8.
      * @param stream a {@code FILE *}, e.g. {@link Macro#stderr() stderr}; must not be {@link MemorySegment#NULL}.
      * @return a non-negative value on success, or {@code EOF} on failure.
-     * @throws IllegalArgumentException if {@code stream} is {@link MemorySegment#NULL}.
-     * @throws Throwable                if the invocation fails.
+     * @throws Throwable if the invocation fails.
      */
     public static int fputs(final Arena arena, final String s, final MemorySegment stream) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(s, "s is null");
-        if (Objects.requireNonNull(stream, "stream is null").equals(MemorySegment.NULL)) {
-            throw new IllegalArgumentException("stream is NULL");
+        Objects.requireNonNull(stream, "stream is null");
+        return _fputs(arena.allocateFrom(s), stream);
+    }
+
+    /**
+     * Writes the specified string to the specified stream using C's {@code fputs}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. No newline is appended; see
+     * {@link #fputs(Arena, String, MemorySegment)} for buffering.
+     *
+     * @param s      the string to write; encoded as UTF-8.
+     * @param stream a {@code FILE *}, e.g. {@link Macro#stderr() stderr}; must not be {@link MemorySegment#NULL}.
+     * @return a non-negative value on success, or {@code EOF} on failure.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int fputs(final String s, final MemorySegment stream) throws Throwable {
+        Objects.requireNonNull(s, "s is null");
+        Objects.requireNonNull(stream, "stream is null");
+        try (var arena = Arena.ofConfined()) {
+            return fputs(arena, s, stream);
         }
-        return _fputs(Segments.allocateString(arena, s), stream); // allocateFrom always terminates
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -910,19 +1039,42 @@ public final class Stdio {
      * @param arena    an arena for allocating the native copies of {@code filename} and {@code mode}.
      * @param filename the name of the file, encoded as UTF-8; or {@code null} to change the mode of {@code stream}'s
      *                 current file.
-     * @param mode     the mode.
+     * @param mode     the mode; encoded as UTF-8.
      * @param stream   a {@code FILE *}, e.g. {@link Macro#stdout() stdout}; must not be {@link MemorySegment#NULL}.
      * @return a zero-length segment whose address is {@code stream}'s, or {@link MemorySegment#NULL} on failure.
-     * @throws IllegalArgumentException if {@code stream} is {@link MemorySegment#NULL}.
-     * @throws Throwable                if the invocation fails.
+     * @throws Throwable if the invocation fails.
      */
-    public static MemorySegment freopen(final Arena arena, final String filename, final String mode,
+    public static MemorySegment freopen(final Arena arena, final @Nullable String filename, final String mode,
                                         final MemorySegment stream)
             throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(mode, "mode is null");
-        requireStream(stream);
-        return _freopen(stringOrNULL(arena, filename), Segments.allocateString(arena, mode), stream);
+        Objects.requireNonNull(stream, "stream is null");
+        return _freopen(filename == null ? MemorySegment.NULL : arena.allocateFrom(filename),
+                        arena.allocateFrom(mode), stream);
+    }
+
+    /**
+     * Opens the file of the specified name, or changes the mode of the specified stream, and associates the stream with
+     * it, using C's {@code freopen}; the original file of the stream is closed first.
+     * <p>
+     * The name and the mode are copied into a temporary arena, freed before this method returns.
+     *
+     * @param filename the name of the file, encoded as UTF-8; or {@code null} to change the mode of {@code stream}'s
+     *                 current file.
+     * @param mode     the mode; encoded as UTF-8.
+     * @param stream   a {@code FILE *}, e.g. {@link Macro#stdout() stdout}; must not be {@link MemorySegment#NULL}.
+     * @return a zero-length segment whose address is {@code stream}'s, or {@link MemorySegment#NULL} on failure.
+     * @throws Throwable if the invocation fails.
+     */
+    public static MemorySegment freopen(final @Nullable String filename, final String mode,
+                                        final MemorySegment stream)
+            throws Throwable {
+        Objects.requireNonNull(mode, "mode is null");
+        Objects.requireNonNull(stream, "stream is null");
+        try (var arena = Arena.ofConfined()) {
+            return freopen(arena, filename, mode, stream);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1145,9 +1297,24 @@ public final class Stdio {
      * @param s     the prefix, encoded as UTF-8; or {@code null}, or an empty string, for none.
      * @throws Throwable if the invocation fails.
      */
-    public static void perror(final Arena arena, final String s) throws Throwable {
+    public static void perror(final Arena arena, final @Nullable String s) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
-        _perror(stringOrNULL(arena, s));
+        _perror(s == null ? MemorySegment.NULL : arena.allocateFrom(s));
+    }
+
+    /**
+     * Writes the specified prefix, if any, and the message of the current {@code errno} to {@code stderr} using C's
+     * {@code perror}.
+     * <p>
+     * The prefix is copied into a temporary arena, freed before this method returns.
+     *
+     * @param s the prefix, encoded as UTF-8; or {@code null}, or an empty string, for none.
+     * @throws Throwable if the invocation fails.
+     */
+    public static void perror(final @Nullable String s) throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            perror(arena, s);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1197,7 +1364,26 @@ public final class Stdio {
     public static int printf(final Arena arena, final String format, final Object... args) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(format, "format is null");
-        return _printf(Segments.allocateString(arena, format), varargs(arena, args));
+        return _printf(arena.allocateFrom(format), varargs(arena, args));
+    }
+
+    /**
+     * Writes output, under control of the specified format, to {@code stdout} using C's {@code printf}.
+     * <p>
+     * See {@link #printf(Arena, String, Object...) printf} for how {@code args} are passed. The format, and
+     * {@link String} arguments, are copied into a temporary arena, freed before this method returns.
+     *
+     * @param format the format; encoded as UTF-8.
+     * @param args   the arguments for {@code format}.
+     * @return the number of bytes written, or a negative value on failure.
+     * @throws IllegalArgumentException if an argument is of an unsupported type.
+     * @throws Throwable                if the invocation fails.
+     */
+    public static int printf(final String format, final Object... args) throws Throwable {
+        Objects.requireNonNull(format, "format is null");
+        try (var arena = Arena.ofConfined()) {
+            return printf(arena, format, args);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1282,7 +1468,24 @@ public final class Stdio {
     public static int puts(final Arena arena, final String s) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(s, "s is null");
-        return _puts(Segments.allocateString(arena, s));
+        return _puts(arena.allocateFrom(s));
+    }
+
+    /**
+     * Writes the specified string, followed by a newline, to {@code stdout} using C's {@code puts}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #puts(Arena, String)} for mixing C's {@code stdout} with {@link System#out}.
+     *
+     * @param s the string to write; encoded as UTF-8.
+     * @return a non-negative value on success, or {@code EOF} on failure.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int puts(final String s) throws Throwable {
+        Objects.requireNonNull(s, "s is null");
+        try (var arena = Arena.ofConfined()) {
+            return puts(arena, s);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1316,7 +1519,23 @@ public final class Stdio {
     public static int remove(final Arena arena, final String filename) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(filename, "filename is null");
-        return _remove(Segments.allocateString(arena, filename));
+        return _remove(arena.allocateFrom(filename));
+    }
+
+    /**
+     * Removes the file of the specified name using C's {@code remove}.
+     * <p>
+     * The name is copied into a temporary arena, freed before this method returns.
+     *
+     * @param filename the name of the file; encoded as UTF-8.
+     * @return {@code 0} on success; non-zero on failure.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int remove(final String filename) throws Throwable {
+        Objects.requireNonNull(filename, "filename is null");
+        try (var arena = Arena.ofConfined()) {
+            return remove(arena, filename);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1357,7 +1576,26 @@ public final class Stdio {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(old, "old is null");
         Objects.requireNonNull(new_, "new is null");
-        return _rename(Segments.allocateString(arena, old), Segments.allocateString(arena, new_));
+        return _rename(arena.allocateFrom(old), arena.allocateFrom(new_));
+    }
+
+    /**
+     * Renames the file of the specified old name to the specified new name using C's {@code rename}.
+     * <p>
+     * C's parameter {@code new} is named {@code new_} here, as {@code new} is a Java keyword. The names are copied into
+     * a temporary arena, freed before this method returns.
+     *
+     * @param old  the old name of the file; encoded as UTF-8.
+     * @param new_ the new name of the file; encoded as UTF-8.
+     * @return {@code 0} on success; non-zero on failure.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int rename(final String old, final String new_) throws Throwable {
+        Objects.requireNonNull(old, "old is null");
+        Objects.requireNonNull(new_, "new is null");
+        try (var arena = Arena.ofConfined()) {
+            return rename(arena, old, new_);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1518,30 +1756,54 @@ public final class Stdio {
     }
 
     /**
-     * Writes output, under control of the specified format, into the specified array, of at most {@code n} bytes
-     * including the terminating null character, using C's {@code snprintf}.
+     * Writes output, under control of the specified format, using C's {@code snprintf}, and returns it as a string.
      * <p>
-     * See {@link #printf(Arena, String, Object...) printf} for how {@code args} are passed.
+     * See {@link #printf(Arena, String, Object...) printf} for how {@code args} are passed. C's {@code snprintf} is
+     * called twice: once with a {@code NULL} array, and an {@code n} of {@code 0}, to count the bytes of the output; and
+     * once with an array of that many bytes, plus one for the terminating null character, allocated in {@code arena}.
      *
-     * @param arena  an arena for allocating the native copies of {@code format}, and of {@link String} arguments.
-     * @param s      the array to write into; at least {@code n} bytes. Or {@link MemorySegment#NULL} with an {@code n}
-     *               of {@code 0}, to only count the bytes that would be written.
-     * @param n      the maximum number of bytes to write, including the terminating null character.
+     * @param arena  an arena for allocating the native copies of {@code format}, and of {@link String} arguments, and
+     *               the array written into.
      * @param format the format; encoded as UTF-8.
      * @param args   the arguments for {@code format}.
-     * @return the number of bytes that would have been written had {@code n} been large enough, not counting the
-     *         terminating null character; or a negative value on an encoding error.
-     * @throws IllegalArgumentException if {@code n} is not a valid {@code size_t}, {@code s} is smaller than {@code n}
-     *                                  bytes, or an argument is of an unsupported type.
+     * @return the output, decoded as UTF-8; or {@code null} on an encoding error.
+     * @throws IllegalArgumentException if an argument is of an unsupported type.
      * @throws Throwable                if the invocation fails.
      */
-    public static int snprintf(final Arena arena, final MemorySegment s, final long n, final String format,
-                               final Object... args)
+    public static @Nullable String snprintf(final Arena arena, final String format, final Object... args)
             throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
-        checkSnprintf(s, n);
         Objects.requireNonNull(format, "format is null");
-        return _snprintf(s, n, Segments.allocateString(arena, format), varargs(arena, args));
+        final var format_ = arena.allocateFrom(format);
+        final var args_ = varargs(arena, args);
+        final int length = _snprintf(MemorySegment.NULL, 0L, format_, args_);
+        if (length < 0) {
+            return null;
+        }
+        final var s = arena.allocate(length + 1L);
+        if (_snprintf(s, s.byteSize(), format_, args_) < 0) {
+            return null;
+        }
+        return s.getString(0L);
+    }
+
+    /**
+     * Writes output, under control of the specified format, using C's {@code snprintf}, and returns it as a string.
+     * <p>
+     * See {@link #snprintf(Arena, String, Object...)}; the copies, and the array written into, are allocated in a
+     * temporary arena, freed before this method returns.
+     *
+     * @param format the format; encoded as UTF-8.
+     * @param args   the arguments for {@code format}.
+     * @return the output, decoded as UTF-8; or {@code null} on an encoding error.
+     * @throws IllegalArgumentException if an argument is of an unsupported type.
+     * @throws Throwable                if the invocation fails.
+     */
+    public static @Nullable String snprintf(final String format, final Object... args) throws Throwable {
+        Objects.requireNonNull(format, "format is null");
+        try (var arena = Arena.ofConfined()) {
+            return snprintf(arena, format, args);
+        }
     }
 
     private static void checkSnprintf(final MemorySegment s, final long n) {
@@ -1600,28 +1862,57 @@ public final class Stdio {
     }
 
     /**
-     * Writes output, under control of the specified format, into the specified array using two calls to {@code snprintf}.
+     * Writes output, under control of the specified format, using two calls to C's {@code snprintf}, and returns it as
+     * a string.
      * <p>
      * See {@link #printf(Arena, String, Object...) printf} for how {@code args} are passed. C's {@code sprintf} has no
-     * bound; this method first counts the bytes to be written, with {@code snprintf}, and rejects an {@code s} too
-     * small for them, rather than let C write past it.
+     * bound; this method first counts the bytes of the output, with {@code snprintf}, and then writes them, with
+     * {@code snprintf}, into an array of that many bytes, plus one for the terminating null character, allocated in
+     * {@code arena}.
      *
-     * @param arena  an arena for allocating the native copies of {@code format}, and of {@link String} arguments.
-     * @param s      the array to write into; large enough for the output and its terminating null character.
+     * @param arena  an arena for allocating the native copies of {@code format}, and of {@link String} arguments, and
+     *               the array written into.
      * @param format the format; encoded as UTF-8.
      * @param args   the arguments for {@code format}.
-     * @return the number of bytes written, not counting the terminating null character; or a negative value on an
-     *         encoding error.
-     * @throws IllegalArgumentException if {@code s} is {@link MemorySegment#NULL}, {@code s} is too small for the
-     *                                  output, or an argument is of an unsupported type.
+     * @return the output, decoded as UTF-8; or {@code null} on an encoding error.
+     * @throws IllegalArgumentException if an argument is of an unsupported type.
      * @throws Throwable                if the invocation fails.
      */
-    public static int sprintf(final Arena arena, final MemorySegment s, final String format, final Object... args)
+    public static @Nullable String sprintf(final Arena arena, final String format, final Object... args)
             throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
-        requireWritableBytes(s, 0L, "s");
         Objects.requireNonNull(format, "format is null");
-        return _sprintf(s, Segments.allocateString(arena, format), varargs(arena, args));
+        final var format_ = arena.allocateFrom(format);
+        final var args_ = varargs(arena, args);
+        final int length = _snprintf(MemorySegment.NULL, 0L, format_, args_);
+        if (length < 0) {
+            return null;
+        }
+        final var s = arena.allocate(length + 1L);
+        if (_snprintf(s, s.byteSize(), format_, args_) < 0) {
+            return null;
+        }
+        return s.getString(0L);
+    }
+
+    /**
+     * Writes output, under control of the specified format, using two calls to C's {@code snprintf}, and returns it as
+     * a string.
+     * <p>
+     * See {@link #sprintf(Arena, String, Object...)}; the copies, and the array written into, are allocated in a
+     * temporary arena, freed before this method returns.
+     *
+     * @param format the format; encoded as UTF-8.
+     * @param args   the arguments for {@code format}.
+     * @return the output, decoded as UTF-8; or {@code null} on an encoding error.
+     * @throws IllegalArgumentException if an argument is of an unsupported type.
+     * @throws Throwable                if the invocation fails.
+     */
+    public static @Nullable String sprintf(final String format, final Object... args) throws Throwable {
+        Objects.requireNonNull(format, "format is null");
+        try (var arena = Arena.ofConfined()) {
+            return sprintf(arena, format, args);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1714,6 +2005,44 @@ public final class Stdio {
             requireWritableBytes(s, Macro.L_tmpnam(), "s");
         }
         return _tmpnam(s);
+    }
+
+    /**
+     * Generates a file name, not the name of an existing file, using C's {@code tmpnam}, and returns it as a string.
+     * <p>
+     * The array C stores the name into, of {@link Macro#L_tmpnam() L_tmpnam} bytes, is allocated in {@code arena}; C's
+     * internal static array is not used. Another process may create a file of the name between this call and its use;
+     * prefer {@link #tmpfile() tmpfile}.
+     *
+     * @param arena an arena for allocating the array of {@code L_tmpnam} bytes.
+     * @return the name, decoded as UTF-8; or {@code null} if no name could be generated.
+     * @throws UnsupportedOperationException if {@code L_tmpnam} is not known for the current platform.
+     * @throws Throwable                     if the invocation fails.
+     */
+    public static @Nullable String tmpnam(final Arena arena) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        final var s = arena.allocate(Macro.L_tmpnam());
+        return Optional.of(_tmpnam(s))
+                .filter(v -> !v.equals(MemorySegment.NULL))
+                .map(v -> s.getString(0L))
+                .orElse(null);
+    }
+
+    /**
+     * Generates a file name, not the name of an existing file, using C's {@code tmpnam}, and returns it as a string.
+     * <p>
+     * The array C stores the name into, of {@link Macro#L_tmpnam() L_tmpnam} bytes, is allocated in a temporary arena,
+     * freed before this method returns; C's internal static array is not used. Another process may create a file of
+     * the name between this call and its use; prefer {@link #tmpfile() tmpfile}.
+     *
+     * @return the name, decoded as UTF-8; or {@code null} if no name could be generated.
+     * @throws UnsupportedOperationException if {@code L_tmpnam} is not known for the current platform.
+     * @throws Throwable                     if the invocation fails.
+     */
+    public static @Nullable String tmpnam() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            return tmpnam(arena);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------

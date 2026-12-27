@@ -15,6 +15,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -130,7 +131,6 @@ class WcharTest {
             } finally {
                 Stdio.fclose(stream);
             }
-            assertThrows(IllegalArgumentException.class, () -> Wchar.fwprintf(arena, MemorySegment.NULL, "x"));
             assertThrows(IllegalArgumentException.class,
                          () -> Wchar.fwprintf(Stdio.Macro.stderr(), arena.allocate(W)
                                  .fill((byte) 1)));
@@ -141,15 +141,19 @@ class WcharTest {
     void swprintf() throws Throwable {
         try (var arena = Arena.ofConfined()) {
             final var s = arena.allocate(W * 16L);
-            assertEquals(4, Wchar.swprintf(arena, s, 16L, "%d-%ls", 42, Wchar.allocateFrom(arena, "x")));
-            assertEquals("42-x", Wchar.getString(s));
+            final var x = Wchar.allocateFrom(arena, "x");
+            assertEquals("42-x", Wchar.swprintf(arena, 16L, "%d-%ls", 42, x));
+            assertEquals("42-x", Wchar.swprintf(16L, "%d-%ls", 42, x));
             assertEquals(2, Wchar.swprintf(s, 16L, Wchar.allocateFrom(arena, "%lc%lc"), (int) 'a', (int) 'b'));
             assertEquals("ab", Wchar.getString(s));
-            assertTrue(Wchar.swprintf(arena, s, 3L, "%d", 12345) < 0); // does not fit
-            assertThrows(IllegalArgumentException.class, () -> Wchar.swprintf(arena, s, 17L, "x"));
-            assertThrows(IllegalArgumentException.class, () -> Wchar.swprintf(arena, s.asReadOnly(), 16L, "x"));
-            assertThrows(IllegalArgumentException.class, () -> Wchar.swprintf(arena, s, -1L, "x"));
-            assertThrows(IllegalArgumentException.class, () -> Wchar.swprintf(arena, MemorySegment.NULL, 0L, "x"));
+            assertTrue(Wchar.swprintf(s, 3L, Wchar.allocateFrom(arena, "%d"), 12345) < 0); // does not fit
+            assertNull(Wchar.swprintf(arena, 3L, "%d", 12345)); // does not fit
+            assertNull(Wchar.swprintf(3L, "%d", 12345));
+            assertThrows(IllegalArgumentException.class, () -> Wchar.swprintf(arena, 16L, "%ls", "abc"));
+            assertThrows(IllegalArgumentException.class, () -> Wchar.swprintf(s, 17L, x));
+            assertThrows(IllegalArgumentException.class, () -> Wchar.swprintf(s.asReadOnly(), 16L, x));
+            assertThrows(IllegalArgumentException.class, () -> Wchar.swprintf(s, -1L, x));
+            assertThrows(IllegalArgumentException.class, () -> Wchar.swprintf(MemorySegment.NULL, 0L, x));
         }
     }
 
@@ -236,7 +240,6 @@ class WcharTest {
             assertThrows(IllegalArgumentException.class, () -> Wchar.getwc(MemorySegment.NULL));
             assertThrows(IllegalArgumentException.class, () -> Wchar.fputwc('a', MemorySegment.NULL));
             assertThrows(IllegalArgumentException.class, () -> Wchar.putwc('a', MemorySegment.NULL));
-            assertThrows(IllegalArgumentException.class, () -> Wchar.fputws(arena, "a", MemorySegment.NULL));
             assertThrows(IllegalArgumentException.class, () -> Wchar.fwide(MemorySegment.NULL, 0));
             assertThrows(IllegalArgumentException.class, () -> Wchar.ungetwc('a', MemorySegment.NULL));
             assertThrows(IllegalArgumentException.class,
@@ -482,6 +485,95 @@ class WcharTest {
         }
     }
 
+    // ------------------------------------------------------------------------------------------------- java forms
+
+    @Test
+    void javaFormsOfFormattedOutputAndIo() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final var stream = tmpfile();
+            try {
+                assertEquals(6, Wchar.fwprintf(stream, "%d %ls", 42, Wchar.allocateFrom(arena, "abc")));
+                assertTrue(Wchar.fputws("\nxy\n", stream) >= 0);
+                assertTrue(Wchar.fputws(arena, "z", stream) >= 0);
+                Stdio.rewind(stream);
+                assertEquals("42 abc\n", Wchar.fgetws(arena, 16, stream));
+                assertEquals("x", Wchar.fgetws(2, stream));
+                assertEquals("y\n", Wchar.fgetws(16, stream));
+                assertEquals("z", Wchar.fgetws(arena, 16, stream));
+                assertNull(Wchar.fgetws(arena, 16, stream));
+                assertNull(Wchar.fgetws(16, stream));
+                assertThrows(IllegalArgumentException.class, () -> Wchar.fwprintf(stream, "%ls", "abc"));
+            } finally {
+                Stdio.fclose(stream);
+            }
+            // not invoked: wprintf would orient C's stdout
+            assertThrows(IllegalArgumentException.class, () -> Wchar.wprintf("%ls", "abc"));
+            assertThrows(NullPointerException.class, () -> Wchar.wprintf((String) null));
+            assertThrows(NullPointerException.class, () -> Wchar.fgetws(arena, 2, null));
+        }
+    }
+
+    @Test
+    void javaFormsOfNumericConversion() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            assertEquals(1.5d, Wchar.wcstod(arena, " 1.5x"));
+            assertEquals(1.5d, Wchar.wcstod(" 1.5x"));
+            assertEquals(1.5f, Wchar.wcstof(arena, " 1.5x"));
+            assertEquals(1.5f, Wchar.wcstof(" 1.5x"));
+            assertEquals(-31L, Wchar.wcstol(arena, "-0x1F!", 0));
+            assertEquals(-31L, Wchar.wcstol("-0x1F!", 16));
+            assertEquals(-31L, Wchar.wcstoll(arena, "-0x1F!", 0));
+            assertEquals(-31L, Wchar.wcstoll("-0x1F!", 16));
+            assertEquals(31L, Wchar.wcstoul(arena, "0x1F!", 0));
+            assertEquals(31L, Wchar.wcstoul("1F", 16));
+            assertEquals(-1L, Wchar.wcstoull(arena, "18446744073709551615", 10));
+            assertEquals(0L, Wchar.wcstoull("x", 10));
+            assertThrows(NullPointerException.class, () -> Wchar.wcstol((String) null, 10));
+        }
+    }
+
+    @Test
+    void javaFormsOfComparisonAndLength() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            assertTrue(Wchar.wcscmp(arena, "abc", "abd") < 0);
+            assertEquals(0, Wchar.wcscmp("aé😀", "aé😀"));
+            assertTrue(Wchar.wcscoll(arena, "abd", "abc") > 0);
+            assertEquals(0, Wchar.wcscoll("x", "x"));
+            assertEquals(0, Wchar.wcsncmp(arena, "abc", "abd", 2L));
+            assertTrue(Wchar.wcsncmp("abc", "abd", 3L) < 0);
+            assertEquals(3L, Wchar.wcslen(arena, "aé😀"));
+            assertEquals(0L, Wchar.wcslen(""));
+            final var abc = Wchar.wcsxfrm(arena, "abc");
+            final var abd = Wchar.wcsxfrm("abd");
+            assertEquals(Wchar.wcsxfrm(Wchar.allocateFrom(arena, "abc"), Wchar.allocateFrom(arena, "abc"), 0L),
+                         Wchar.wcslen(abc));
+            assertNotEquals(abc, abd);
+            assertThrows(NullPointerException.class, () -> Wchar.wcscmp(arena, "a", null));
+        }
+    }
+
+    @Test
+    void javaFormsOfSearch() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            assertEquals("bcabc", Wchar.wcschr(arena, "abcabc", 'b'));
+            assertEquals("", Wchar.wcschr("abcabc", 0));
+            assertNull(Wchar.wcschr("abcabc", 'z'));
+            assertEquals("😀b", Wchar.wcschr("aé😀b", 0x1F600));
+            assertEquals("bc", Wchar.wcsrchr(arena, "abcabc", 'b'));
+            assertNull(Wchar.wcsrchr("abcabc", 'z'));
+            assertEquals("cabc", Wchar.wcspbrk(arena, "abcabc", "xc"));
+            assertNull(Wchar.wcspbrk("abcabc", "xy"));
+            assertEquals("bcabc", Wchar.wcsstr(arena, "abcabc", "bca"));
+            assertEquals("abcabc", Wchar.wcsstr("abcabc", ""));
+            assertNull(Wchar.wcsstr("abcabc", "cc"));
+            assertEquals(2L, Wchar.wcscspn(arena, "abcabc", "c"));
+            assertEquals(6L, Wchar.wcscspn("abcabc", "x"));
+            assertEquals(2L, Wchar.wcsspn(arena, "abcabc", "ba"));
+            assertEquals(0L, Wchar.wcsspn("abcabc", "x"));
+            assertThrows(NullPointerException.class, () -> Wchar.wcsstr(arena, null, "a"));
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------- time conversion
 
     @Test
@@ -493,17 +585,18 @@ class WcharTest {
             tm.set(ValueLayout.JAVA_INT, 16L, 0);   // tm_mon
             tm.set(ValueLayout.JAVA_INT, 20L, 124); // tm_year
             final var s = arena.allocate(W * 16L);
-            assertEquals(10L, Wchar.wcsftime(arena, s, 16L, "%Y-%m-%d", tm));
-            assertEquals("2024-01-02", Wchar.getString(s));
-            assertEquals(4L, Wchar.wcsftime(s, 16L, Wchar.allocateFrom(arena, "%Y"), tm));
+            assertEquals("2024-01-02", Wchar.wcsftime(arena, 16L, "%Y-%m-%d", tm));
+            assertEquals("2024-01-02", Wchar.wcsftime(16L, "%Y-%m-%d", tm));
+            final var y = Wchar.allocateFrom(arena, "%Y");
+            assertEquals(4L, Wchar.wcsftime(s, 16L, y, tm));
             assertEquals("2024", Wchar.getString(s));
-            assertEquals(0L, Wchar.wcsftime(arena, s, 4L, "%Y", tm)); // does not fit
-            assertThrows(IllegalArgumentException.class, () -> Wchar.wcsftime(arena, s, 17L, "%Y", tm));
-            assertThrows(IllegalArgumentException.class, () -> Wchar.wcsftime(arena, s.asReadOnly(), 16L, "%Y", tm));
-            assertThrows(IllegalArgumentException.class,
-                         () -> Wchar.wcsftime(arena, s, 16L, "%Y", tm.asSlice(0L, 36L)));
-            assertThrows(IllegalArgumentException.class,
-                         () -> Wchar.wcsftime(arena, s, 16L, "%Y", MemorySegment.NULL));
+            assertEquals(0L, Wchar.wcsftime(s, 4L, y, tm)); // does not fit
+            assertNull(Wchar.wcsftime(arena, 4L, "%Y", tm)); // does not fit
+            assertNull(Wchar.wcsftime(4L, "%Y", tm));
+            assertThrows(IllegalArgumentException.class, () -> Wchar.wcsftime(s, 17L, y, tm));
+            assertThrows(IllegalArgumentException.class, () -> Wchar.wcsftime(s.asReadOnly(), 16L, y, tm));
+            assertThrows(IllegalArgumentException.class, () -> Wchar.wcsftime(s, 16L, y, tm.asSlice(0L, 36L)));
+            assertThrows(IllegalArgumentException.class, () -> Wchar.wcsftime(s, 16L, y, MemorySegment.NULL));
             assertThrows(IllegalArgumentException.class, () -> Wchar.wcsftime(s, 16L, s, tm)); // overlap
         }
     }

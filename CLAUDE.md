@@ -5,6 +5,44 @@
 `sketch` is a sketch branch: work in progress, committed and pushed as it goes. Keep it; never delete it, rewrite
 its pushed history, or merge it into another branch unless asked.
 
+## Package layout
+
+Each header package (`stdlib`, `stdio`, ...) holds the public API, its static class. Its helpers go in three
+subpackages, which `module-info.java` does not export (never add them to `exports`); so their classes and members are
+`public`, for the header package to reach them, and hidden from users:
+
+- `<header>.function`: `_F_<name>`, the downcall handle of each C function; and helpers of the handles
+  (`stdbit.function._ZeroExtend`).
+- `<header>.macro`: `_M_<name>`, the function a macro expands to a call of; and `_Values`, the values known per C
+  library (macros, sizes, layouts).
+- `<header>.type`: `_T_<name>`, the layout of each C type.
+
+## Java forms: pure Java mapping, like `Stdlib.getenv`
+
+The static class of each header (`Stdlib`, `Stdio`, ...) is the only API. Next to the segment form of a function (taking
+and returning `MemorySegment`s), a function that takes or returns a C string also has two Java forms, modelled on
+`Stdlib.getenv(Arena, String)` and `Stdlib.getenv(String)`:
+
+- `f(Arena arena, ...)`: `Objects.requireNonNull` on `arena` and each object parameter; strings copied with plain
+  `arena.allocateFrom(String)`; the private raw wrapper `_f` called; the result converted (`char *` to `String`, C's
+  `NULL` to `null`).
+- `f(...)`: opens `Arena.ofConfined()` in try-with-resources and calls the first.
+
+Rules:
+
+- **Trust C; protect nothing.** The Java forms use only the JDK and the binding: no helpers of `internal.Segments`, no
+  `require*`/`check*` guards, no read-only views, no embedded-NUL check. A wrong argument is the caller's undefined
+  behaviour, as in C. (Shared helpers and guards may come back later; the segment forms still have theirs.)
+- An output buffer is not a parameter: the Java form allocates it and returns a `String` (sized with a `NULL`/`0` first
+  call where C allows, e.g. `snprintf`, `strxfrm`; otherwise C's size parameter is kept, e.g. `fgets`'s `n`,
+  `strftime`'s `maxsize`).
+- A result pointing into an input (`strchr`, `strstr`, ...) becomes the rest of that string, or `null`.
+- `endptr` is omitted (`NULL` passed). `FILE *` stays a `MemorySegment`. Wide strings use `Wchar`'s
+  `allocateFrom`/`getString`.
+- No Java form where it would be meaningless or need pointer semantics: `strcpy`/`strcat` and wide versions, `mem*`,
+  `strtok`, `strdup`, the `scanf` family, `mbstate_t` functions; nor where it would clash with the segment form by
+  return type alone (`strerror(int)`; `asctime` has only the `Arena` form).
+
 ## Checking C signatures (including parameter names)
 
 Before binding a C function, take its signature — return type, parameter types, and parameter names — from the

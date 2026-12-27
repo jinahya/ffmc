@@ -1,5 +1,21 @@
 package com.github.jinahya.ffmc.fenv;
 
+import com.github.jinahya.ffmc.fenv.function._F_feclearexcept;
+import com.github.jinahya.ffmc.fenv.function._F_fegetenv;
+import com.github.jinahya.ffmc.fenv.function._F_fegetexceptflag;
+import com.github.jinahya.ffmc.fenv.function._F_fegetmode;
+import com.github.jinahya.ffmc.fenv.function._F_fegetround;
+import com.github.jinahya.ffmc.fenv.function._F_feholdexcept;
+import com.github.jinahya.ffmc.fenv.function._F_feraiseexcept;
+import com.github.jinahya.ffmc.fenv.function._F_fesetenv;
+import com.github.jinahya.ffmc.fenv.function._F_fesetexcept;
+import com.github.jinahya.ffmc.fenv.function._F_fesetexceptflag;
+import com.github.jinahya.ffmc.fenv.function._F_fesetmode;
+import com.github.jinahya.ffmc.fenv.function._F_fesetround;
+import com.github.jinahya.ffmc.fenv.function._F_fetestexcept;
+import com.github.jinahya.ffmc.fenv.function._F_fetestexceptflag;
+import com.github.jinahya.ffmc.fenv.function._F_feupdateenv;
+import com.github.jinahya.ffmc.fenv.macro._Values;
 import com.github.jinahya.ffmc.internal.Handles;
 
 import java.lang.foreign.MemoryLayout;

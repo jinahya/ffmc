@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -409,8 +410,102 @@ class CstringTest {
     @Test
     void strerrorDescribes() throws Throwable {
         final var message = Cstring.strerror(2);
-        assertEquals(Cstring.strlen(message) + 1L, message.byteSize());
-        assertTrue(message.isReadOnly());
         assertFalse(message.getString(0L).isBlank()); // ENOENT
+    }
+
+    // ----------------------------------------------------------------------------------------------------- Java forms
+
+    @Test
+    void strlenJava() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            assertEquals(5L, Cstring.strlen(arena, "hello"));
+        }
+        assertEquals(0L, Cstring.strlen(""));
+        assertEquals(2L, Cstring.strlen("\u00e9")); // two bytes in UTF-8
+        assertThrows(NullPointerException.class, () -> Cstring.strlen((String) null));
+    }
+
+    @Test
+    void strcmpJava() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            assertTrue(Cstring.strcmp(arena, "a", "b") < 0);
+        }
+        assertEquals(0, Cstring.strcmp("x", "x"));
+        assertTrue(Cstring.strcmp("b", "a") > 0);
+    }
+
+    @Test
+    void strncmpJava() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            assertEquals(0, Cstring.strncmp(arena, "abcx", "abcy", 3L));
+        }
+        assertTrue(Cstring.strncmp("abcx", "abcy", 4L) < 0);
+    }
+
+    @Test
+    void strcollJava() throws Throwable {
+        assertEquals(0, Cstring.strcoll("x", "x"));
+        assertTrue(Cstring.strcoll("a", "b") < 0);
+    }
+
+    @Test
+    void strxfrmJava() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final var ta = Cstring.strxfrm(arena, "apple");
+            final var tb = Cstring.strxfrm(arena, "banana");
+            assertEquals(Integer.signum(Cstring.strcoll("apple", "banana")),
+                         Integer.signum(Cstring.strcmp(arena.allocateFrom(ta), arena.allocateFrom(tb))));
+        }
+        assertEquals(Cstring.strxfrm("abc"), Cstring.strxfrm("abc"));
+    }
+
+    @Test
+    void strchrJava() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            assertEquals("llo, world", Cstring.strchr(arena, "hello, world", 'l'));
+        }
+        assertEquals("", Cstring.strchr("abc", 0));
+        assertNull(Cstring.strchr("abc", 'z'));
+    }
+
+    @Test
+    void strrchrJava() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            assertEquals("ld", Cstring.strrchr(arena, "hello, world", 'l'));
+        }
+        assertNull(Cstring.strrchr("abc", 'z'));
+    }
+
+    @Test
+    void strpbrkJava() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            assertEquals(", world", Cstring.strpbrk(arena, "hello, world", " ,"));
+        }
+        assertNull(Cstring.strpbrk("abc", "xyz"));
+    }
+
+    @Test
+    void strstrJava() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            assertEquals("world", Cstring.strstr(arena, "hello, world", "wor"));
+        }
+        assertEquals("abc", Cstring.strstr("abc", ""));
+        assertNull(Cstring.strstr("abc", "abd"));
+    }
+
+    @Test
+    void strspnJava() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            assertEquals(3L, Cstring.strspn(arena, "abcdef", "cba"));
+        }
+        assertEquals(0L, Cstring.strspn("abc", "x"));
+    }
+
+    @Test
+    void strcspnJava() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            assertEquals(3L, Cstring.strcspn(arena, "abcdef", "fed"));
+        }
+        assertEquals(3L, Cstring.strcspn("abc", "x"));
     }
 }

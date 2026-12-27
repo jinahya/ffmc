@@ -1,12 +1,18 @@
 package com.github.jinahya.ffmc.locale;
 
 import com.github.jinahya.ffmc.internal.Segments;
+import com.github.jinahya.ffmc.locale.function._F_localeconv;
+import com.github.jinahya.ffmc.locale.function._F_setlocale;
+import com.github.jinahya.ffmc.locale.macro._Values;
+import org.jspecify.annotations.Nullable;
+
 import java.lang.foreign.AddressLayout;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.StructLayout;
 import java.util.Objects;
+import java.util.Optional;
 
 import static com.github.jinahya.ffmc.internal.Segments.requireString;
 
@@ -122,7 +128,7 @@ public final class Locale {
     // ------------------------------------------------------------------------------------------------------- setlocale
 
     private static MemorySegment _setlocale(final int category, final MemorySegment locale) throws Throwable {
-        return Segments.borrowedString((MemorySegment) _F_setlocale.HANDLE.invokeExact(category, locale));
+        return (MemorySegment) _F_setlocale.HANDLE.invokeExact(category, locale);
     }
 
     /**
@@ -158,23 +164,47 @@ public final class Locale {
     }
 
     /**
-     * Selects the specified portion of the program's locale using C's {@code setlocale}.
+     * Selects the specified portion of the program's locale using C's {@code setlocale}, and returns the name of the
+     * new locale as a string.
      * <p>
-     * See {@link #setlocale(int, MemorySegment)}; query with {@link MemorySegment#NULL} there.
+     * See {@link #setlocale(int, MemorySegment)}; query with {@link MemorySegment#NULL} there. The name is copied into
+     * the returned string, so a later call of {@code setlocale}, which may overwrite C's string, does not change it.
      *
      * @param arena    an arena for allocating the native copy of {@code locale}.
      * @param category the category; one of {@link Macro}'s, e.g. {@link Macro#LC_ALL() LC_ALL()}.
      * @param locale   the name of the locale, e.g. {@code "C"} or {@code ""}; encoded as UTF-8.
-     * @return a segment, readable with {@link MemorySegment#getString(long) getString(0)}, holding the name of the new
-     *         locale of {@code category}, valid until the next call of {@code setlocale}; or
-     *         {@link MemorySegment#NULL} if the selection cannot be honored, in which case the locale is not changed.
+     * @return the name of the new locale of {@code category}; or {@code null} if the selection cannot be honored, in
+     *         which case the locale is not changed.
      * @throws Throwable if the invocation fails.
      */
-    public static MemorySegment setlocale(final Arena arena, final int category, final String locale)
+    public static @Nullable String setlocale(final Arena arena, final int category, final String locale)
             throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(locale, "locale is null");
-        return _setlocale(category, Segments.allocateString(arena, locale));
+        return Optional.of(_setlocale(category, arena.allocateFrom(locale)))
+                .filter(v -> !v.equals(MemorySegment.NULL))
+                .map(v -> v.getString(0L))
+                .orElse(null);
+    }
+
+    /**
+     * Selects the specified portion of the program's locale using C's {@code setlocale}, and returns the name of the
+     * new locale as a string.
+     * <p>
+     * The name of the locale is copied into a temporary arena, freed before this method returns. See
+     * {@link #setlocale(Arena, int, String)}.
+     *
+     * @param category the category; one of {@link Macro}'s, e.g. {@link Macro#LC_ALL() LC_ALL()}.
+     * @param locale   the name of the locale, e.g. {@code "C"} or {@code ""}; encoded as UTF-8.
+     * @return the name of the new locale of {@code category}; or {@code null} if the selection cannot be honored, in
+     *         which case the locale is not changed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String setlocale(final int category, final String locale) throws Throwable {
+        Objects.requireNonNull(locale, "locale is null");
+        try (var arena = Arena.ofConfined()) {
+            return setlocale(arena, category, locale);
+        }
     }
 
     // ----------------------------------------------------------------------------------------------------------- lconv
@@ -229,11 +259,11 @@ public final class Locale {
     }
 
     /**
-     * Returns a read-only view of a string or grouping field through its terminating zero byte.
-     * The same lifetime restrictions as for {@link #localeconv()} apply.
+     * Returns a string or grouping field, readable with {@link MemorySegment#getString(long) getString(0)}; it must not
+     * be modified. The same lifetime restrictions as for {@link #localeconv()} apply.
      *
      * @param name the name of a pointer member of {@code struct lconv}.
-     * @return the current bytes of that member.
+     * @return a segment pointing at the null-terminated bytes of that member.
      * @throws IllegalArgumentException if the name does not identify a pointer member.
      * @throws Throwable if the invocation fails.
      */
@@ -243,7 +273,7 @@ public final class Locale {
         if (!(layout.select(path) instanceof AddressLayout)) {
             throw new IllegalArgumentException("not a pointer member: " + name);
         }
-        return Segments.borrowedString(localeconv().get(Segments.C_STRING, layout.byteOffset(path)));
+        return localeconv().get(Segments.C_STRING, layout.byteOffset(path));
     }
 
     // -----------------------------------------------------------------------------------------------------------------

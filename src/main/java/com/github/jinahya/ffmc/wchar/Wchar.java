@@ -3,6 +3,61 @@ package com.github.jinahya.ffmc.wchar;
 import com.github.jinahya.ffmc.internal.Handles;
 import com.github.jinahya.ffmc.internal.Segments;
 import com.github.jinahya.ffmc.stddef.Stddef;
+import com.github.jinahya.ffmc.wchar.function._F_btowc;
+import com.github.jinahya.ffmc.wchar.function._F_fgetwc;
+import com.github.jinahya.ffmc.wchar.function._F_fgetws;
+import com.github.jinahya.ffmc.wchar.function._F_fputwc;
+import com.github.jinahya.ffmc.wchar.function._F_fputws;
+import com.github.jinahya.ffmc.wchar.function._F_fwide;
+import com.github.jinahya.ffmc.wchar.function._F_fwprintf;
+import com.github.jinahya.ffmc.wchar.function._F_fwscanf;
+import com.github.jinahya.ffmc.wchar.function._F_getwc;
+import com.github.jinahya.ffmc.wchar.function._F_getwchar;
+import com.github.jinahya.ffmc.wchar.function._F_mbrlen;
+import com.github.jinahya.ffmc.wchar.function._F_mbrtowc;
+import com.github.jinahya.ffmc.wchar.function._F_mbsinit;
+import com.github.jinahya.ffmc.wchar.function._F_mbsrtowcs;
+import com.github.jinahya.ffmc.wchar.function._F_putwc;
+import com.github.jinahya.ffmc.wchar.function._F_putwchar;
+import com.github.jinahya.ffmc.wchar.function._F_swprintf;
+import com.github.jinahya.ffmc.wchar.function._F_swscanf;
+import com.github.jinahya.ffmc.wchar.function._F_ungetwc;
+import com.github.jinahya.ffmc.wchar.function._F_wcrtomb;
+import com.github.jinahya.ffmc.wchar.function._F_wcscat;
+import com.github.jinahya.ffmc.wchar.function._F_wcschr;
+import com.github.jinahya.ffmc.wchar.function._F_wcscmp;
+import com.github.jinahya.ffmc.wchar.function._F_wcscoll;
+import com.github.jinahya.ffmc.wchar.function._F_wcscpy;
+import com.github.jinahya.ffmc.wchar.function._F_wcscspn;
+import com.github.jinahya.ffmc.wchar.function._F_wcsftime;
+import com.github.jinahya.ffmc.wchar.function._F_wcslen;
+import com.github.jinahya.ffmc.wchar.function._F_wcsncat;
+import com.github.jinahya.ffmc.wchar.function._F_wcsncmp;
+import com.github.jinahya.ffmc.wchar.function._F_wcsncpy;
+import com.github.jinahya.ffmc.wchar.function._F_wcspbrk;
+import com.github.jinahya.ffmc.wchar.function._F_wcsrchr;
+import com.github.jinahya.ffmc.wchar.function._F_wcsrtombs;
+import com.github.jinahya.ffmc.wchar.function._F_wcsspn;
+import com.github.jinahya.ffmc.wchar.function._F_wcsstr;
+import com.github.jinahya.ffmc.wchar.function._F_wcstod;
+import com.github.jinahya.ffmc.wchar.function._F_wcstof;
+import com.github.jinahya.ffmc.wchar.function._F_wcstok;
+import com.github.jinahya.ffmc.wchar.function._F_wcstol;
+import com.github.jinahya.ffmc.wchar.function._F_wcstoll;
+import com.github.jinahya.ffmc.wchar.function._F_wcstoul;
+import com.github.jinahya.ffmc.wchar.function._F_wcstoull;
+import com.github.jinahya.ffmc.wchar.function._F_wcsxfrm;
+import com.github.jinahya.ffmc.wchar.function._F_wctob;
+import com.github.jinahya.ffmc.wchar.function._F_wmemchr;
+import com.github.jinahya.ffmc.wchar.function._F_wmemcmp;
+import com.github.jinahya.ffmc.wchar.function._F_wmemcpy;
+import com.github.jinahya.ffmc.wchar.function._F_wmemmove;
+import com.github.jinahya.ffmc.wchar.function._F_wmemset;
+import com.github.jinahya.ffmc.wchar.function._F_wprintf;
+import com.github.jinahya.ffmc.wchar.function._F_wscanf;
+import com.github.jinahya.ffmc.wchar.macro._Values;
+import com.github.jinahya.ffmc.wchar.type._T_wint_t;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.Linker;
@@ -14,6 +69,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import static com.github.jinahya.ffmc.internal.Segments.requireBytes;
 import static com.github.jinahya.ffmc.internal.Segments.requireScanfArgs;
@@ -442,29 +498,51 @@ public final class Wchar {
     }
 
     /**
-     * Writes output, under control of the specified wide format, to the specified stream using C's {@code fwprintf}.
+     * Writes output, under control of the specified format, to the specified stream using C's {@code fwprintf}.
      * <p>
      * See {@link #wprintf(Arena, String, Object...) wprintf} for how {@code args} are passed. A stream has an
      * orientation; once wide-oriented (e.g. by this function), byte output functions such as {@code fprintf} fail on
      * it, and vice versa.
      *
      * @param arena  an arena for allocating the native copy of {@code format}.
-     * @param stream a {@code FILE *}; must not be {@link MemorySegment#NULL}.
-     * @param format the format; see {@link #allocateFrom(Arena, String)}.
+     * @param stream a {@code FILE *}.
+     * @param format the format; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
      * @param args   the arguments for {@code format}.
      * @return the number of wide characters written, or a negative value on an output or encoding error.
-     * @throws IllegalArgumentException if {@code stream} is {@link MemorySegment#NULL}, or an argument is of an
-     *                                  unsupported type.
+     * @throws IllegalArgumentException if an argument is of an unsupported type.
      * @throws Throwable                if the invocation fails.
      */
     public static int fwprintf(final Arena arena, final MemorySegment stream, final String format,
                                final Object... args)
             throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
-        requireStream(stream);
+        Objects.requireNonNull(stream, "stream is null");
         Objects.requireNonNull(format, "format is null");
         Objects.requireNonNull(args, "args is null");
         return _fwprintf(stream, allocateFrom(arena, format), args);
+    }
+
+    /**
+     * Writes output, under control of the specified format, to the specified stream using C's {@code fwprintf}.
+     * <p>
+     * The format is copied into a temporary arena, freed before this method returns. See
+     * {@link #fwprintf(Arena, MemorySegment, String, Object...)}.
+     *
+     * @param stream a {@code FILE *}.
+     * @param format the format; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param args   the arguments for {@code format}.
+     * @return the number of wide characters written, or a negative value on an output or encoding error.
+     * @throws IllegalArgumentException if an argument is of an unsupported type.
+     * @throws Throwable                if the invocation fails.
+     */
+    public static int fwprintf(final MemorySegment stream, final String format, final Object... args)
+            throws Throwable {
+        Objects.requireNonNull(stream, "stream is null");
+        Objects.requireNonNull(format, "format is null");
+        Objects.requireNonNull(args, "args is null");
+        try (var arena = Arena.ofConfined()) {
+            return fwprintf(arena, stream, format, args);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -556,33 +634,56 @@ public final class Wchar {
     }
 
     /**
-     * Writes output, under control of the specified wide format, into the specified array of not more than {@code n}
-     * wide characters, including a terminating null wide character, which is always added (unless {@code n} is zero),
-     * using C's {@code swprintf}.
+     * Formats the specified arguments, under control of the specified format, into a string of fewer than {@code n}
+     * wide characters using C's {@code swprintf}.
      * <p>
-     * See {@link #wprintf(Arena, String, Object...) wprintf} for how {@code args} are passed. Unlike
-     * {@code snprintf}, {@code swprintf} does not count the output that does not fit; it returns a negative value.
+     * An array of {@code n} wide characters is allocated in {@code arena} and passed as {@code s}. See
+     * {@link #wprintf(Arena, String, Object...) wprintf} for how {@code args} are passed. Unlike {@code snprintf},
+     * {@code swprintf} does not count the output that does not fit, so the needed size cannot be queried; the caller
+     * gives {@code n}, as in C.
      *
-     * @param arena  an arena for allocating the native copy of {@code format}.
-     * @param s      the array to write into; at least {@code n} wide characters.
+     * @param arena  an arena for allocating the array, and the native copy of {@code format}.
      * @param n      the maximum number of wide characters to write, including the terminating null wide character.
-     * @param format the format; see {@link #allocateFrom(Arena, String)}.
+     * @param format the format; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
      * @param args   the arguments for {@code format}.
-     * @return the number of wide characters written, not counting the terminating null wide character; or a negative
-     *         value on an encoding error, or if {@code n} or more wide characters were requested to be written.
-     * @throws IllegalArgumentException if {@code n} is not a valid {@code size_t}; if {@code s} is
-     *                                  {@link MemorySegment#NULL}, smaller than {@code n} wide characters, or
-     *                                  read-only; or if an argument is of an unsupported type.
+     * @return the formatted string, decoded as described in {@link #getString(MemorySegment)}; or {@code null} if C's
+     *         {@code swprintf} returns a negative value: on an encoding error, or if {@code n} or more wide characters
+     *         were requested to be written.
+     * @throws IllegalArgumentException if {@code n} is negative, or an argument is of an unsupported type.
      * @throws Throwable                if the invocation fails.
      */
-    public static int swprintf(final Arena arena, final MemorySegment s, final long n, final String format,
-                               final Object... args)
+    public static @Nullable String swprintf(final Arena arena, final long n, final String format,
+                                            final Object... args)
             throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
-        checkSwprintf(s, n);
         Objects.requireNonNull(format, "format is null");
         Objects.requireNonNull(args, "args is null");
-        return _swprintf(s, n, allocateFrom(arena, format), args);
+        final var s = arena.allocate(Handles.WCHAR_T, n);
+        final int result = _swprintf(s, n, allocateFrom(arena, format), args);
+        return result < 0 ? null : getString(s);
+    }
+
+    /**
+     * Formats the specified arguments, under control of the specified format, into a string of fewer than {@code n}
+     * wide characters using C's {@code swprintf}.
+     * <p>
+     * The array and the format are allocated in a temporary arena, freed before this method returns. See
+     * {@link #swprintf(Arena, long, String, Object...)}.
+     *
+     * @param n      the maximum number of wide characters to write, including the terminating null wide character.
+     * @param format the format; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param args   the arguments for {@code format}.
+     * @return the formatted string; or {@code null} if C's {@code swprintf} returns a negative value.
+     * @throws IllegalArgumentException if {@code n} is negative, or an argument is of an unsupported type.
+     * @throws Throwable                if the invocation fails.
+     */
+    public static @Nullable String swprintf(final long n, final String format, final Object... args)
+            throws Throwable {
+        Objects.requireNonNull(format, "format is null");
+        Objects.requireNonNull(args, "args is null");
+        try (var arena = Arena.ofConfined()) {
+            return swprintf(arena, n, format, args);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -656,7 +757,7 @@ public final class Wchar {
     }
 
     /**
-     * Writes output, under control of the specified wide format, to {@code stdout} using C's {@code wprintf}.
+     * Writes output, under control of the specified format, to {@code stdout} using C's {@code wprintf}.
      * <p>
      * Each argument is passed as C's default argument promotions would pass it (see
      * {@link com.github.jinahya.ffmc.stdio.Stdio#printf(Arena, String, Object...) Stdio.printf}):
@@ -671,7 +772,7 @@ public final class Wchar {
      * it, such as {@code printf} and {@code puts}, fail; and it fails if {@code stdout} is already byte-oriented.
      *
      * @param arena  an arena for allocating the native copy of {@code format}.
-     * @param format the format; see {@link #allocateFrom(Arena, String)}.
+     * @param format the format; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
      * @param args   the arguments for {@code format}.
      * @return the number of wide characters written, or a negative value on an output or encoding error.
      * @throws IllegalArgumentException if an argument is of an unsupported type.
@@ -682,6 +783,26 @@ public final class Wchar {
         Objects.requireNonNull(format, "format is null");
         Objects.requireNonNull(args, "args is null");
         return _wprintf(allocateFrom(arena, format), args);
+    }
+
+    /**
+     * Writes output, under control of the specified format, to {@code stdout} using C's {@code wprintf}.
+     * <p>
+     * The format is copied into a temporary arena, freed before this method returns. See
+     * {@link #wprintf(Arena, String, Object...)}.
+     *
+     * @param format the format; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param args   the arguments for {@code format}.
+     * @return the number of wide characters written, or a negative value on an output or encoding error.
+     * @throws IllegalArgumentException if an argument is of an unsupported type.
+     * @throws Throwable                if the invocation fails.
+     */
+    public static int wprintf(final String format, final Object... args) throws Throwable {
+        Objects.requireNonNull(format, "format is null");
+        Objects.requireNonNull(args, "args is null");
+        try (var arena = Arena.ofConfined()) {
+            return wprintf(arena, format, args);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -778,6 +899,52 @@ public final class Wchar {
         return _fgetws(s, n, requireStream(stream));
     }
 
+    /**
+     * Reads at most {@code n - 1} wide characters, up to and including a new-line wide character, from the specified
+     * stream using C's {@code fgetws}, and returns them as a string.
+     * <p>
+     * An array of {@code n} wide characters is allocated in {@code arena} and passed as {@code s}.
+     *
+     * @param arena  an arena for allocating the array.
+     * @param n      the size of the array, in wide characters.
+     * @param stream a {@code FILE *}.
+     * @return the wide characters read, decoded as described in {@link #getString(MemorySegment)}; or {@code null} if
+     *         C's {@code fgetws} returns {@code NULL}: end-of-file was met before any wide character was read, or a
+     *         read or encoding error occurred.
+     * @throws IllegalArgumentException if {@code n} is negative.
+     * @throws Throwable                if the invocation fails.
+     */
+    public static @Nullable String fgetws(final Arena arena, final int n, final MemorySegment stream)
+            throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(stream, "stream is null");
+        final var s = arena.allocate(Handles.WCHAR_T, n);
+        return Optional.of(_fgetws(s, n, stream))
+                .filter(v -> !v.equals(MemorySegment.NULL))
+                .map(v -> getString(s))
+                .orElse(null);
+    }
+
+    /**
+     * Reads at most {@code n - 1} wide characters, up to and including a new-line wide character, from the specified
+     * stream using C's {@code fgetws}, and returns them as a string.
+     * <p>
+     * The array is allocated in a temporary arena, freed before this method returns. See
+     * {@link #fgetws(Arena, int, MemorySegment)}.
+     *
+     * @param n      the size of the array, in wide characters.
+     * @param stream a {@code FILE *}.
+     * @return the wide characters read; or {@code null} if C's {@code fgetws} returns {@code NULL}.
+     * @throws IllegalArgumentException if {@code n} is negative.
+     * @throws Throwable                if the invocation fails.
+     */
+    public static @Nullable String fgetws(final int n, final MemorySegment stream) throws Throwable {
+        Objects.requireNonNull(stream, "stream is null");
+        try (var arena = Arena.ofConfined()) {
+            return fgetws(arena, n, stream);
+        }
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
 
     private static int _fputwc(final int c, final MemorySegment stream) throws Throwable {
@@ -825,17 +992,34 @@ public final class Wchar {
      * Writes the specified string to the specified stream using C's {@code fputws}.
      *
      * @param arena  an arena for allocating the native copy of {@code s}.
-     * @param s      the string; see {@link #allocateFrom(Arena, String)}.
-     * @param stream a {@code FILE *}; must not be {@link MemorySegment#NULL}.
+     * @param s      the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param stream a {@code FILE *}.
      * @return a non-negative value on success; or {@code EOF} on a write or encoding error.
-     * @throws IllegalArgumentException if {@code stream} is {@link MemorySegment#NULL}.
-     * @throws Throwable                if the invocation fails.
+     * @throws Throwable if the invocation fails.
      */
     public static int fputws(final Arena arena, final String s, final MemorySegment stream) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(s, "s is null");
-        requireStream(stream);
+        Objects.requireNonNull(stream, "stream is null");
         return _fputws(allocateFrom(arena, s), stream);
+    }
+
+    /**
+     * Writes the specified string to the specified stream using C's {@code fputws}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns.
+     *
+     * @param s      the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param stream a {@code FILE *}.
+     * @return a non-negative value on success; or {@code EOF} on a write or encoding error.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int fputws(final String s, final MemorySegment stream) throws Throwable {
+        Objects.requireNonNull(s, "s is null");
+        Objects.requireNonNull(stream, "stream is null");
+        try (var arena = Arena.ofConfined()) {
+            return fputws(arena, s, stream);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1025,6 +1209,39 @@ public final class Wchar {
         return _wcstod(nptr, endptr, requireCaptureState(state));
     }
 
+    /**
+     * Converts the initial portion of the specified string to a {@code double} using C's {@code wcstod}.
+     * <p>
+     * {@code endptr} is passed as {@code NULL}. See {@link #wcstod(MemorySegment, MemorySegment)}.
+     *
+     * @param arena an arena for allocating the native copy of {@code nptr}.
+     * @param nptr  the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return the converted value; or {@code 0.0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static double wcstod(final Arena arena, final String nptr) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(nptr, "nptr is null");
+        return _wcstod(allocateFrom(arena, nptr), MemorySegment.NULL);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code double} using C's {@code wcstod}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns; {@code endptr} is passed as
+     * {@code NULL}.
+     *
+     * @param nptr the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return the converted value; or {@code 0.0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static double wcstod(final String nptr) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcstod(arena, nptr);
+        }
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
 
     private static float _wcstof(final MemorySegment nptr, final MemorySegment endptr) throws Throwable {
@@ -1076,6 +1293,39 @@ public final class Wchar {
             throws Throwable {
         checkWcsto(nptr, endptr);
         return _wcstof(nptr, endptr, requireCaptureState(state));
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code float} using C's {@code wcstof}.
+     * <p>
+     * {@code endptr} is passed as {@code NULL}. See {@link #wcstof(MemorySegment, MemorySegment)}.
+     *
+     * @param arena an arena for allocating the native copy of {@code nptr}.
+     * @param nptr  the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return the converted value; or {@code 0.0f} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static float wcstof(final Arena arena, final String nptr) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(nptr, "nptr is null");
+        return _wcstof(allocateFrom(arena, nptr), MemorySegment.NULL);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code float} using C's {@code wcstof}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns; {@code endptr} is passed as
+     * {@code NULL}.
+     *
+     * @param nptr the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return the converted value; or {@code 0.0f} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static float wcstof(final String nptr) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcstof(arena, nptr);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1143,6 +1393,43 @@ public final class Wchar {
         return _wcstol(nptr, endptr, base, requireCaptureState(state));
     }
 
+    /**
+     * Converts the initial portion of the specified string to a {@code long int} using C's {@code wcstol}.
+     * <p>
+     * {@code endptr} is passed as {@code NULL}. See {@link #wcstol(MemorySegment, MemorySegment, int)}.
+     *
+     * @param arena an arena for allocating the native copy of {@code nptr}.
+     * @param nptr  the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
+     *              {@code 36}.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wcstol(final Arena arena, final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(nptr, "nptr is null");
+        return _wcstol(allocateFrom(arena, nptr), MemorySegment.NULL, base);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code long int} using C's {@code wcstol}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns; {@code endptr} is passed as
+     * {@code NULL}.
+     *
+     * @param nptr the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
+     *             {@code 36}.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wcstol(final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcstol(arena, nptr, base);
+        }
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
 
     private static long _wcstoll(final MemorySegment nptr, final MemorySegment endptr, final int base)
@@ -1201,6 +1488,43 @@ public final class Wchar {
             throws Throwable {
         checkWcsto(nptr, endptr);
         return _wcstoll(nptr, endptr, base, requireCaptureState(state));
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code long long int} using C's {@code wcstoll}.
+     * <p>
+     * {@code endptr} is passed as {@code NULL}. See {@link #wcstoll(MemorySegment, MemorySegment, int)}.
+     *
+     * @param arena an arena for allocating the native copy of {@code nptr}.
+     * @param nptr  the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
+     *              {@code 36}.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wcstoll(final Arena arena, final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(nptr, "nptr is null");
+        return _wcstoll(allocateFrom(arena, nptr), MemorySegment.NULL, base);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code long long int} using C's {@code wcstoll}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns; {@code endptr} is passed as
+     * {@code NULL}.
+     *
+     * @param nptr the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
+     *             {@code 36}.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wcstoll(final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcstoll(arena, nptr, base);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1264,6 +1588,43 @@ public final class Wchar {
         return _wcstoul(nptr, endptr, base, requireCaptureState(state));
     }
 
+    /**
+     * Converts the initial portion of the specified string to an {@code unsigned long int} using C's {@code wcstoul}.
+     * <p>
+     * {@code endptr} is passed as {@code NULL}. See {@link #wcstoul(MemorySegment, MemorySegment, int)}.
+     *
+     * @param arena an arena for allocating the native copy of {@code nptr}.
+     * @param nptr  the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
+     *              {@code 36}.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wcstoul(final Arena arena, final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(nptr, "nptr is null");
+        return _wcstoul(allocateFrom(arena, nptr), MemorySegment.NULL, base);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to an {@code unsigned long int} using C's {@code wcstoul}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns; {@code endptr} is passed as
+     * {@code NULL}.
+     *
+     * @param nptr the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
+     *             {@code 36}.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wcstoul(final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcstoul(arena, nptr, base);
+        }
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
 
     private static long _wcstoull(final MemorySegment nptr, final MemorySegment endptr, final int base)
@@ -1323,6 +1684,47 @@ public final class Wchar {
             throws Throwable {
         checkWcsto(nptr, endptr);
         return _wcstoull(nptr, endptr, base, requireCaptureState(state));
+    }
+
+    /**
+     * Converts the initial portion of the specified string to an {@code unsigned long long int} using C's
+     * {@code wcstoull}.
+     * <p>
+     * {@code endptr} is passed as {@code NULL}. See {@link #wcstoull(MemorySegment, MemorySegment, int)}.
+     *
+     * @param arena an arena for allocating the native copy of {@code nptr}.
+     * @param nptr  the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
+     *              {@code 36}.
+     * @return the converted value, as an unsigned {@code long}; or {@code 0} if no
+     *         conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wcstoull(final Arena arena, final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(nptr, "nptr is null");
+        return _wcstoull(allocateFrom(arena, nptr), MemorySegment.NULL, base);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to an {@code unsigned long long int} using C's
+     * {@code wcstoull}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns; {@code endptr} is passed as
+     * {@code NULL}.
+     *
+     * @param nptr the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
+     *             {@code 36}.
+     * @return the converted value, as an unsigned {@code long}; or {@code 0} if no
+     *         conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wcstoull(final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcstoull(arena, nptr, base);
+        }
     }
 
     // ---------------------------------------------------------------------------------- 7.31.4.2 wide string copying
@@ -1532,6 +1934,42 @@ public final class Wchar {
         return _wcscmp(requireWideString(s1, "s1"), requireWideString(s2, "s2"));
     }
 
+    /**
+     * Compares the specified strings, as wide strings of values of {@code wchar_t}, using C's {@code wcscmp}.
+     *
+     * @param arena an arena for allocating the native copies of {@code s1} and {@code s2}.
+     * @param s1    the first string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param s2    the second string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return an integer greater than, equal to, or less than zero, as {@code s1} is greater than, equal to, or less
+     *         than {@code s2}; only the sign is meaningful.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int wcscmp(final Arena arena, final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        return _wcscmp(allocateFrom(arena, s1), allocateFrom(arena, s2));
+    }
+
+    /**
+     * Compares the specified strings, as wide strings of values of {@code wchar_t}, using C's {@code wcscmp}.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s1 the first string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param s2 the second string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return an integer greater than, equal to, or less than zero, as {@code s1} is greater than, equal to, or less
+     *         than {@code s2}; only the sign is meaningful.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int wcscmp(final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcscmp(arena, s1, s2);
+        }
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
 
     private static int _wcscoll(final MemorySegment s1, final MemorySegment s2) throws Throwable {
@@ -1556,12 +1994,12 @@ public final class Wchar {
     }
 
     /**
-     * Compares the specified strings, both interpreted as appropriate to the {@code LC_COLLATE} category of the
-     * current C locale, using C's {@code wcscoll}.
+     * Compares the specified strings, both interpreted as appropriate to the
+     * {@code LC_COLLATE} category of the current C locale, using C's {@code wcscoll}.
      *
      * @param arena an arena for allocating the native copies of {@code s1} and {@code s2}.
-     * @param s1    the first string; see {@link #allocateFrom(Arena, String)}.
-     * @param s2    the second string; see {@link #allocateFrom(Arena, String)}.
+     * @param s1    the first string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param s2    the second string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
      * @return an integer greater than, equal to, or less than zero, as {@code s1} is greater than, equal to, or less
      *         than {@code s2} in the current locale; only the sign is meaningful.
      * @throws Throwable if the invocation fails.
@@ -1571,6 +2009,26 @@ public final class Wchar {
         Objects.requireNonNull(s1, "s1 is null");
         Objects.requireNonNull(s2, "s2 is null");
         return _wcscoll(allocateFrom(arena, s1), allocateFrom(arena, s2));
+    }
+
+    /**
+     * Compares the specified strings, both interpreted as appropriate to the
+     * {@code LC_COLLATE} category of the current C locale, using C's {@code wcscoll}.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s1 the first string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param s2 the second string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return an integer greater than, equal to, or less than zero, as {@code s1} is greater than, equal to, or less
+     *         than {@code s2} in the current locale; only the sign is meaningful.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int wcscoll(final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcscoll(arena, s1, s2);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1600,6 +2058,44 @@ public final class Wchar {
         wcsnlen(s1, n, "s1");
         wcsnlen(s2, n, "s2");
         return _wcsncmp(s1, s2, n);
+    }
+
+    /**
+     * Compares not more than {@code n} wide characters, up to the first null wide character, of the
+     * specified strings using C's {@code wcsncmp}.
+     *
+     * @param arena an arena for allocating the native copies of {@code s1} and {@code s2}.
+     * @param s1    the first string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param s2    the second string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param n     the maximum number of wide characters to compare.
+     * @return an integer greater than, equal to, or less than zero; only the sign is meaningful.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int wcsncmp(final Arena arena, final String s1, final String s2, final long n) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        return _wcsncmp(allocateFrom(arena, s1), allocateFrom(arena, s2), n);
+    }
+
+    /**
+     * Compares not more than {@code n} wide characters, up to the first null wide character, of the
+     * specified strings using C's {@code wcsncmp}.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s1 the first string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param s2 the second string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param n  the maximum number of wide characters to compare.
+     * @return an integer greater than, equal to, or less than zero; only the sign is meaningful.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int wcsncmp(final String s1, final String s2, final long n) throws Throwable {
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcsncmp(arena, s1, s2, n);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1639,6 +2135,48 @@ public final class Wchar {
         final long length = length(s2, "s2");
         requireDisjoint(s1, bytes, s2, (length + 1L) * WCHAR_BYTES);
         return _wcsxfrm(s1, s2, n);
+    }
+
+    /**
+     * Transforms the specified string using C's {@code wcsxfrm}, and returns the transformation as a string;
+     * {@code wcscmp} of two transformed wide strings orders them as {@code wcscoll} orders the original ones.
+     * <p>
+     * C's {@code wcsxfrm} is called first with {@code NULL} and {@code 0} for the length of the transformation, then
+     * with an array of that length plus one, allocated in {@code arena}. The transformation is decoded as described
+     * in {@link #getString(MemorySegment)}; a C library may put values that are not Unicode scalar values into it,
+     * which are replaced with {@code U+FFFD}, so comparing the results of this method is not guaranteed to order the
+     * original strings as {@code wcscoll} does.
+     *
+     * @param arena an arena for allocating the array, and the native copy of {@code s2}.
+     * @param s2    the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return the transformation.
+     * @throws Throwable if the invocation fails.
+     */
+    public static String wcsxfrm(final Arena arena, final String s2) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        final var string = allocateFrom(arena, s2);
+        final long n = _wcsxfrm(MemorySegment.NULL, string, 0L) + 1L;
+        final var s1 = arena.allocate(Handles.WCHAR_T, n);
+        _wcsxfrm(s1, string, n);
+        return getString(s1);
+    }
+
+    /**
+     * Transforms the specified string using C's {@code wcsxfrm}, and returns the transformation as a string.
+     * <p>
+     * The string and the array are allocated in a temporary arena, freed before this method returns. See
+     * {@link #wcsxfrm(Arena, String)}.
+     *
+     * @param s2 the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return the transformation.
+     * @throws Throwable if the invocation fails.
+     */
+    public static String wcsxfrm(final String s2) throws Throwable {
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcsxfrm(arena, s2);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1690,6 +2228,45 @@ public final class Wchar {
         return _wcschr(requireWideString(s, "s"), c);
     }
 
+    /**
+     * Locates the first occurrence of the specified wide character in the specified string using C's
+     * {@code wcschr}, and returns the rest of the string from it.
+     *
+     * @param arena an arena for allocating the native copy of {@code s}.
+     * @param s     the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param c     the wide character to locate; {@code 0} locates the terminating null wide character.
+     * @return the part of {@code s} from the located wide character to its end (the empty string for a located
+     *         terminating null wide character); or {@code null} if not found.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String wcschr(final Arena arena, final String s, final int c) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s, "s is null");
+        final var string = allocateFrom(arena, s);
+        return Optional.of(_wcschr(string, c))
+                .filter(v -> !v.equals(MemorySegment.NULL))
+                .map(v -> getString(string.asSlice(v.address() - string.address())))
+                .orElse(null);
+    }
+
+    /**
+     * Locates the first occurrence of the specified wide character in the specified string using C's
+     * {@code wcschr}, and returns the rest of the string from it.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns.
+     *
+     * @param s the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param c the wide character to locate; {@code 0} locates the terminating null wide character.
+     * @return the part of {@code s} from the located wide character to its end; or {@code null} if not found.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String wcschr(final String s, final int c) throws Throwable {
+        Objects.requireNonNull(s, "s is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcschr(arena, s, c);
+        }
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
 
     private static long _wcscspn(final MemorySegment s1, final MemorySegment s2) throws Throwable {
@@ -1710,6 +2287,42 @@ public final class Wchar {
      */
     public static long wcscspn(final MemorySegment s1, final MemorySegment s2) throws Throwable {
         return _wcscspn(requireWideString(s1, "s1"), requireWideString(s2, "s2"));
+    }
+
+    /**
+     * Computes the length of the maximum initial segment of {@code s1} which consists entirely
+     * of wide characters not from {@code s2} using C's {@code wcscspn}.
+     *
+     * @param arena an arena for allocating the native copies of {@code s1} and {@code s2}.
+     * @param s1    the string to span; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param s2    the set of wide characters; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return the length of the segment, in wide characters.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wcscspn(final Arena arena, final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        return _wcscspn(allocateFrom(arena, s1), allocateFrom(arena, s2));
+    }
+
+    /**
+     * Computes the length of the maximum initial segment of {@code s1} which consists entirely
+     * of wide characters not from {@code s2} using C's {@code wcscspn}.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s1 the string to span; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param s2 the set of wide characters; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return the length of the segment, in wide characters.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wcscspn(final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcscspn(arena, s1, s2);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1736,6 +2349,50 @@ public final class Wchar {
         return _wcspbrk(requireWideString(s1, "s1"), requireWideString(s2, "s2"));
     }
 
+    /**
+     * Locates the first occurrence in {@code s1} of any wide character of {@code s2} using C's {@code wcspbrk},
+     * and returns the rest of {@code s1} from it.
+     *
+     * @param arena an arena for allocating the native copies of {@code s1} and {@code s2}.
+     * @param s1    the string to search; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param s2    the wide characters to locate; encoded as a wide string, see
+     *              {@link #allocateFrom(Arena, String)}.
+     * @return the part of {@code s1} from the located wide character to its end; or {@code null} if no wide
+     *         character of {@code s2} occurs in {@code s1}.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String wcspbrk(final Arena arena, final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        final var string = allocateFrom(arena, s1);
+        return Optional.of(_wcspbrk(string, allocateFrom(arena, s2)))
+                .filter(v -> !v.equals(MemorySegment.NULL))
+                .map(v -> getString(string.asSlice(v.address() - string.address())))
+                .orElse(null);
+    }
+
+    /**
+     * Locates the first occurrence in {@code s1} of any wide character of {@code s2} using C's {@code wcspbrk},
+     * and returns the rest of {@code s1} from it.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s1 the string to search; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param s2 the wide characters to locate; encoded as a wide string, see
+     *           {@link #allocateFrom(Arena, String)}.
+     * @return the part of {@code s1} from the located wide character to its end; or {@code null} if no wide
+     *         character of {@code s2} occurs in {@code s1}.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String wcspbrk(final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcspbrk(arena, s1, s2);
+        }
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
 
     private static MemorySegment _wcsrchr(final MemorySegment s, final int c) throws Throwable {
@@ -1757,6 +2414,45 @@ public final class Wchar {
      */
     public static MemorySegment wcsrchr(final MemorySegment s, final int c) throws Throwable {
         return _wcsrchr(requireWideString(s, "s"), c);
+    }
+
+    /**
+     * Locates the last occurrence of the specified wide character in the specified string using C's
+     * {@code wcsrchr}, and returns the rest of the string from it.
+     *
+     * @param arena an arena for allocating the native copy of {@code s}.
+     * @param s     the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param c     the wide character to locate; {@code 0} locates the terminating null wide character.
+     * @return the part of {@code s} from the located wide character to its end (the empty string for a located
+     *         terminating null wide character); or {@code null} if not found.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String wcsrchr(final Arena arena, final String s, final int c) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s, "s is null");
+        final var string = allocateFrom(arena, s);
+        return Optional.of(_wcsrchr(string, c))
+                .filter(v -> !v.equals(MemorySegment.NULL))
+                .map(v -> getString(string.asSlice(v.address() - string.address())))
+                .orElse(null);
+    }
+
+    /**
+     * Locates the last occurrence of the specified wide character in the specified string using C's
+     * {@code wcsrchr}, and returns the rest of the string from it.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns.
+     *
+     * @param s the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param c the wide character to locate; {@code 0} locates the terminating null wide character.
+     * @return the part of {@code s} from the located wide character to its end; or {@code null} if not found.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String wcsrchr(final String s, final int c) throws Throwable {
+        Objects.requireNonNull(s, "s is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcsrchr(arena, s, c);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1781,6 +2477,42 @@ public final class Wchar {
         return _wcsspn(requireWideString(s1, "s1"), requireWideString(s2, "s2"));
     }
 
+    /**
+     * Computes the length of the maximum initial segment of {@code s1} which consists entirely
+     * of wide characters from {@code s2} using C's {@code wcsspn}.
+     *
+     * @param arena an arena for allocating the native copies of {@code s1} and {@code s2}.
+     * @param s1    the string to span; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param s2    the set of wide characters; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return the length of the segment, in wide characters.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wcsspn(final Arena arena, final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        return _wcsspn(allocateFrom(arena, s1), allocateFrom(arena, s2));
+    }
+
+    /**
+     * Computes the length of the maximum initial segment of {@code s1} which consists entirely
+     * of wide characters from {@code s2} using C's {@code wcsspn}.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s1 the string to span; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param s2 the set of wide characters; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return the length of the segment, in wide characters.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wcsspn(final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcsspn(arena, s1, s2);
+        }
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
 
     private static MemorySegment _wcsstr(final MemorySegment s1, final MemorySegment s2) throws Throwable {
@@ -1803,6 +2535,48 @@ public final class Wchar {
      */
     public static MemorySegment wcsstr(final MemorySegment s1, final MemorySegment s2) throws Throwable {
         return _wcsstr(requireWideString(s1, "s1"), requireWideString(s2, "s2"));
+    }
+
+    /**
+     * Locates the first occurrence in {@code s1} of the sequence of wide characters of {@code s2} using C's
+     * {@code wcsstr}, and returns the rest of {@code s1} from it.
+     *
+     * @param arena an arena for allocating the native copies of {@code s1} and {@code s2}.
+     * @param s1    the string to search; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param s2    the sequence to locate; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return the part of {@code s1} from the located sequence to its end ({@code s1} itself if {@code s2}
+     *         is empty); or {@code null} if not found.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String wcsstr(final Arena arena, final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        final var string = allocateFrom(arena, s1);
+        return Optional.of(_wcsstr(string, allocateFrom(arena, s2)))
+                .filter(v -> !v.equals(MemorySegment.NULL))
+                .map(v -> getString(string.asSlice(v.address() - string.address())))
+                .orElse(null);
+    }
+
+    /**
+     * Locates the first occurrence in {@code s1} of the sequence of wide characters of {@code s2} using C's
+     * {@code wcsstr}, and returns the rest of {@code s1} from it.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s1 the string to search; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param s2 the sequence to locate; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return the part of {@code s1} from the located sequence to its end ({@code s1} itself if {@code s2}
+     *         is empty); or {@code null} if not found.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String wcsstr(final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcsstr(arena, s1, s2);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1904,6 +2678,36 @@ public final class Wchar {
         return _wcslen(requireWideString(s, "s"));
     }
 
+    /**
+     * Computes the length of the specified string, as a wide string, using C's {@code wcslen}.
+     *
+     * @param arena an arena for allocating the native copy of {@code s}.
+     * @param s     the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return the number of wide characters that precede the terminating null wide character.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wcslen(final Arena arena, final String s) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s, "s is null");
+        return _wcslen(allocateFrom(arena, s));
+    }
+
+    /**
+     * Computes the length of the specified string, as a wide string, using C's {@code wcslen}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns.
+     *
+     * @param s the string; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @return the number of wide characters that precede the terminating null wide character.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long wcslen(final String s) throws Throwable {
+        Objects.requireNonNull(s, "s is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcslen(arena, s);
+        }
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
 
     private static MemorySegment _wmemset(final MemorySegment s, final int c, final long n) throws Throwable {
@@ -1974,30 +2778,54 @@ public final class Wchar {
     }
 
     /**
-     * Places wide characters into the specified array, under control of the specified format, from the specified
-     * broken-down time, using C's {@code wcsftime}.
+     * Formats the specified broken-down time, under control of the specified format, into a string of fewer than
+     * {@code maxsize} wide characters using C's {@code wcsftime}.
+     * <p>
+     * An array of {@code maxsize} wide characters is allocated in {@code arena} and passed as {@code s}. C's
+     * {@code wcsftime} returns zero both when the result does not fit and when the result is empty; this method
+     * returns {@code null} in both cases.
      *
-     * @param arena   an arena for allocating the native copy of {@code format}.
-     * @param s       the array to place into; at least {@code maxsize} wide characters.
+     * @param arena   an arena for allocating the array, and the native copy of {@code format}.
      * @param maxsize the maximum number of wide characters to place, including the terminating null wide character.
-     * @param format  the format; see {@link #allocateFrom(Arena, String)}.
-     * @param timeptr a {@code const struct tm *}; at least {@code sizeof(struct tm)} bytes.
-     * @return the number of wide characters placed, not including the terminating null wide character; or zero if
-     *         they do not fit.
-     * @throws IllegalArgumentException      if {@code maxsize} is not a valid {@code size_t}; if {@code s} is
-     *                                       {@link MemorySegment#NULL}, smaller than {@code maxsize} wide characters,
-     *                                       or read-only; or if {@code timeptr} is {@link MemorySegment#NULL} or
-     *                                       smaller than a {@code struct tm}.
-     * @throws UnsupportedOperationException if {@code sizeof(struct tm)} is not known for the current platform.
-     * @throws Throwable                     if the invocation fails.
+     * @param format  the format; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param timeptr a {@code const struct tm *}.
+     * @return the formatted string, decoded as described in {@link #getString(MemorySegment)}; or {@code null} if C's
+     *         {@code wcsftime} returns zero.
+     * @throws IllegalArgumentException if {@code maxsize} is negative.
+     * @throws Throwable                if the invocation fails.
      */
-    public static long wcsftime(final Arena arena, final MemorySegment s, final long maxsize, final String format,
-                                final MemorySegment timeptr)
+    public static @Nullable String wcsftime(final Arena arena, final long maxsize, final String format,
+                                            final MemorySegment timeptr)
             throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
-        checkWcsftime(s, maxsize, timeptr);
         Objects.requireNonNull(format, "format is null");
-        return _wcsftime(s, maxsize, allocateFrom(arena, format), timeptr);
+        Objects.requireNonNull(timeptr, "timeptr is null");
+        final var s = arena.allocate(Handles.WCHAR_T, maxsize);
+        final long result = _wcsftime(s, maxsize, allocateFrom(arena, format), timeptr);
+        return result == 0L ? null : getString(s);
+    }
+
+    /**
+     * Formats the specified broken-down time, under control of the specified format, into a string of fewer than
+     * {@code maxsize} wide characters using C's {@code wcsftime}.
+     * <p>
+     * The array and the format are allocated in a temporary arena, freed before this method returns. See
+     * {@link #wcsftime(Arena, long, String, MemorySegment)}.
+     *
+     * @param maxsize the maximum number of wide characters to place, including the terminating null wide character.
+     * @param format  the format; encoded as a wide string, see {@link #allocateFrom(Arena, String)}.
+     * @param timeptr a {@code const struct tm *}.
+     * @return the formatted string; or {@code null} if C's {@code wcsftime} returns zero.
+     * @throws IllegalArgumentException if {@code maxsize} is negative.
+     * @throws Throwable                if the invocation fails.
+     */
+    public static @Nullable String wcsftime(final long maxsize, final String format, final MemorySegment timeptr)
+            throws Throwable {
+        Objects.requireNonNull(format, "format is null");
+        Objects.requireNonNull(timeptr, "timeptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcsftime(arena, maxsize, format, timeptr);
+        }
     }
 
     // ---------------------------------------------------------- 7.31.6.1 single-byte/wide character conversion

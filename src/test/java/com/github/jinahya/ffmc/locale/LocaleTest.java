@@ -11,6 +11,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -42,16 +44,13 @@ class LocaleTest {
             // copied at once; the next call may overwrite it
             final var saved = Locale.setlocale(Locale.Macro.LC_ALL(), MemorySegment.NULL).getString(0L);
             try {
-                final var set = Locale.setlocale(arena, Locale.Macro.LC_ALL(), "C");
-                assertNotEquals(MemorySegment.NULL, set);
-                assertEquals("C", set.getString(0L));
+                assertEquals("C", Locale.setlocale(arena, Locale.Macro.LC_ALL(), "C"));
+                assertEquals("C", Locale.setlocale(Locale.Macro.LC_NUMERIC(), "C"));
                 assertEquals("C", Locale.setlocale(Locale.Macro.LC_NUMERIC(), MemorySegment.NULL).getString(0L));
                 // the "C" locale's conventions
                 final var lconv = Locale.localeconv();
                 assertTrue(lconv.isReadOnly());
-                assertTrue(Locale.localeconv("decimal_point").isReadOnly());
-                assertEquals(2L, Locale.localeconv("decimal_point").byteSize());
-                assertEquals(1L, Locale.localeconv("grouping").byteSize());
+                assertEquals("", Locale.localeconv("grouping").getString(0L));
                 assertThrows(IllegalArgumentException.class, () -> Locale.localeconv("frac_digits"));
                 assertEquals(Locale.lconv().byteSize(), lconv.byteSize());
                 assertEquals(".", Locale.localeconv("decimal_point").getString(0L));
@@ -69,12 +68,12 @@ class LocaleTest {
                 // an unknown locale is not honored, and the locale is not changed; but musl accepts any name
                 if (com.github.jinahya.ffmc.internal.Libc.current().orElse(null)
                     != com.github.jinahya.ffmc.internal.Libc.MUSL) {
-                    assertEquals(MemorySegment.NULL,
-                                 Locale.setlocale(arena, Locale.Macro.LC_ALL(), "ffmc_SURELY.NOT-A-LOCALE"));
+                    assertNull(Locale.setlocale(arena, Locale.Macro.LC_ALL(), "ffmc_SURELY.NOT-A-LOCALE"));
+                    assertNull(Locale.setlocale(Locale.Macro.LC_ALL(), "ffmc_SURELY.NOT-A-LOCALE"));
                     assertEquals("C", Locale.setlocale(Locale.Macro.LC_ALL(), MemorySegment.NULL).getString(0L));
                 }
             } finally {
-                assertNotEquals(MemorySegment.NULL, Locale.setlocale(arena, Locale.Macro.LC_ALL(), saved));
+                assertNotNull(Locale.setlocale(arena, Locale.Macro.LC_ALL(), saved));
             }
             assertEquals(saved, Locale.setlocale(Locale.Macro.LC_ALL(), MemorySegment.NULL).getString(0L));
         }
@@ -85,8 +84,11 @@ class LocaleTest {
         try (var arena = Arena.ofConfined()) {
             assertThrows(IllegalArgumentException.class,
                          () -> Locale.setlocale(Locale.Macro.LC_ALL(), arena.allocateFrom("C").asSlice(0L, 1L)));
-            assertThrows(NullPointerException.class, () -> Locale.setlocale(Locale.Macro.LC_ALL(), null));
+            assertThrows(NullPointerException.class,
+                         () -> Locale.setlocale(Locale.Macro.LC_ALL(), (MemorySegment) null));
             assertThrows(NullPointerException.class, () -> Locale.setlocale(arena, Locale.Macro.LC_ALL(), null));
+            assertThrows(NullPointerException.class, () -> Locale.setlocale(null, Locale.Macro.LC_ALL(), "C"));
+            assertThrows(NullPointerException.class, () -> Locale.setlocale(Locale.Macro.LC_ALL(), (String) null));
         }
     }
 

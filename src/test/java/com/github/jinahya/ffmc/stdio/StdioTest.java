@@ -13,18 +13,12 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StdioTest {
-
-    @Test
-    void rejectsEmbeddedNul() {
-        try (var arena = Arena.ofConfined()) {
-            assertThrows(IllegalArgumentException.class, () -> Stdio.fopen(arena, "missing\0suffix", "r"));
-            assertThrows(IllegalArgumentException.class, () -> Stdio.sprintf(arena, arena.allocate(8L), "%s", "a\0b"));
-        }
-    }
 
     @Test
     void rejectsInvalidScanDestinations() {
@@ -120,7 +114,6 @@ class StdioTest {
     void fputsRejectsNullStream() {
         try (var arena = Arena.ofConfined()) {
             assertThrows(NullPointerException.class, () -> Stdio.fputs(arena, "", null));
-            assertThrows(IllegalArgumentException.class, () -> Stdio.fputs(arena, "", MemorySegment.NULL));
         }
     }
 
@@ -271,27 +264,53 @@ class StdioTest {
     void snprintfFormatsAndTruncates() throws Throwable {
         try (var arena = Arena.ofConfined()) {
             // "ab=-7;z1099511627776"
-            assertEquals(20, Stdio.snprintf(arena, MemorySegment.NULL, 0L, "%s=%d;%c%lld", "ab", -7, 'z', 1L << 40));
+            final var format = arena.allocateFrom("%s=%d;%c%lld");
+            final var ab = arena.allocateFrom("ab");
+            assertEquals(20, Stdio.snprintf(MemorySegment.NULL, 0L, format, ab, -7, 'z', 1L << 40));
             final var s = arena.allocate(8L);
-            assertEquals(20, Stdio.snprintf(arena, s, 8L, "%s=%d;%c%lld", "ab", -7, 'z', 1L << 40));
+            assertEquals(20, Stdio.snprintf(s, 8L, format, ab, -7, 'z', 1L << 40));
             assertEquals("ab=-7;z", s.getString(0L)); // truncated to n - 1 bytes
-            assertEquals(4, Stdio.snprintf(arena, s, 8L, "%.2f", 3.14159f));
+            assertEquals(4, Stdio.snprintf(s, 8L, arena.allocateFrom("%.2f"), 3.14159f));
             assertEquals("3.14", s.getString(0L));
-            assertEquals(5, Stdio.snprintf(arena, s, 8L, "plain")); // no variadic arguments
+            assertEquals(5, Stdio.snprintf(s, 8L, arena.allocateFrom("plain"))); // no variadic arguments
             assertEquals("plain", s.getString(0L));
-            assertThrows(IllegalArgumentException.class, () -> Stdio.snprintf(arena, s, 9L, "x"));
-            assertThrows(IllegalArgumentException.class, () -> Stdio.snprintf(arena, MemorySegment.NULL, 1L, "x"));
-            assertThrows(IllegalArgumentException.class, () -> Stdio.snprintf(arena, s, 8L, "%d", true));
+            final var x = arena.allocateFrom("x");
+            assertThrows(IllegalArgumentException.class, () -> Stdio.snprintf(s, 9L, x));
+            assertThrows(IllegalArgumentException.class, () -> Stdio.snprintf(MemorySegment.NULL, 1L, x));
+            assertThrows(IllegalArgumentException.class, () -> Stdio.snprintf(s, 8L, arena.allocateFrom("%d"), true));
         }
+    }
+
+    @Test
+    void snprintfReturnsString() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            assertEquals("ab=-7;z1099511627776", Stdio.snprintf(arena, "%s=%d;%c%lld", "ab", -7, 'z', 1L << 40));
+            assertEquals("plain", Stdio.snprintf(arena, "plain"));
+            assertEquals("", Stdio.snprintf(arena, ""));
+            assertThrows(IllegalArgumentException.class, () -> Stdio.snprintf(arena, "%d", true));
+        }
+        assertEquals("3.14", Stdio.snprintf("%.2f", 3.14159));
+        assertEquals("x".repeat(1000), Stdio.snprintf("%s", "x".repeat(1000)));
+    }
+
+    @Test
+    void sprintfReturnsString() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            assertEquals("hello!", Stdio.sprintf(arena, "%s!", arena.allocateFrom("hello").asReadOnly()));
+            assertEquals("42 xy", Stdio.sprintf(arena, "%d %s", 42, "xy"));
+        }
+        assertEquals("1.5", Stdio.sprintf("%.1f", 1.5));
+        assertThrows(NullPointerException.class, () -> Stdio.sprintf((String) null));
     }
 
     @Test
     void sprintfRejectsTooSmallArray() throws Throwable {
         try (var arena = Arena.ofConfined()) {
             final var s = arena.allocate(6L);
-            assertEquals(5, Stdio.sprintf(arena, s, "%s", arena.allocateFrom("hello").asReadOnly()));
+            final var hello = arena.allocateFrom("hello").asReadOnly();
+            assertEquals(5, Stdio.sprintf(s, arena.allocateFrom("%s"), hello));
             assertEquals("hello", s.getString(0L));
-            assertThrows(IllegalArgumentException.class, () -> Stdio.sprintf(arena, s, "%s!", "hello"));
+            assertThrows(IllegalArgumentException.class, () -> Stdio.sprintf(s, arena.allocateFrom("%s!"), hello));
             assertEquals("hello", s.getString(0L)); // untouched
         }
     }
@@ -339,6 +358,97 @@ class StdioTest {
         }
     }
 
+    // ---------------------------------------------------------------------------------------------------- java forms
+
+    @Test
+    void fgetsReturnsString() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final var stream = Stdio.tmpfile();
+            try {
+                assertTrue(Stdio.fputs("first\nsecond\nthird", stream) >= 0);
+                Stdio.rewind(stream);
+                assertEquals("first\n", Stdio.fgets(arena, 16, stream));
+                assertEquals("sec", Stdio.fgets(arena, 4, stream)); // n - 1 characters
+                assertEquals("ond\n", Stdio.fgets(16, stream));
+                assertEquals("third", Stdio.fgets(16, stream)); // end-of-file, no newline
+                assertNull(Stdio.fgets(16, stream));
+                assertNull(Stdio.fgets(arena, 16, stream));
+                assertThrows(NullPointerException.class, () -> Stdio.fgets(16, null));
+            } finally {
+                Stdio.fclose(stream);
+            }
+        }
+    }
+
+    @Test
+    void fileFunctionsWithoutArena(@org.junit.jupiter.api.io.TempDir final Path dir) throws Throwable {
+        final var a = dir.resolve("a.txt");
+        final var b = dir.resolve("b.txt");
+        final var c = dir.resolve("c.txt");
+        final var stream = Stdio.fopen(a.toString(), "w");
+        assertNotEquals(MemorySegment.NULL, stream);
+        assertEquals(7, Stdio.fprintf(stream, "%s=%d", "ab", 1234));
+        final var reopened = Stdio.freopen(b.toString(), "w", stream);
+        assertEquals(stream.address(), reopened.address());
+        assertTrue(Stdio.fputs("b", reopened) >= 0);
+        assertEquals(0, Stdio.fclose(reopened));
+        assertEquals("ab=1234", Files.readString(a));
+        assertEquals("b", Files.readString(b));
+
+        assertEquals(0, Stdio.rename(b.toString(), c.toString()));
+        assertFalse(Files.exists(b));
+        assertEquals("b", Files.readString(c));
+        assertEquals(0, Stdio.remove(c.toString()));
+        assertFalse(Files.exists(c));
+        assertNotEquals(0, Stdio.remove(c.toString()));
+        assertEquals(MemorySegment.NULL, Stdio.fopen(c.toString(), "r")); // no such file
+
+        assertThrows(NullPointerException.class, () -> Stdio.fopen(null, "r"));
+        assertThrows(NullPointerException.class, () -> Stdio.rename(a.toString(), null));
+    }
+
+    @Test
+    void freopenWithNullFilenameChangesMode(@org.junit.jupiter.api.io.TempDir final Path dir) throws Throwable {
+        final var a = dir.resolve("a.txt");
+        Files.writeString(a, "abc");
+        final var stream = Stdio.fopen(a.toString(), "r");
+        assertNotEquals(MemorySegment.NULL, stream);
+        final var reopened = Stdio.freopen(null, "r", stream);
+        if (reopened.equals(MemorySegment.NULL)) {
+            return; // C may refuse a mode change; the stream is then closed
+        }
+        try {
+            assertEquals("abc", Stdio.fgets(8, reopened));
+        } finally {
+            Stdio.fclose(reopened);
+        }
+    }
+
+    @Test
+    void tmpnamReturnsString() throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            final var name = Stdio.tmpnam(arena);
+            assertNotNull(name);
+            assertFalse(name.isEmpty());
+        }
+        final var name = Stdio.tmpnam();
+        assertNotNull(name);
+        assertFalse(name.isEmpty());
+    }
+
+    @Test
+    void writeToStdoutAndStderrWithoutArena() throws Throwable {
+        System.out.flush();
+        System.err.flush();
+        assertEquals(19, Stdio.printf("printf %s %d]\n", "no-arena", 1)); // "printf no-arena 1]\n"
+        assertTrue(Stdio.puts("puts no-arena") >= 0);
+        Stdio.perror("perror no-arena prefix");
+        Stdio.perror((String) null);
+        assertEquals(0, Stdio.fflush(MemorySegment.NULL));
+        assertThrows(NullPointerException.class, () -> Stdio.puts((String) null));
+        assertThrows(NullPointerException.class, () -> Stdio.printf((String) null));
+    }
+
     // ------------------------------------------------------------------------------------------------------ arguments
 
     @Test
@@ -363,9 +473,7 @@ class StdioTest {
             assertThrows(IllegalArgumentException.class, () -> Stdio.fsetpos(NULL, buf));
             assertThrows(IllegalArgumentException.class, () -> Stdio.setbuf(NULL, NULL));
             assertThrows(IllegalArgumentException.class, () -> Stdio.setvbuf(NULL, NULL, 0, 0L));
-            assertThrows(IllegalArgumentException.class, () -> Stdio.fprintf(arena, NULL, "x"));
             assertThrows(IllegalArgumentException.class, () -> Stdio.fscanf(arena, NULL, "x"));
-            assertThrows(IllegalArgumentException.class, () -> Stdio.freopen(arena, null, "r", NULL));
         }
     }
 

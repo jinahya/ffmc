@@ -1,8 +1,34 @@
 package com.github.jinahya.ffmc.string;
 
-import com.github.jinahya.ffmc.internal.Segments;
 import com.github.jinahya.ffmc.stddef.Stddef;
 import com.github.jinahya.ffmc.stdlib.Stdlib;
+import com.github.jinahya.ffmc.string.function._F_memccpy;
+import com.github.jinahya.ffmc.string.function._F_memchr;
+import com.github.jinahya.ffmc.string.function._F_memcmp;
+import com.github.jinahya.ffmc.string.function._F_memcpy;
+import com.github.jinahya.ffmc.string.function._F_memmove;
+import com.github.jinahya.ffmc.string.function._F_memset;
+import com.github.jinahya.ffmc.string.function._F_memset_explicit;
+import com.github.jinahya.ffmc.string.function._F_strcat;
+import com.github.jinahya.ffmc.string.function._F_strchr;
+import com.github.jinahya.ffmc.string.function._F_strcmp;
+import com.github.jinahya.ffmc.string.function._F_strcoll;
+import com.github.jinahya.ffmc.string.function._F_strcpy;
+import com.github.jinahya.ffmc.string.function._F_strcspn;
+import com.github.jinahya.ffmc.string.function._F_strdup;
+import com.github.jinahya.ffmc.string.function._F_strerror;
+import com.github.jinahya.ffmc.string.function._F_strlen;
+import com.github.jinahya.ffmc.string.function._F_strncat;
+import com.github.jinahya.ffmc.string.function._F_strncmp;
+import com.github.jinahya.ffmc.string.function._F_strncpy;
+import com.github.jinahya.ffmc.string.function._F_strndup;
+import com.github.jinahya.ffmc.string.function._F_strpbrk;
+import com.github.jinahya.ffmc.string.function._F_strrchr;
+import com.github.jinahya.ffmc.string.function._F_strspn;
+import com.github.jinahya.ffmc.string.function._F_strstr;
+import com.github.jinahya.ffmc.string.function._F_strtok;
+import com.github.jinahya.ffmc.string.function._F_strxfrm;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -585,6 +611,42 @@ public final class Cstring {
         return _strcmp(requireString(s1, "s1"), requireString(s2, "s2"));
     }
 
+    /**
+     * Compares the specified strings, byte by byte as {@code unsigned char}s, using C's {@code strcmp}.
+     *
+     * @param arena an arena for allocating the native copies of the strings.
+     * @param s1    the first string; encoded as UTF-8.
+     * @param s2    the second string; encoded as UTF-8.
+     * @return an integer greater than, equal to, or less than zero, as {@code s1} is greater than, equal to, or less
+     *         than {@code s2}; only the sign is meaningful.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int strcmp(final Arena arena, final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        return _strcmp(arena.allocateFrom(s1), arena.allocateFrom(s2));
+    }
+
+    /**
+     * Compares the specified strings, byte by byte as {@code unsigned char}s, using C's {@code strcmp}.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s1 the first string; encoded as UTF-8.
+     * @param s2 the second string; encoded as UTF-8.
+     * @return an integer greater than, equal to, or less than zero, as {@code s1} is greater than, equal to, or less
+     *         than {@code s2}; only the sign is meaningful.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int strcmp(final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return strcmp(arena, s1, s2);
+        }
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
 
     private static int _strcoll(final MemorySegment s1, final MemorySegment s2) throws Throwable {
@@ -612,7 +674,7 @@ public final class Cstring {
      * Compares the specified strings, both interpreted as appropriate to the {@code LC_COLLATE} category of the
      * current C locale, using C's {@code strcoll}.
      *
-     * @param arena an arena for allocating the native copies of {@code s1} and {@code s2}.
+     * @param arena an arena for allocating the native copies of the strings.
      * @param s1    the first string; encoded as UTF-8.
      * @param s2    the second string; encoded as UTF-8.
      * @return an integer greater than, equal to, or less than zero, as {@code s1} is greater than, equal to, or less
@@ -623,7 +685,27 @@ public final class Cstring {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(s1, "s1 is null");
         Objects.requireNonNull(s2, "s2 is null");
-        return _strcoll(Segments.allocateString(arena, s1), Segments.allocateString(arena, s2)); // allocateFrom always terminates
+        return _strcoll(arena.allocateFrom(s1), arena.allocateFrom(s2));
+    }
+
+    /**
+     * Compares the specified strings, both interpreted as appropriate to the {@code LC_COLLATE} category of the
+     * current C locale, using C's {@code strcoll}.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s1 the first string; encoded as UTF-8.
+     * @param s2 the second string; encoded as UTF-8.
+     * @return an integer greater than, equal to, or less than zero, as {@code s1} is greater than, equal to, or less
+     *         than {@code s2} in the current locale; only the sign is meaningful.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int strcoll(final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return strcoll(arena, s1, s2);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -652,6 +734,46 @@ public final class Cstring {
         strnlen(s1, n, "s1");
         strnlen(s2, n, "s2");
         return _strncmp(s1, s2, n);
+    }
+
+    /**
+     * Compares not more than {@code n} bytes, up to the first null character, of the specified strings, as
+     * {@code unsigned char}s, using C's {@code strncmp}.
+     *
+     * @param arena an arena for allocating the native copies of the strings.
+     * @param s1    the first string; encoded as UTF-8.
+     * @param s2    the second string; encoded as UTF-8.
+     * @param n     the maximum number of bytes to compare.
+     * @return an integer greater than, equal to, or less than zero, as {@code s1} is greater than, equal to, or less
+     *         than {@code s2}; only the sign is meaningful.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int strncmp(final Arena arena, final String s1, final String s2, final long n) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        return _strncmp(arena.allocateFrom(s1), arena.allocateFrom(s2), n);
+    }
+
+    /**
+     * Compares not more than {@code n} bytes, up to the first null character, of the specified strings, as
+     * {@code unsigned char}s, using C's {@code strncmp}.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s1 the first string; encoded as UTF-8.
+     * @param s2 the second string; encoded as UTF-8.
+     * @param n  the maximum number of bytes to compare.
+     * @return an integer greater than, equal to, or less than zero, as {@code s1} is greater than, equal to, or less
+     *         than {@code s2}; only the sign is meaningful.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int strncmp(final String s1, final String s2, final long n) throws Throwable {
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return strncmp(arena, s1, s2, n);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -690,6 +812,50 @@ public final class Cstring {
         final long length = length(s2, "s2");
         requireDisjoint(s1, n, s2, length + 1L);
         return _strxfrm(s1, s2, n);
+    }
+
+    /**
+     * Transforms the specified string using C's {@code strxfrm}, and returns the transformed string; {@code strcmp}
+     * of two transformed strings orders them as {@code strcoll} orders the original strings.
+     * <p>
+     * C's {@code strxfrm} is called twice: first with a null {@code s1} and {@code n} of {@code 0} to get the length
+     * of the transformation, then into an array of that length plus one, allocated in the arena.
+     *
+     * @param arena an arena for allocating the native copies of the strings.
+     * @param s2    the string to transform; encoded as UTF-8.
+     * @return the transformed string, decoded as UTF-8; its bytes are implementation-defined, and may not be valid
+     *         UTF-8.
+     * @throws Throwable if the invocation fails.
+     */
+    public static String strxfrm(final Arena arena, final String s2) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        final MemorySegment s2Segment = arena.allocateFrom(s2);
+        final long length = _strxfrm(MemorySegment.NULL, s2Segment, 0L);
+        final MemorySegment s1 = arena.allocate(length + 1L);
+        _strxfrm(s1, s2Segment, length + 1L);
+        return s1.getString(0L);
+    }
+
+    /**
+     * Transforms the specified string using C's {@code strxfrm}, and returns the transformed string; {@code strcmp}
+     * of two transformed strings orders them as {@code strcoll} orders the original strings.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     * <p>
+     * C's {@code strxfrm} is called twice: first with a null {@code s1} and {@code n} of {@code 0} to get the length
+     * of the transformation, then into an array of that length plus one, allocated in the arena.
+     *
+     * @param s2 the string to transform; encoded as UTF-8.
+     * @return the transformed string, decoded as UTF-8; its bytes are implementation-defined, and may not be valid
+     *         UTF-8.
+     * @throws Throwable if the invocation fails.
+     */
+    public static String strxfrm(final String s2) throws Throwable {
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return strxfrm(arena, s2);
+        }
     }
 
     // --------------------------------------------------------------------------------------------------- 7.26.5 search
@@ -746,6 +912,45 @@ public final class Cstring {
         return _strchr(requireString(s, "s"), c);
     }
 
+    /**
+     * Locates the first occurrence of {@code c} (converted to a {@code char}) in the specified string using C's
+     * {@code strchr}, and returns the rest of the string from that character on.
+     *
+     * @param arena an arena for allocating the native copies of the strings.
+     * @param s     the string to search; encoded as UTF-8.
+     * @param c     the character to locate; converted to a {@code char}.
+     * @return the rest of {@code s}, decoded as UTF-8, from the located character on; or {@code null} if not found.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String strchr(final Arena arena, final String s, final int c) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s, "s is null");
+        final MemorySegment sSegment = arena.allocateFrom(s);
+        final MemorySegment result = _strchr(sSegment, c);
+        if (result.equals(MemorySegment.NULL)) {
+            return null;
+        }
+        return sSegment.getString(result.address() - sSegment.address());
+    }
+
+    /**
+     * Locates the first occurrence of {@code c} (converted to a {@code char}) in the specified string using C's
+     * {@code strchr}, and returns the rest of the string from that character on.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s the string to search; encoded as UTF-8.
+     * @param c the character to locate; converted to a {@code char}.
+     * @return the rest of {@code s}, decoded as UTF-8, from the located character on; or {@code null} if not found.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String strchr(final String s, final int c) throws Throwable {
+        Objects.requireNonNull(s, "s is null");
+        try (var arena = Arena.ofConfined()) {
+            return strchr(arena, s, c);
+        }
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
 
     private static long _strcspn(final MemorySegment s1, final MemorySegment s2) throws Throwable {
@@ -766,6 +971,42 @@ public final class Cstring {
      */
     public static long strcspn(final MemorySegment s1, final MemorySegment s2) throws Throwable {
         return _strcspn(requireString(s1, "s1"), requireString(s2, "s2"));
+    }
+
+    /**
+     * Returns the length, in bytes, of the maximum initial segment of {@code s1} which consists entirely of
+     * characters not from {@code s2}, using C's {@code strcspn}.
+     *
+     * @param arena an arena for allocating the native copies of the strings.
+     * @param s1    the string to scan; encoded as UTF-8.
+     * @param s2    the characters to stop at; encoded as UTF-8.
+     * @return the length of the initial segment, in bytes of the UTF-8 encoding of {@code s1}.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strcspn(final Arena arena, final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        return _strcspn(arena.allocateFrom(s1), arena.allocateFrom(s2));
+    }
+
+    /**
+     * Returns the length, in bytes, of the maximum initial segment of {@code s1} which consists entirely of
+     * characters not from {@code s2}, using C's {@code strcspn}.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s1 the string to scan; encoded as UTF-8.
+     * @param s2 the characters to stop at; encoded as UTF-8.
+     * @return the length of the initial segment, in bytes of the UTF-8 encoding of {@code s1}.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strcspn(final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return strcspn(arena, s1, s2);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -791,6 +1032,50 @@ public final class Cstring {
         return _strpbrk(requireString(s1, "s1"), requireString(s2, "s2"));
     }
 
+    /**
+     * Locates the first occurrence in {@code s1} of any character from {@code s2} using C's {@code strpbrk}, and
+     * returns the rest of {@code s1} from that character on.
+     *
+     * @param arena an arena for allocating the native copies of the strings.
+     * @param s1    the string to search; encoded as UTF-8.
+     * @param s2    the characters to locate; encoded as UTF-8.
+     * @return the rest of {@code s1}, decoded as UTF-8, from the located character on; or {@code null} if no character
+     *         from {@code s2} occurs in {@code s1}.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String strpbrk(final Arena arena, final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        final MemorySegment s1Segment = arena.allocateFrom(s1);
+        final MemorySegment s2Segment = arena.allocateFrom(s2);
+        final MemorySegment result = _strpbrk(s1Segment, s2Segment);
+        if (result.equals(MemorySegment.NULL)) {
+            return null;
+        }
+        return s1Segment.getString(result.address() - s1Segment.address());
+    }
+
+    /**
+     * Locates the first occurrence in {@code s1} of any character from {@code s2} using C's {@code strpbrk}, and
+     * returns the rest of {@code s1} from that character on.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s1 the string to search; encoded as UTF-8.
+     * @param s2 the characters to locate; encoded as UTF-8.
+     * @return the rest of {@code s1}, decoded as UTF-8, from the located character on; or {@code null} if no character
+     *         from {@code s2} occurs in {@code s1}.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String strpbrk(final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return strpbrk(arena, s1, s2);
+        }
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
 
     private static MemorySegment _strrchr(final MemorySegment s, final int c) throws Throwable {
@@ -812,6 +1097,45 @@ public final class Cstring {
      */
     public static MemorySegment strrchr(final MemorySegment s, final int c) throws Throwable {
         return _strrchr(requireString(s, "s"), c);
+    }
+
+    /**
+     * Locates the last occurrence of {@code c} (converted to a {@code char}) in the specified string using C's
+     * {@code strrchr}, and returns the rest of the string from that character on.
+     *
+     * @param arena an arena for allocating the native copies of the strings.
+     * @param s     the string to search; encoded as UTF-8.
+     * @param c     the character to locate; converted to a {@code char}.
+     * @return the rest of {@code s}, decoded as UTF-8, from the located character on; or {@code null} if not found.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String strrchr(final Arena arena, final String s, final int c) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s, "s is null");
+        final MemorySegment sSegment = arena.allocateFrom(s);
+        final MemorySegment result = _strrchr(sSegment, c);
+        if (result.equals(MemorySegment.NULL)) {
+            return null;
+        }
+        return sSegment.getString(result.address() - sSegment.address());
+    }
+
+    /**
+     * Locates the last occurrence of {@code c} (converted to a {@code char}) in the specified string using C's
+     * {@code strrchr}, and returns the rest of the string from that character on.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s the string to search; encoded as UTF-8.
+     * @param c the character to locate; converted to a {@code char}.
+     * @return the rest of {@code s}, decoded as UTF-8, from the located character on; or {@code null} if not found.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String strrchr(final String s, final int c) throws Throwable {
+        Objects.requireNonNull(s, "s is null");
+        try (var arena = Arena.ofConfined()) {
+            return strrchr(arena, s, c);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -836,6 +1160,42 @@ public final class Cstring {
         return _strspn(requireString(s1, "s1"), requireString(s2, "s2"));
     }
 
+    /**
+     * Returns the length, in bytes, of the maximum initial segment of {@code s1} which consists entirely of
+     * characters from {@code s2}, using C's {@code strspn}.
+     *
+     * @param arena an arena for allocating the native copies of the strings.
+     * @param s1    the string to scan; encoded as UTF-8.
+     * @param s2    the characters to accept; encoded as UTF-8.
+     * @return the length of the initial segment, in bytes of the UTF-8 encoding of {@code s1}.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strspn(final Arena arena, final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        return _strspn(arena.allocateFrom(s1), arena.allocateFrom(s2));
+    }
+
+    /**
+     * Returns the length, in bytes, of the maximum initial segment of {@code s1} which consists entirely of
+     * characters from {@code s2}, using C's {@code strspn}.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s1 the string to scan; encoded as UTF-8.
+     * @param s2 the characters to accept; encoded as UTF-8.
+     * @return the length of the initial segment, in bytes of the UTF-8 encoding of {@code s1}.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strspn(final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return strspn(arena, s1, s2);
+        }
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
 
     private static MemorySegment _strstr(final MemorySegment s1, final MemorySegment s2) throws Throwable {
@@ -857,6 +1217,50 @@ public final class Cstring {
      */
     public static MemorySegment strstr(final MemorySegment s1, final MemorySegment s2) throws Throwable {
         return _strstr(requireString(s1, "s1"), requireString(s2, "s2"));
+    }
+
+    /**
+     * Locates the first occurrence in {@code s1} of the sequence of characters of {@code s2} using C's
+     * {@code strstr}, and returns the rest of {@code s1} from that occurrence on.
+     *
+     * @param arena an arena for allocating the native copies of the strings.
+     * @param s1    the string to search; encoded as UTF-8.
+     * @param s2    the string to locate; encoded as UTF-8.
+     * @return the rest of {@code s1}, decoded as UTF-8, from the located string on; or {@code null} if not found. If
+     *         {@code s2} is empty, {@code s1}.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String strstr(final Arena arena, final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        final MemorySegment s1Segment = arena.allocateFrom(s1);
+        final MemorySegment s2Segment = arena.allocateFrom(s2);
+        final MemorySegment result = _strstr(s1Segment, s2Segment);
+        if (result.equals(MemorySegment.NULL)) {
+            return null;
+        }
+        return s1Segment.getString(result.address() - s1Segment.address());
+    }
+
+    /**
+     * Locates the first occurrence in {@code s1} of the sequence of characters of {@code s2} using C's
+     * {@code strstr}, and returns the rest of {@code s1} from that occurrence on.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s1 the string to search; encoded as UTF-8.
+     * @param s2 the string to locate; encoded as UTF-8.
+     * @return the rest of {@code s1}, decoded as UTF-8, from the located string on; or {@code null} if not found. If
+     *         {@code s2} is empty, {@code s1}.
+     * @throws Throwable if the invocation fails.
+     */
+    public static @Nullable String strstr(final String s1, final String s2) throws Throwable {
+        Objects.requireNonNull(s1, "s1 is null");
+        Objects.requireNonNull(s2, "s2 is null");
+        try (var arena = Arena.ofConfined()) {
+            return strstr(arena, s1, s2);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1016,7 +1420,7 @@ public final class Cstring {
     // -----------------------------------------------------------------------------------------------------------------
 
     private static MemorySegment _strerror(final int errnum) throws Throwable {
-        return Segments.borrowedString((MemorySegment) _F_strerror.HANDLE.invokeExact(errnum));
+        return (MemorySegment) _F_strerror.HANDLE.invokeExact(errnum);
     }
 
     /**
@@ -1050,6 +1454,36 @@ public final class Cstring {
      */
     public static long strlen(final MemorySegment s) throws Throwable {
         return _strlen(requireString(s, "s"));
+    }
+
+    /**
+     * Returns the length of the specified string, in bytes of its UTF-8 encoding, not counting the terminating null character, using C's {@code strlen}.
+     *
+     * @param arena an arena for allocating the native copies of the strings.
+     * @param s     the string; encoded as UTF-8.
+     * @return the number of bytes before the terminating null character.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strlen(final Arena arena, final String s) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s, "s is null");
+        return _strlen(arena.allocateFrom(s));
+    }
+
+    /**
+     * Returns the length of the specified string, in bytes of its UTF-8 encoding, not counting the terminating null character, using C's {@code strlen}.
+     * <p>
+     * The strings are copied into a temporary arena, freed before this method returns.
+     *
+     * @param s the string; encoded as UTF-8.
+     * @return the number of bytes before the terminating null character.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strlen(final String s) throws Throwable {
+        Objects.requireNonNull(s, "s is null");
+        try (var arena = Arena.ofConfined()) {
+            return strlen(arena, s);
+        }
     }
 
     private Cstring() {

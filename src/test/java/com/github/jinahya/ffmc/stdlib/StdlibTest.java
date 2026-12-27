@@ -17,6 +17,7 @@ import java.util.Comparator;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,15 +35,20 @@ class StdlibTest {
     @Test
     void getenv() throws Throwable {
         try (var arena = Arena.ofConfined()) {
-            final var path = Stdlib.getenv(arena, "PATH");
+            final var path = Stdlib.getenv(arena.allocateFrom("PATH"));
             assertNotEquals(MemorySegment.NULL, path);
-            assertTrue(path.isReadOnly());
-            assertThrows(IllegalArgumentException.class, () -> Stdlib.getenv(arena, "PATH\0suffix"));
             assertEquals(System.getenv("PATH"), path.getString(0L));
-            assertEquals(MemorySegment.NULL, Stdlib.getenv(arena, "FFMC_SURELY_NOT_SET"));
+            assertEquals(MemorySegment.NULL, Stdlib.getenv(arena.allocateFrom("FFMC_SURELY_NOT_SET")));
             assertThrows(IllegalArgumentException.class,
                          () -> Stdlib.getenv(arena.allocateFrom("PATH").asSlice(0L, 4L))); // unterminated
         }
+    }
+
+    @Test
+    void getenvString() throws Throwable {
+        assertEquals(System.getenv("PATH"), Stdlib.getenv("PATH"));
+        assertNull(Stdlib.getenv("FFMC_SURELY_NOT_SET"));
+        assertThrows(NullPointerException.class, () -> Stdlib.getenv((String) null));
     }
 
     // ------------------------------------------------------------------------------------------------------- strtoll
@@ -187,12 +193,12 @@ class StdlibTest {
     @Test
     void ato() throws Throwable {
         try (var arena = Arena.ofConfined()) {
-            assertEquals(1.5d, Stdlib.atof(arena, " 1.5xyz"));
-            assertEquals(0.0d, Stdlib.atof(arena, "xyz"));
-            assertEquals(-42, Stdlib.atoi(arena, " -42abc"));
-            assertEquals(0, Stdlib.atoi(arena, "abc"));
-            assertEquals(1234567L, Stdlib.atol(arena, "1234567"));
-            assertEquals(Long.MAX_VALUE, Stdlib.atoll(arena, "9223372036854775807"));
+            assertEquals(1.5d, Stdlib.atof(arena.allocateFrom(" 1.5xyz")));
+            assertEquals(0.0d, Stdlib.atof(arena.allocateFrom("xyz")));
+            assertEquals(-42, Stdlib.atoi(arena.allocateFrom(" -42abc")));
+            assertEquals(0, Stdlib.atoi(arena.allocateFrom("abc")));
+            assertEquals(1234567L, Stdlib.atol(arena.allocateFrom("1234567")));
+            assertEquals(Long.MAX_VALUE, Stdlib.atoll(arena.allocateFrom("9223372036854775807")));
             assertEquals(12, Stdlib.atoi(arena.allocateFrom("12")));
             assertEquals(12.0d, Stdlib.atof(arena.allocateFrom("12")));
             assertEquals(12L, Stdlib.atol(arena.allocateFrom("12")));
@@ -202,7 +208,6 @@ class StdlibTest {
             assertThrows(IllegalArgumentException.class, () -> Stdlib.atoi(unterminated));
             assertThrows(IllegalArgumentException.class, () -> Stdlib.atol(unterminated));
             assertThrows(IllegalArgumentException.class, () -> Stdlib.atoll(MemorySegment.NULL));
-            assertThrows(NullPointerException.class, () -> Stdlib.atoi(arena, null));
         }
     }
 
@@ -213,9 +218,9 @@ class StdlibTest {
         assumeTrue(Handles.available("strfromd"));
         try (var arena = Arena.ofConfined()) {
             final var s = arena.allocate(16L);
-            assertEquals(5, Stdlib.strfromd(arena, s, s.byteSize(), "%.3f", 3.14159d));
+            assertEquals(5, Stdlib.strfromd(s, s.byteSize(), arena.allocateFrom("%.3f"), 3.14159d));
             assertEquals("3.142", s.getString(0L));
-            assertEquals(5, Stdlib.strfromd(arena, MemorySegment.NULL, 0L, "%.3f", 3.14159d)); // count only
+            assertEquals(5, Stdlib.strfromd(MemorySegment.NULL, 0L, arena.allocateFrom("%.3f"), 3.14159d)); // count only
             assertEquals(5, Stdlib.strfromd(s, 3L, arena.allocateFrom("%.3f"), 3.14159d)); // truncated
             assertEquals("3.", s.getString(0L));
         }
@@ -226,7 +231,7 @@ class StdlibTest {
         assumeTrue(Handles.available("strfromf"));
         try (var arena = Arena.ofConfined()) {
             final var s = arena.allocate(16L);
-            assertEquals(3, Stdlib.strfromf(arena, s, s.byteSize(), "%g", 0.5f));
+            assertEquals(3, Stdlib.strfromf(s, s.byteSize(), arena.allocateFrom("%g"), 0.5f));
             assertEquals("0.5", s.getString(0L));
             assertEquals(3, Stdlib.strfromf(s, s.byteSize(), arena.allocateFrom("%G"), 0.5f));
         }
@@ -237,15 +242,15 @@ class StdlibTest {
         try (var arena = Arena.ofConfined()) {
             final var s = arena.allocate(8L);
             for (final var format : new String[]{"%d", "%.*f", "%5f", "%lf", "x%f", "%f%f", "", "%"}) {
-                assertThrows(IllegalArgumentException.class, () -> Stdlib.strfromd(arena, s, 8L, format, 1.0d),
+                assertThrows(IllegalArgumentException.class, () -> Stdlib.strfromd(s, 8L, arena.allocateFrom(format), 1.0d),
                              format);
-                assertThrows(IllegalArgumentException.class, () -> Stdlib.strfromf(arena, s, 8L, format, 1.0f),
+                assertThrows(IllegalArgumentException.class, () -> Stdlib.strfromf(s, 8L, arena.allocateFrom(format), 1.0f),
                              format);
             }
-            assertThrows(IllegalArgumentException.class, () -> Stdlib.strfromd(arena, s, 9L, "%f", 1.0d));
+            assertThrows(IllegalArgumentException.class, () -> Stdlib.strfromd(s, 9L, arena.allocateFrom("%f"), 1.0d));
             assertThrows(IllegalArgumentException.class,
-                         () -> Stdlib.strfromd(arena, MemorySegment.NULL, 1L, "%f", 1.0d));
-            assertThrows(IllegalArgumentException.class, () -> Stdlib.strfromd(arena, s, -1L, "%f", 1.0d));
+                         () -> Stdlib.strfromd(MemorySegment.NULL, 1L, arena.allocateFrom("%f"), 1.0d));
+            assertThrows(IllegalArgumentException.class, () -> Stdlib.strfromd(s, -1L, arena.allocateFrom("%f"), 1.0d));
             assertThrows(IllegalArgumentException.class,
                          () -> Stdlib.strfromd(s, 8L, arena.allocateFrom("%f").asSlice(0L, 2L), 1.0d));
             assertThrows(IllegalArgumentException.class,
@@ -652,12 +657,12 @@ class StdlibTest {
     void mbstowcs() throws Throwable {
         try (var arena = Arena.ofConfined()) {
             final var pwcs = arena.allocate(Handles.WCHAR_T, 4L);
-            assertEquals(3L, Stdlib.mbstowcs(arena, pwcs, "abc", 4L));
+            assertEquals(3L, Stdlib.mbstowcs(pwcs, arena.allocateFrom("abc"), 4L));
             assertArrayEquals(new int[]{'a', 'b', 'c', 0}, pwcs.toArray(ValueLayout.JAVA_INT));
-            assertEquals(3L, Stdlib.mbstowcs(arena, MemorySegment.NULL, "abc", 0L)); // count only; POSIX
+            assertEquals(3L, Stdlib.mbstowcs(MemorySegment.NULL, arena.allocateFrom("abc"), 0L)); // count only; POSIX
             assertEquals(2L, Stdlib.mbstowcs(pwcs, arena.allocateFrom("abc"), 2L)); // not terminated
-            assertThrows(IllegalArgumentException.class, () -> Stdlib.mbstowcs(arena, pwcs, "abc", 5L));
-            assertThrows(IllegalArgumentException.class, () -> Stdlib.mbstowcs(arena, pwcs, "abc", -1L));
+            assertThrows(IllegalArgumentException.class, () -> Stdlib.mbstowcs(pwcs, arena.allocateFrom("abc"), 5L));
+            assertThrows(IllegalArgumentException.class, () -> Stdlib.mbstowcs(pwcs, arena.allocateFrom("abc"), -1L));
             assertThrows(IllegalArgumentException.class,
                          () -> Stdlib.mbstowcs(pwcs, arena.allocateFrom("abc").asSlice(0L, 3L), 4L));
         }
@@ -679,5 +684,123 @@ class StdlibTest {
                          () -> Stdlib.wcstombs(s, pwcs.asSlice(0L, 3L * Handles.WCHAR_T.byteSize()), 8L));
             assertThrows(IllegalArgumentException.class, () -> Stdlib.wcstombs(s, MemorySegment.NULL, 8L));
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------- Java forms
+
+    @Test
+    void atoString() throws Throwable {
+        assertEquals(1.5d, Stdlib.atof(" 1.5xyz"));
+        assertEquals(-42, Stdlib.atoi(" -42abc"));
+        assertEquals(1234567L, Stdlib.atol("1234567"));
+        assertEquals(Long.MAX_VALUE, Stdlib.atoll("9223372036854775807"));
+        try (var arena = Arena.ofConfined()) {
+            assertEquals(0.0d, Stdlib.atof(arena, "xyz"));
+            assertEquals(0, Stdlib.atoi(arena, "abc"));
+            assertEquals(12L, Stdlib.atol(arena, "12"));
+            assertEquals(12L, Stdlib.atoll(arena, "12"));
+            assertThrows(NullPointerException.class, () -> Stdlib.atoi(arena, null));
+        }
+        assertThrows(NullPointerException.class, () -> Stdlib.atof((String) null));
+    }
+
+    @Test
+    void strtoIntegersString() throws Throwable {
+        assertEquals(255L, Stdlib.strtoll("ff", 16));
+        assertEquals(-12L, Stdlib.strtol("  -12", 10));
+        assertEquals(-1L, Stdlib.strtoull("-1", 10)); // ULLONG_MAX
+        assertEquals(0x1fL, Stdlib.strtoul("0x1f", 0));
+        try (var arena = Arena.ofConfined()) {
+            assertEquals(12L, Stdlib.strtoll(arena, "12abc", 10));
+            assertEquals(7L, Stdlib.strtol(arena, "7", 10));
+            assertEquals(8L, Stdlib.strtoul(arena, "10", 8));
+            assertEquals(0L, Stdlib.strtoull(arena, "xyz", 10));
+            assertThrows(NullPointerException.class, () -> Stdlib.strtol(null, "1", 10));
+        }
+        assertThrows(NullPointerException.class, () -> Stdlib.strtoll(null, 10));
+    }
+
+    @Test
+    void strtoFloatingString() throws Throwable {
+        assertEquals(1.5d, Stdlib.strtod("1.5xyz"));
+        assertEquals(0.25f, Stdlib.strtof("0.25"));
+        try (var arena = Arena.ofConfined()) {
+            assertEquals(Double.POSITIVE_INFINITY, Stdlib.strtod(arena, "inf"));
+            assertEquals(0.0f, Stdlib.strtof(arena, "xyz"));
+        }
+        assertThrows(NullPointerException.class, () -> Stdlib.strtod((String) null));
+    }
+
+    @Test
+    void strfromdString() throws Throwable {
+        assumeTrue(Handles.available("strfromd"));
+        assertEquals("3.142", Stdlib.strfromd("%.3f", 3.14159d));
+        try (var arena = Arena.ofConfined()) {
+            assertEquals("0.1", Stdlib.strfromd(arena, "%g", 0.1d));
+        }
+        assertThrows(NullPointerException.class, () -> Stdlib.strfromd(null, 1.0d));
+    }
+
+    @Test
+    void strfromfString() throws Throwable {
+        assumeTrue(Handles.available("strfromf"));
+        assertEquals("0.5", Stdlib.strfromf("%g", 0.5f));
+        try (var arena = Arena.ofConfined()) {
+            assertEquals("0X1P+0", Stdlib.strfromf(arena, "%A", 1.0f));
+        }
+    }
+
+    @Test
+    void systemString() throws Throwable {
+        assertEquals(0, Stdlib.system("true"));
+        assertEquals(3 << 8, Stdlib.system("exit 3")); // a wait status, on POSIX
+        assertThrows(NullPointerException.class, () -> Stdlib.system((String) null));
+    }
+
+    @Test
+    void mblenString() throws Throwable {
+        assertEquals(1, Stdlib.mblen("a", 1L));
+        assertEquals(0, Stdlib.mblen("", 4L));
+        try (var arena = Arena.ofConfined()) {
+            assertEquals(1, Stdlib.mblen(arena, "ab", 4L));
+        }
+    }
+
+    @Test
+    void wctombString() throws Throwable {
+        assertEquals("A", Stdlib.wctomb('A'));
+        assertEquals("", Stdlib.wctomb(0));
+        try (var arena = Arena.ofConfined()) {
+            assertEquals("z", Stdlib.wctomb(arena, 'z'));
+        }
+    }
+
+    @Test
+    void mbstowcsString() throws Throwable {
+        assertEquals("abc", Stdlib.mbstowcs("abc"));
+        assertEquals("", Stdlib.mbstowcs(""));
+        try (var arena = Arena.ofConfined()) {
+            assertEquals("xyz", Stdlib.mbstowcs(arena, "xyz"));
+        }
+        assertThrows(NullPointerException.class, () -> Stdlib.mbstowcs((String) null));
+    }
+
+    @Test
+    void wcstombsString() throws Throwable {
+        assertEquals("xyz", Stdlib.wcstombs("xyz"));
+        assertEquals("", Stdlib.wcstombs(""));
+        try (var arena = Arena.ofConfined()) {
+            assertEquals("abc", Stdlib.wcstombs(arena, "abc"));
+        }
+        assertThrows(NullPointerException.class, () -> Stdlib.wcstombs((String) null));
+    }
+
+    @Test
+    void multibyteStringsInUtf8() throws Throwable {
+        assumeTrue(Stdlib.Macro.MB_CUR_MAX() > 1L, "not a multibyte locale");
+        assertEquals(2, Stdlib.mblen("\u00e9", 4L));
+        assertEquals("\u20ac", Stdlib.wctomb(0x20AC));
+        assertEquals("\u00e9t\u00e9", Stdlib.mbstowcs("\u00e9t\u00e9"));
+        assertEquals("\u00e9t\u00e9", Stdlib.wcstombs("\u00e9t\u00e9"));
     }
 }

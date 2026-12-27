@@ -1,8 +1,54 @@
 package com.github.jinahya.ffmc.stdlib;
 
 import com.github.jinahya.ffmc.internal.Handles;
-import com.github.jinahya.ffmc.internal.Segments;
 import com.github.jinahya.ffmc.stddef.Stddef;
+import com.github.jinahya.ffmc.stdlib.function._F__Exit;
+import com.github.jinahya.ffmc.stdlib.function._F_abort;
+import com.github.jinahya.ffmc.stdlib.function._F_abs;
+import com.github.jinahya.ffmc.stdlib.function._F_aligned_alloc;
+import com.github.jinahya.ffmc.stdlib.function._F_at_quick_exit;
+import com.github.jinahya.ffmc.stdlib.function._F_atexit;
+import com.github.jinahya.ffmc.stdlib.function._F_atof;
+import com.github.jinahya.ffmc.stdlib.function._F_atoi;
+import com.github.jinahya.ffmc.stdlib.function._F_atol;
+import com.github.jinahya.ffmc.stdlib.function._F_atoll;
+import com.github.jinahya.ffmc.stdlib.function._F_bsearch;
+import com.github.jinahya.ffmc.stdlib.function._F_calloc;
+import com.github.jinahya.ffmc.stdlib.function._F_div;
+import com.github.jinahya.ffmc.stdlib.function._F_exit;
+import com.github.jinahya.ffmc.stdlib.function._F_free;
+import com.github.jinahya.ffmc.stdlib.function._F_free_aligned_sized;
+import com.github.jinahya.ffmc.stdlib.function._F_free_sized;
+import com.github.jinahya.ffmc.stdlib.function._F_getenv;
+import com.github.jinahya.ffmc.stdlib.function._F_labs;
+import com.github.jinahya.ffmc.stdlib.function._F_ldiv;
+import com.github.jinahya.ffmc.stdlib.function._F_llabs;
+import com.github.jinahya.ffmc.stdlib.function._F_lldiv;
+import com.github.jinahya.ffmc.stdlib.function._F_malloc;
+import com.github.jinahya.ffmc.stdlib.function._F_mblen;
+import com.github.jinahya.ffmc.stdlib.function._F_mbstowcs;
+import com.github.jinahya.ffmc.stdlib.function._F_mbtowc;
+import com.github.jinahya.ffmc.stdlib.function._F_memalignment;
+import com.github.jinahya.ffmc.stdlib.function._F_qsort;
+import com.github.jinahya.ffmc.stdlib.function._F_quick_exit;
+import com.github.jinahya.ffmc.stdlib.function._F_rand;
+import com.github.jinahya.ffmc.stdlib.function._F_realloc;
+import com.github.jinahya.ffmc.stdlib.function._F_srand;
+import com.github.jinahya.ffmc.stdlib.function._F_strfromd;
+import com.github.jinahya.ffmc.stdlib.function._F_strfromf;
+import com.github.jinahya.ffmc.stdlib.function._F_strtod;
+import com.github.jinahya.ffmc.stdlib.function._F_strtof;
+import com.github.jinahya.ffmc.stdlib.function._F_strtol;
+import com.github.jinahya.ffmc.stdlib.function._F_strtoll;
+import com.github.jinahya.ffmc.stdlib.function._F_strtoul;
+import com.github.jinahya.ffmc.stdlib.function._F_strtoull;
+import com.github.jinahya.ffmc.stdlib.function._F_system;
+import com.github.jinahya.ffmc.stdlib.function._F_wcstombs;
+import com.github.jinahya.ffmc.stdlib.function._F_wctomb;
+import com.github.jinahya.ffmc.stdlib.macro._M_MB_CUR_MAX;
+import com.github.jinahya.ffmc.stdlib.macro._Values;
+import com.github.jinahya.ffmc.wchar.Wchar;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
@@ -17,21 +63,21 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.Comparator;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import static com.github.jinahya.ffmc.internal.Segments.requireBytes;
-import static com.github.jinahya.ffmc.internal.Segments.requireWritableBytes;
 import static com.github.jinahya.ffmc.internal.Segments.requireNonNULL;
 import static com.github.jinahya.ffmc.internal.Segments.requireString;
+import static com.github.jinahya.ffmc.internal.Segments.requireWritableBytes;
 import static com.github.jinahya.ffmc.internal.Segments.terminated;
 
 /**
  * Functions from {@code <stdlib.h>}.
  * <p>
- * Not bound: the functions of {@code long double} ({@code strfroml}, {@code strtold}) and of the decimal floating
- * types ({@code strfromd32}, {@code strfromd64}, {@code strfromd128}, {@code strtod32}, {@code strtod64},
- * {@code strtod128}), which have no layout in the FFM API; and {@code call_once}, declared here but described with
- * {@code <threads.h>}.
+ * Not bound: the functions of {@code long double} ({@code strfroml}, {@code strtold}) and of the decimal floating types
+ * ({@code strfromd32}, {@code strfromd64}, {@code strfromd128}, {@code strtod32}, {@code strtod64}, {@code strtod128}),
+ * which have no layout in the FFM API; and {@code call_once}, declared here but described with {@code <threads.h>}.
  *
  * @see Macro
  */
@@ -47,8 +93,8 @@ public final class Stdlib {
     public static final class Macro {
 
         /**
-         * Returns the value of {@code EXIT_SUCCESS}; an argument for {@link Stdlib#exit(int) exit} to return
-         * successful termination status.
+         * Returns the value of {@code EXIT_SUCCESS}; an argument for {@link Stdlib#exit(int) exit} to return successful
+         * termination status.
          *
          * @return the value of {@code EXIT_SUCCESS}; {@code 0} on glibc, musl, and macOS.
          */
@@ -78,8 +124,8 @@ public final class Stdlib {
         }
 
         /**
-         * Returns the value of {@code MB_CUR_MAX}; the maximum number of bytes in a multibyte character for the
-         * current locale (category {@code LC_CTYPE}), which is never greater than {@code MB_LEN_MAX}.
+         * Returns the value of {@code MB_CUR_MAX}; the maximum number of bytes in a multibyte character for the current
+         * locale (category {@code LC_CTYPE}), which is never greater than {@code MB_LEN_MAX}.
          * <p>
          * Unlike the other macros, {@code MB_CUR_MAX} is not a constant: it expands to a call of a function of the C
          * library, {@code __ctype_get_mb_cur_max()} on glibc and musl, and {@code ___mb_cur_max()} on macOS, which is
@@ -494,13 +540,15 @@ public final class Stdlib {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-
-    private static MemorySegment _getenv(final MemorySegment name) throws Throwable {
-        return Segments.borrowedString((MemorySegment) _F_getenv.HANDLE.invokeExact(name));
+    static MemorySegment _getenv(final MemorySegment name) throws Throwable {
+        return (MemorySegment) _F_getenv.HANDLE.invokeExact(name);
     }
 
     /**
      * Searches the environment for the specified name using C's {@code getenv}.
+     * <p>
+     * C's environment and {@link System#getenv(String)} start the same, but {@link System#getenv(String)} is a snapshot
+     * taken at JVM startup; a later change through C (e.g. {@code setenv}) is seen here only.
      *
      * @param name a segment holding the null-terminated name.
      * @return a segment, readable with {@link MemorySegment#getString(long) getString(0)}, holding the value; or
@@ -510,27 +558,40 @@ public final class Stdlib {
      *                                  its bounds.
      * @throws Throwable                if the invocation fails.
      */
-    static MemorySegment getenv(final MemorySegment name) throws Throwable {
+    public static MemorySegment getenv(final MemorySegment name) throws Throwable {
         return _getenv(requireString(name, "name"));
     }
 
+    public static @Nullable String getenv(final Arena arena, final String name) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(name, "name is null");
+        return Optional.of(Stdlib.getenv(arena.allocateFrom(name)))
+                .filter(v -> !v.equals(MemorySegment.NULL))
+                .map(v -> v.getString(0L))
+                .orElse(null);
+    }
+
     /**
-     * Searches the environment for the specified name using C's {@code getenv}.
+     * Searches the environment for the specified name using C's {@code getenv}, and returns the value as a string.
+     * <p>
+     * The name is copied into a temporary arena, freed before this method returns; and the value is copied into the
+     * returned string, so a later call, which may overwrite C's value, does not change it.
      * <p>
      * C's environment and {@link System#getenv(String)} start the same, but {@link System#getenv(String)} is a snapshot
      * taken at JVM startup; a later change through C (e.g. {@code setenv}) is seen here only.
      *
-     * @param arena an arena for allocating the native copy of {@code name}.
-     * @param name  the name; encoded as UTF-8.
-     * @return a segment, readable with {@link MemorySegment#getString(long) getString(0)}, holding the value; or
-     *         {@link MemorySegment#NULL} if not found. The value must not be modified, and may be overwritten by a
-     *         later call.
-     * @throws Throwable if the invocation fails.
+     * @param name the name; encoded as UTF-8.
+     * @return the value, decoded as UTF-8; or {@code null} if not found.
+     * @throws IllegalArgumentException if {@code name} contains a null character.
+     * @throws Throwable                if the invocation fails.
+     * @see Arena#ofConfined()
+     * @see #getenv(Arena, String)
      */
-    public static MemorySegment getenv(final Arena arena, final String name) throws Throwable {
-        Objects.requireNonNull(arena, "arena is null");
+    public static @Nullable String getenv(final String name) throws Throwable {
         Objects.requireNonNull(name, "name is null");
-        return _getenv(Segments.allocateString(arena, name));
+        try (var arena = Arena.ofConfined()) {
+            return getenv(arena, name);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -747,7 +808,7 @@ public final class Stdlib {
      * var state = arena.allocate(layout);
      * long value = Stdlib.strtoll(nptr, endptr, 10, state);
      * int errno = (int) layout.varHandle(MemoryLayout.PathElement.groupElement("errno")).get(state, 0L);
-     * }
+     *}
      * <p>
      * C sets {@code errno} on failure, but does not clear it on success; the value captured is meaningful only when the
      * result is {@link Long#MIN_VALUE} or {@link Long#MAX_VALUE}, where {@code ERANGE} tells an out-of-range input.
@@ -770,6 +831,43 @@ public final class Stdlib {
         checkStrto(nptr, endptr);
         requireWritableBytes(state, Linker.Option.captureStateLayout().byteSize(), "state");
         return _strtoll(nptr, endptr, base, state);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code long long} using C's {@code strtoll}, with an
+     * {@code endptr} of {@code NULL}.
+     * <p>
+     * See {@link #strtoll(MemorySegment, MemorySegment, int)}; {@code errno} is not observable here.
+     *
+     * @param arena an arena for allocating the native copy of {@code nptr}.
+     * @param nptr  the string; encoded as UTF-8.
+     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strtoll(final Arena arena, final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(nptr, "nptr is null");
+        return _strtoll(arena.allocateFrom(nptr), MemorySegment.NULL, base);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code long long} using C's {@code strtoll}, with an
+     * {@code endptr} of {@code NULL}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #strtoll(MemorySegment, MemorySegment, int)}.
+     *
+     * @param nptr the string; encoded as UTF-8.
+     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strtoll(final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return strtoll(arena, nptr, base);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -795,7 +893,8 @@ public final class Stdlib {
      * Converts the initial portion of the specified string to a {@code double} using C's {@code atof}.
      * <p>
      * Except for the behaviour on error, this is the same as {@code strtod(nptr, NULL)}; {@code errno} is not required
-     * to be set. Use {@link #strtod(MemorySegment, MemorySegment, MemorySegment)} to tell an error.
+     * to be set. Use {@link #strtod(MemorySegment, MemorySegment, MemorySegment)} to tell an error. The decimal-point
+     * character is that of the current C locale ({@code LC_NUMERIC}).
      *
      * @param nptr a segment holding the null-terminated string.
      * @return the converted value; or {@code 0.0} if no conversion could be performed.
@@ -803,15 +902,14 @@ public final class Stdlib {
      *                                  its bounds.
      * @throws Throwable                if the invocation fails.
      */
-    static double atof(final MemorySegment nptr) throws Throwable {
+    public static double atof(final MemorySegment nptr) throws Throwable {
         return _atof(requireString(nptr, "nptr"));
     }
 
     /**
      * Converts the initial portion of the specified string to a {@code double} using C's {@code atof}.
      * <p>
-     * Except for the behaviour on error, this is the same as {@code strtod(nptr, NULL)}; {@code errno} is not required
-     * to be set. The decimal-point character is that of the current C locale ({@code LC_NUMERIC}).
+     * See {@link #atof(MemorySegment)}.
      *
      * @param arena an arena for allocating the native copy of {@code nptr}.
      * @param nptr  the string; encoded as UTF-8.
@@ -821,7 +919,23 @@ public final class Stdlib {
     public static double atof(final Arena arena, final String nptr) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(nptr, "nptr is null");
-        return _atof(Segments.allocateString(arena, nptr));
+        return _atof(arena.allocateFrom(nptr));
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code double} using C's {@code atof}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See {@link #atof(MemorySegment)}.
+     *
+     * @param nptr the string; encoded as UTF-8.
+     * @return the converted value; or {@code 0.0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static double atof(final String nptr) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return atof(arena, nptr);
+        }
     }
 
     // ------------------------------------------------------------------------------------------ atoi, atol, atoll
@@ -843,15 +957,14 @@ public final class Stdlib {
      *                                  its bounds.
      * @throws Throwable                if the invocation fails.
      */
-    static int atoi(final MemorySegment nptr) throws Throwable {
+    public static int atoi(final MemorySegment nptr) throws Throwable {
         return _atoi(requireString(nptr, "nptr"));
     }
 
     /**
      * Converts the initial portion of the specified string to an {@code int} using C's {@code atoi}.
      * <p>
-     * Except for the behaviour on error, this is the same as {@code (int)strtol(nptr, NULL, 10)}. A value which cannot
-     * be represented is undefined behaviour in C; in practice, an unspecified value is returned.
+     * See {@link #atoi(MemorySegment)}.
      *
      * @param arena an arena for allocating the native copy of {@code nptr}.
      * @param nptr  the string; encoded as UTF-8.
@@ -861,7 +974,23 @@ public final class Stdlib {
     public static int atoi(final Arena arena, final String nptr) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(nptr, "nptr is null");
-        return _atoi(Segments.allocateString(arena, nptr));
+        return _atoi(arena.allocateFrom(nptr));
+    }
+
+    /**
+     * Converts the initial portion of the specified string to an {@code int} using C's {@code atoi}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See {@link #atoi(MemorySegment)}.
+     *
+     * @param nptr the string; encoded as UTF-8.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int atoi(final String nptr) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return atoi(arena, nptr);
+        }
     }
 
     private static long _atol(final MemorySegment nptr) throws Throwable {
@@ -881,25 +1010,40 @@ public final class Stdlib {
      *                                  its bounds.
      * @throws Throwable                if the invocation fails.
      */
-    static long atol(final MemorySegment nptr) throws Throwable {
+    public static long atol(final MemorySegment nptr) throws Throwable {
         return _atol(requireString(nptr, "nptr"));
     }
 
     /**
      * Converts the initial portion of the specified string to a {@code long int} using C's {@code atol}.
      * <p>
-     * Except for the behaviour on error, this is the same as {@code strtol(nptr, NULL, 10)}. A value which cannot be
-     * represented is undefined behaviour in C; in practice, an unspecified value is returned.
+     * See {@link #atol(MemorySegment)}.
      *
      * @param arena an arena for allocating the native copy of {@code nptr}.
      * @param nptr  the string; encoded as UTF-8.
-     * @return the converted value, in the range of C's {@code long}; or {@code 0} if no conversion could be performed.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
      * @throws Throwable if the invocation fails.
      */
     public static long atol(final Arena arena, final String nptr) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(nptr, "nptr is null");
-        return _atol(Segments.allocateString(arena, nptr));
+        return _atol(arena.allocateFrom(nptr));
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code long int} using C's {@code atol}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See {@link #atol(MemorySegment)}.
+     *
+     * @param nptr the string; encoded as UTF-8.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long atol(final String nptr) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return atol(arena, nptr);
+        }
     }
 
     private static long _atoll(final MemorySegment nptr) throws Throwable {
@@ -919,15 +1063,14 @@ public final class Stdlib {
      *                                  its bounds.
      * @throws Throwable                if the invocation fails.
      */
-    static long atoll(final MemorySegment nptr) throws Throwable {
+    public static long atoll(final MemorySegment nptr) throws Throwable {
         return _atoll(requireString(nptr, "nptr"));
     }
 
     /**
      * Converts the initial portion of the specified string to a {@code long long int} using C's {@code atoll}.
      * <p>
-     * Except for the behaviour on error, this is the same as {@code strtoll(nptr, NULL, 10)}. A value which cannot be
-     * represented is undefined behaviour in C; in practice, an unspecified value is returned.
+     * See {@link #atoll(MemorySegment)}.
      *
      * @param arena an arena for allocating the native copy of {@code nptr}.
      * @param nptr  the string; encoded as UTF-8.
@@ -937,14 +1080,31 @@ public final class Stdlib {
     public static long atoll(final Arena arena, final String nptr) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(nptr, "nptr is null");
-        return _atoll(Segments.allocateString(arena, nptr));
+        return _atoll(arena.allocateFrom(nptr));
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code long long int} using C's {@code atoll}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #atoll(MemorySegment)}.
+     *
+     * @param nptr the string; encoded as UTF-8.
+     * @return the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long atoll(final String nptr) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return atoll(arena, nptr);
+        }
     }
 
     // ------------------------------------------------------------------------------------------ strfromd, strfromf
 
     /**
-     * The format allowed for {@code strfromd} and {@code strfromf}: {@code %}, an optional precision without
-     * {@code *}, and one of the conversion specifiers {@code a A e E f F g G}; any other is undefined behaviour in C.
+     * The format allowed for {@code strfromd} and {@code strfromf}: {@code %}, an optional precision without {@code *},
+     * and one of the conversion specifiers {@code a A e E f F g G}; any other is undefined behaviour in C.
      */
     private static final Pattern STRFROM_FORMAT = Pattern.compile("%(?:\\.[0-9]*)?[aAeEfFgG]");
 
@@ -982,7 +1142,8 @@ public final class Stdlib {
      * <p>
      * This is the same as {@code snprintf(s, n, format, fp)}, except that the format must be {@code %}, an optional
      * precision without {@code *} (e.g. {@code .3}), and one of the conversion specifiers {@code a}, {@code A},
-     * {@code e}, {@code E}, {@code f}, {@code F}, {@code g}, or {@code G}; e.g. {@code "%.17g"}.
+     * {@code e}, {@code E}, {@code f}, {@code F}, {@code g}, or {@code G}; e.g. {@code "%.17g"}. {@code strfromd} is
+     * new in C23, and missing from, e.g., musl and macOS.
      *
      * @param s      the array to write into; at least {@code n} bytes. Or {@link MemorySegment#NULL} with an {@code n}
      *               of {@code 0}, to only count the bytes that would be written.
@@ -995,43 +1156,58 @@ public final class Stdlib {
      * @throws IllegalArgumentException if {@code n} is not a valid {@code size_t}, {@code s} is smaller than {@code n}
      *                                  bytes, or {@code format} is {@link MemorySegment#NULL}, has no null character
      *                                  within its bounds, or is not of the form above.
+     * @throws UnsatisfiedLinkError     if {@code strfromd} is not in the running C library.
      * @throws Throwable                if the invocation fails.
      */
-    static int strfromd(final MemorySegment s, final long n, final MemorySegment format, final double fp)
+    public static int strfromd(final MemorySegment s, final long n, final MemorySegment format, final double fp)
             throws Throwable {
         checkStrfrom(s, n, requireString(format, "format").getString(0L));
         return _strfromd(s, n, format, fp);
     }
 
     /**
-     * Writes the specified {@code double}, under control of the specified format, into the specified array, of at most
-     * {@code n} bytes including the terminating null character, using C's {@code strfromd}.
+     * Formats the specified {@code double}, under control of the specified format, using C's {@code strfromd}, and
+     * returns the result as a string.
      * <p>
-     * This is the same as {@code snprintf(s, n, format, fp)}, except that the format must be {@code %}, an optional
-     * precision without {@code *} (e.g. {@code .3}), and one of the conversion specifiers {@code a}, {@code A},
-     * {@code e}, {@code E}, {@code f}, {@code F}, {@code g}, or {@code G}; e.g. {@code "%.17g"}. {@code strfromd} is
-     * new in C23, and missing from, e.g., musl and macOS.
+     * {@code strfromd} is called twice: with a {@code s} of {@code NULL} and an {@code n} of {@code 0}, to count the
+     * bytes, and then with an array of that many bytes plus one, allocated in {@code arena}. See
+     * {@link #strfromd(MemorySegment, long, MemorySegment, double)} for the format, which is not checked here.
      *
-     * @param arena  an arena for allocating the native copy of {@code format}.
-     * @param s      the array to write into; at least {@code n} bytes. Or {@link MemorySegment#NULL} with an {@code n}
-     *               of {@code 0}, to only count the bytes that would be written.
-     * @param n      the maximum number of bytes to write, including the terminating null character.
-     * @param format the format.
+     * @param arena  an arena for allocating the native copy of {@code format}, and the array to write into.
+     * @param format the format, e.g. {@code "%.17g"}; encoded as UTF-8.
      * @param fp     the value to write.
-     * @return the number of bytes that would have been written had {@code n} been large enough, not counting the
-     *         terminating null character; the output is complete if, and only if, it is not negative and less than
-     *         {@code n}.
-     * @throws IllegalArgumentException if {@code n} is not a valid {@code size_t}, {@code s} is smaller than {@code n}
-     *                                  bytes, or {@code format} is not of the form above.
-     * @throws UnsatisfiedLinkError     if {@code strfromd} is not in the running C library.
-     * @throws Throwable                if the invocation fails.
+     * @return the written string, decoded as UTF-8.
+     * @throws UnsatisfiedLinkError if {@code strfromd} is not in the running C library.
+     * @throws Throwable            if the invocation fails.
      */
-    public static int strfromd(final Arena arena, final MemorySegment s, final long n, final String format,
-                               final double fp)
-            throws Throwable {
+    public static String strfromd(final Arena arena, final String format, final double fp) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
-        checkStrfrom(s, n, Objects.requireNonNull(format, "format is null"));
-        return _strfromd(s, n, Segments.allocateString(arena, format), fp);
+        Objects.requireNonNull(format, "format is null");
+        final var f = arena.allocateFrom(format);
+        final int length = _strfromd(MemorySegment.NULL, 0L, f, fp);
+        final var s = arena.allocate(length + 1L);
+        _strfromd(s, s.byteSize(), f, fp);
+        return s.getString(0L);
+    }
+
+    /**
+     * Formats the specified {@code double}, under control of the specified format, using C's {@code strfromd}, and
+     * returns the result as a string.
+     * <p>
+     * The format and the array are allocated in a temporary arena, freed before this method returns. See
+     * {@link #strfromd(Arena, String, double)}.
+     *
+     * @param format the format, e.g. {@code "%.17g"}; encoded as UTF-8.
+     * @param fp     the value to write.
+     * @return the written string, decoded as UTF-8.
+     * @throws UnsatisfiedLinkError if {@code strfromd} is not in the running C library.
+     * @throws Throwable            if the invocation fails.
+     */
+    public static String strfromd(final String format, final double fp) throws Throwable {
+        Objects.requireNonNull(format, "format is null");
+        try (var arena = Arena.ofConfined()) {
+            return strfromd(arena, format, fp);
+        }
     }
 
     private static int _strfromf(final MemorySegment s, final long n, final MemorySegment format, final float fp)
@@ -1044,7 +1220,9 @@ public final class Stdlib {
      * Writes the specified {@code float}, under control of the specified format, into the specified array, of at most
      * {@code n} bytes including the terminating null character, using C's {@code strfromf}.
      * <p>
-     * See {@link #strfromd(Arena, MemorySegment, long, String, double) strfromd} for the format.
+     * See {@link #strfromd(MemorySegment, long, MemorySegment, double) strfromd} for the format. Unlike
+     * {@code snprintf}, the value is not promoted to {@code double}. {@code strfromf} is new in C23, and missing from,
+     * e.g., musl and macOS.
      *
      * @param s      the array to write into; at least {@code n} bytes. Or {@link MemorySegment#NULL} with an {@code n}
      *               of {@code 0}, to only count the bytes that would be written.
@@ -1056,41 +1234,58 @@ public final class Stdlib {
      * @throws IllegalArgumentException if {@code n} is not a valid {@code size_t}, {@code s} is smaller than {@code n}
      *                                  bytes, or {@code format} is {@link MemorySegment#NULL}, has no null character
      *                                  within its bounds, or is not of the allowed form.
+     * @throws UnsatisfiedLinkError     if {@code strfromf} is not in the running C library.
      * @throws Throwable                if the invocation fails.
      */
-    static int strfromf(final MemorySegment s, final long n, final MemorySegment format, final float fp)
+    public static int strfromf(final MemorySegment s, final long n, final MemorySegment format, final float fp)
             throws Throwable {
         checkStrfrom(s, n, requireString(format, "format").getString(0L));
         return _strfromf(s, n, format, fp);
     }
 
     /**
-     * Writes the specified {@code float}, under control of the specified format, into the specified array, of at most
-     * {@code n} bytes including the terminating null character, using C's {@code strfromf}.
+     * Formats the specified {@code float}, under control of the specified format, using C's {@code strfromf}, and
+     * returns the result as a string.
      * <p>
-     * See {@link #strfromd(Arena, MemorySegment, long, String, double) strfromd} for the format. Unlike
-     * {@code snprintf}, the value is not promoted to {@code double}. {@code strfromf} is new in C23, and missing from,
-     * e.g., musl and macOS.
+     * {@code strfromf} is called twice: with a {@code s} of {@code NULL} and an {@code n} of {@code 0}, to count the
+     * bytes, and then with an array of that many bytes plus one, allocated in {@code arena}. See
+     * {@link #strfromf(MemorySegment, long, MemorySegment, float)} for the format, which is not checked here.
      *
-     * @param arena  an arena for allocating the native copy of {@code format}.
-     * @param s      the array to write into; at least {@code n} bytes. Or {@link MemorySegment#NULL} with an {@code n}
-     *               of {@code 0}, to only count the bytes that would be written.
-     * @param n      the maximum number of bytes to write, including the terminating null character.
-     * @param format the format.
+     * @param arena  an arena for allocating the native copy of {@code format}, and the array to write into.
+     * @param format the format, e.g. {@code "%.17g"}; encoded as UTF-8.
      * @param fp     the value to write.
-     * @return the number of bytes that would have been written had {@code n} been large enough, not counting the
-     *         terminating null character.
-     * @throws IllegalArgumentException if {@code n} is not a valid {@code size_t}, {@code s} is smaller than {@code n}
-     *                                  bytes, or {@code format} is not of the allowed form.
-     * @throws UnsatisfiedLinkError     if {@code strfromf} is not in the running C library.
-     * @throws Throwable                if the invocation fails.
+     * @return the written string, decoded as UTF-8.
+     * @throws UnsatisfiedLinkError if {@code strfromf} is not in the running C library.
+     * @throws Throwable            if the invocation fails.
      */
-    public static int strfromf(final Arena arena, final MemorySegment s, final long n, final String format,
-                               final float fp)
-            throws Throwable {
+    public static String strfromf(final Arena arena, final String format, final float fp) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
-        checkStrfrom(s, n, Objects.requireNonNull(format, "format is null"));
-        return _strfromf(s, n, Segments.allocateString(arena, format), fp);
+        Objects.requireNonNull(format, "format is null");
+        final var f = arena.allocateFrom(format);
+        final int length = _strfromf(MemorySegment.NULL, 0L, f, fp);
+        final var s = arena.allocate(length + 1L);
+        _strfromf(s, s.byteSize(), f, fp);
+        return s.getString(0L);
+    }
+
+    /**
+     * Formats the specified {@code float}, under control of the specified format, using C's {@code strfromf}, and
+     * returns the result as a string.
+     * <p>
+     * The format and the array are allocated in a temporary arena, freed before this method returns. See
+     * {@link #strfromf(Arena, String, float)}.
+     *
+     * @param format the format, e.g. {@code "%.17g"}; encoded as UTF-8.
+     * @param fp     the value to write.
+     * @return the written string, decoded as UTF-8.
+     * @throws UnsatisfiedLinkError if {@code strfromf} is not in the running C library.
+     * @throws Throwable            if the invocation fails.
+     */
+    public static String strfromf(final String format, final float fp) throws Throwable {
+        Objects.requireNonNull(format, "format is null");
+        try (var arena = Arena.ofConfined()) {
+            return strfromf(arena, format, fp);
+        }
     }
 
     // ------------------------------------------------------------------------------------------- strtod, strtof
@@ -1132,8 +1327,8 @@ public final class Stdlib {
      * Converts the initial portion of the specified string to a {@code double} using C's {@code strtod}, and captures
      * {@code errno} into the specified segment.
      * <p>
-     * See {@link #strtoll(MemorySegment, MemorySegment, int, MemorySegment)} for reading the captured {@code errno}.
-     * It is meaningful only when the result is {@code ±HUGE_VAL} (overflow), or a value of a magnitude no greater than
+     * See {@link #strtoll(MemorySegment, MemorySegment, int, MemorySegment)} for reading the captured {@code errno}. It
+     * is meaningful only when the result is {@code ±HUGE_VAL} (overflow), or a value of a magnitude no greater than
      * {@link Double#MIN_NORMAL} (underflow, where whether {@code errno} is set to {@code ERANGE} is
      * implementation-defined).
      *
@@ -1152,6 +1347,41 @@ public final class Stdlib {
         checkStrto(nptr, endptr);
         requireState(state);
         return _strtod(nptr, endptr, state);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code double} using C's {@code strtod}, with an
+     * {@code endptr} of {@code NULL}.
+     * <p>
+     * See {@link #strtod(MemorySegment, MemorySegment)}; {@code errno} is not observable here.
+     *
+     * @param arena an arena for allocating the native copy of {@code nptr}.
+     * @param nptr  the string; encoded as UTF-8.
+     * @return the converted value; or {@code 0.0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static double strtod(final Arena arena, final String nptr) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(nptr, "nptr is null");
+        return _strtod(arena.allocateFrom(nptr), MemorySegment.NULL);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code double} using C's {@code strtod}, with an
+     * {@code endptr} of {@code NULL}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #strtod(MemorySegment, MemorySegment)}.
+     *
+     * @param nptr the string; encoded as UTF-8.
+     * @return the converted value; or {@code 0.0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static double strtod(final String nptr) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return strtod(arena, nptr);
+        }
     }
 
     private static float _strtof(final MemorySegment nptr, final MemorySegment endptr) throws Throwable {
@@ -1208,6 +1438,41 @@ public final class Stdlib {
         checkStrto(nptr, endptr);
         requireState(state);
         return _strtof(nptr, endptr, state);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code float} using C's {@code strtof}, with an
+     * {@code endptr} of {@code NULL}.
+     * <p>
+     * See {@link #strtof(MemorySegment, MemorySegment)}; {@code errno} is not observable here.
+     *
+     * @param arena an arena for allocating the native copy of {@code nptr}.
+     * @param nptr  the string; encoded as UTF-8.
+     * @return the converted value; or {@code 0.0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static float strtof(final Arena arena, final String nptr) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(nptr, "nptr is null");
+        return _strtof(arena.allocateFrom(nptr), MemorySegment.NULL);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code float} using C's {@code strtof}, with an
+     * {@code endptr} of {@code NULL}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #strtof(MemorySegment, MemorySegment)}.
+     *
+     * @param nptr the string; encoded as UTF-8.
+     * @return the converted value; or {@code 0.0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static float strtof(final String nptr) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return strtof(arena, nptr);
+        }
     }
 
     // ------------------------------------------------------------------------------- strtol, strtoul, strtoull
@@ -1273,6 +1538,43 @@ public final class Stdlib {
         checkStrto(nptr, endptr);
         requireState(state);
         return _strtol(nptr, endptr, base, state);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code long int} using C's {@code strtol}, with an
+     * {@code endptr} of {@code NULL}.
+     * <p>
+     * See {@link #strtol(MemorySegment, MemorySegment, int)}; {@code errno} is not observable here.
+     *
+     * @param arena an arena for allocating the native copy of {@code nptr}.
+     * @param nptr  the string; encoded as UTF-8.
+     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
+     * @return the converted value, in the range of C's {@code long}; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strtol(final Arena arena, final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(nptr, "nptr is null");
+        return _strtol(arena.allocateFrom(nptr), MemorySegment.NULL, base);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to a {@code long int} using C's {@code strtol}, with an
+     * {@code endptr} of {@code NULL}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #strtol(MemorySegment, MemorySegment, int)}.
+     *
+     * @param nptr the string; encoded as UTF-8.
+     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
+     * @return the converted value, in the range of C's {@code long}; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strtol(final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return strtol(arena, nptr, base);
+        }
     }
 
     private static long _strtoul(final MemorySegment nptr, final MemorySegment endptr, final int base)
@@ -1341,6 +1643,43 @@ public final class Stdlib {
         return _strtoul(nptr, endptr, base, state);
     }
 
+    /**
+     * Converts the initial portion of the specified string to an {@code unsigned long int} using C's {@code strtoul},
+     * with an {@code endptr} of {@code NULL}.
+     * <p>
+     * See {@link #strtoul(MemorySegment, MemorySegment, int)}; {@code errno} is not observable here.
+     *
+     * @param arena an arena for allocating the native copy of {@code nptr}.
+     * @param nptr  the string; encoded as UTF-8.
+     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
+     * @return the bits of the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strtoul(final Arena arena, final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(nptr, "nptr is null");
+        return _strtoul(arena.allocateFrom(nptr), MemorySegment.NULL, base);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to an {@code unsigned long int} using C's {@code strtoul},
+     * with an {@code endptr} of {@code NULL}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #strtoul(MemorySegment, MemorySegment, int)}.
+     *
+     * @param nptr the string; encoded as UTF-8.
+     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
+     * @return the bits of the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strtoul(final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return strtoul(arena, nptr, base);
+        }
+    }
+
     private static long _strtoull(final MemorySegment nptr, final MemorySegment endptr, final int base)
             throws Throwable {
         final long result = (long) _F_strtoull.HANDLE.invokeExact(nptr, endptr, base);
@@ -1407,6 +1746,43 @@ public final class Stdlib {
         return _strtoull(nptr, endptr, base, state);
     }
 
+    /**
+     * Converts the initial portion of the specified string to an {@code unsigned long long int} using C's
+     * {@code strtoull}, with an {@code endptr} of {@code NULL}.
+     * <p>
+     * See {@link #strtoull(MemorySegment, MemorySegment, int)}; {@code errno} is not observable here.
+     *
+     * @param arena an arena for allocating the native copy of {@code nptr}.
+     * @param nptr  the string; encoded as UTF-8.
+     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
+     * @return the bits of the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strtoull(final Arena arena, final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(nptr, "nptr is null");
+        return _strtoull(arena.allocateFrom(nptr), MemorySegment.NULL, base);
+    }
+
+    /**
+     * Converts the initial portion of the specified string to an {@code unsigned long long int} using C's
+     * {@code strtoull}, with an {@code endptr} of {@code NULL}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #strtoull(MemorySegment, MemorySegment, int)}.
+     *
+     * @param nptr the string; encoded as UTF-8.
+     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
+     * @return the bits of the converted value; or {@code 0} if no conversion could be performed.
+     * @throws Throwable if the invocation fails.
+     */
+    public static long strtoull(final String nptr, final int base) throws Throwable {
+        Objects.requireNonNull(nptr, "nptr is null");
+        try (var arena = Arena.ofConfined()) {
+            return strtoull(arena, nptr, base);
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------- aligned_alloc
 
     private static MemorySegment _aligned_alloc(final long alignment, final long size) throws Throwable {
@@ -1426,11 +1802,11 @@ public final class Stdlib {
      * <p>
      * In C23, an {@code alignment} which is not a valid alignment supported by the implementation makes
      * {@code aligned_alloc} fail, returning {@code NULL}. In C11, that, and a {@code size} which is not a multiple of
-     * {@code alignment}, were undefined behaviour; C17 dropped the latter requirement. glibc (2.41), musl, and macOS return
-     * {@code NULL} for an alignment which is not a power of two (e.g. {@code 3}), without crashing; an older glibc
-     * (e.g. 2.34) allocates memory anyway, which must be freed; and macOS also returns {@code NULL} for
-     * an alignment below the size of a pointer, or a {@code size} which is not a multiple of {@code alignment}; so
-     * neither is checked here.
+     * {@code alignment}, were undefined behaviour; C17 dropped the latter requirement. glibc (2.41), musl, and macOS
+     * return {@code NULL} for an alignment which is not a power of two (e.g. {@code 3}), without crashing; an older
+     * glibc (e.g. 2.34) allocates memory anyway, which must be freed; and macOS also returns {@code NULL} for an
+     * alignment below the size of a pointer, or a {@code size} which is not a multiple of {@code alignment}; so neither
+     * is checked here.
      *
      * @param alignment the alignment, in bytes; a power of two, such as {@code 16}.
      * @param size      the number of bytes to allocate.
@@ -1445,8 +1821,8 @@ public final class Stdlib {
     }
 
     /**
-     * Allocates the specified number of bytes, aligned to the specified alignment, using C's {@code aligned_alloc},
-     * and returns a segment of {@code size} bytes which is freed, with C's {@code free}, when the specified arena is
+     * Allocates the specified number of bytes, aligned to the specified alignment, using C's {@code aligned_alloc}, and
+     * returns a segment of {@code size} bytes which is freed, with C's {@code free}, when the specified arena is
      * closed.
      * <p>
      * See {@link #aligned_alloc(long, long)}. The segment must not be passed to {@link #free(MemorySegment)}, nor to
@@ -1615,8 +1991,8 @@ public final class Stdlib {
         }
 
         /**
-         * Runs the specified runnable; and discards, silently, whatever it throws, as an exception let out of an
-         * upcall would crash the JVM, and nothing could be reported reliably at the end of the process.
+         * Runs the specified runnable; and discards, silently, whatever it throws, as an exception let out of an upcall
+         * would crash the JVM, and nothing could be reported reliably at the end of the process.
          *
          * @param runnable the runnable.
          */
@@ -1798,9 +2174,9 @@ public final class Stdlib {
     /**
      * Causes normal program termination using C's {@code quick_exit}; never returns.
      * <p>
-     * C calls the functions registered with {@code at_quick_exit}, in the reverse order of their registration, and
-     * then {@code _Exit(status)}; the functions registered with {@code atexit} are not called, and no shutdown hook
-     * runs. It is undefined behaviour in C to call {@code quick_exit} more than once, or together with {@code exit}.
+     * C calls the functions registered with {@code at_quick_exit}, in the reverse order of their registration, and then
+     * {@code _Exit(status)}; the functions registered with {@code atexit} are not called, and no shutdown hook runs. It
+     * is undefined behaviour in C to call {@code quick_exit} more than once, or together with {@code exit}.
      *
      * @param status the status; see {@link #exit(int)}.
      * @throws Throwable if the invocation fails.
@@ -1823,7 +2199,7 @@ public final class Stdlib {
      * On POSIX, the command is run with {@code /bin/sh -c}, and the calling thread waits for it; the result is a wait
      * status, as of {@code waitpid}: e.g. {@code 0} for {@code "true"}, and {@code 3 << 8} for {@code "exit 3"}. The
      * command inherits the process's standard streams, and environment (as seen by
-     * {@link #getenv(Arena, String) getenv}). Consider {@link ProcessBuilder} instead.
+     * {@link #getenv(MemorySegment) getenv}). Consider {@link ProcessBuilder} instead.
      *
      * @param string a segment holding the null-terminated command; or {@link MemorySegment#NULL}.
      * @return with {@link MemorySegment#NULL}, non-zero if, and only if, a command processor is available; otherwise,
@@ -1853,7 +2229,25 @@ public final class Stdlib {
     public static int system(final Arena arena, final String string) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(string, "string is null");
-        return _system(Segments.allocateString(arena, string));
+        return _system(arena.allocateFrom(string));
+    }
+
+    /**
+     * Passes the specified command to the host environment's command processor using C's {@code system}.
+     * <p>
+     * The command is copied into a temporary arena, freed before this method returns. See
+     * {@link #system(MemorySegment)}.
+     *
+     * @param string the command; encoded as UTF-8.
+     * @return an implementation-defined value; e.g. the wait status of the command, or {@code -1} if it could not be
+     *         run.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int system(final String string) throws Throwable {
+        Objects.requireNonNull(string, "string is null");
+        try (var arena = Arena.ofConfined()) {
+            return system(arena, string);
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------- bsearch
@@ -1998,6 +2392,7 @@ public final class Stdlib {
      * @see Stdlib#div_t()
      */
     public record div_t(int quot, int rem) {
+
     }
 
     /**
@@ -2009,6 +2404,7 @@ public final class Stdlib {
      * @see Stdlib#ldiv_t()
      */
     public record ldiv_t(long quot, long rem) {
+
     }
 
     /**
@@ -2020,13 +2416,14 @@ public final class Stdlib {
      * @see Stdlib#lldiv_t()
      */
     public record lldiv_t(long quot, long rem) {
+
     }
 
     /**
      * Returns the layout of {@code div_t}; a structure of the {@code int} members {@code quot} and {@code rem}.
      * <p>
-     * C allows the members in either order; they are {@code quot}, then {@code rem}, of 8 bytes in all, on glibc,
-     * musl, and macOS, as measured with {@code offsetof}.
+     * C allows the members in either order; they are {@code quot}, then {@code rem}, of 8 bytes in all, on glibc, musl,
+     * and macOS, as measured with {@code offsetof}.
      *
      * @return the layout of {@code div_t}.
      * @throws UnsupportedOperationException if the layout is not known for the current platform.
@@ -2105,8 +2502,7 @@ public final class Stdlib {
     }
 
     /**
-     * Computes the quotient and the remainder of the specified division, in a single operation, using C's
-     * {@code div}.
+     * Computes the quotient and the remainder of the specified division, in a single operation, using C's {@code div}.
      * <p>
      * The quotient is truncated toward zero, and {@code quot * denom + rem == numer}; as with Java's {@code /} and
      * {@code %}, unlike {@link Math#floorDiv(int, int)}.
@@ -2233,6 +2629,46 @@ public final class Stdlib {
         return _mblen(s, n);
     }
 
+    /**
+     * Returns the number of bytes of the multibyte character at the start of the specified string using C's
+     * {@code mblen}.
+     * <p>
+     * The string is passed as UTF-8, but C reads it in the encoding of the current C locale ({@code LC_CTYPE}). See
+     * {@link #mblen(MemorySegment, long)}.
+     *
+     * @param arena an arena for allocating the native copy of {@code s}.
+     * @param s     the string; encoded as UTF-8.
+     * @param n     the maximum number of bytes to inspect; e.g. {@link Macro#MB_CUR_MAX() MB_CUR_MAX}.
+     * @return {@code 0} if {@code s} is empty; the number of bytes of the first multibyte character if the next
+     *         {@code n} or fewer bytes form a valid one; or {@code -1} if they do not.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int mblen(final Arena arena, final String s, final long n) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(s, "s is null");
+        return _mblen(arena.allocateFrom(s), n);
+    }
+
+    /**
+     * Returns the number of bytes of the multibyte character at the start of the specified string using C's
+     * {@code mblen}.
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #mblen(Arena, String, long)}.
+     *
+     * @param s the string; encoded as UTF-8.
+     * @param n the maximum number of bytes to inspect; e.g. {@link Macro#MB_CUR_MAX() MB_CUR_MAX}.
+     * @return {@code 0} if {@code s} is empty; the number of bytes of the first multibyte character if the next
+     *         {@code n} or fewer bytes form a valid one; or {@code -1} if they do not.
+     * @throws Throwable if the invocation fails.
+     */
+    public static int mblen(final String s, final long n) throws Throwable {
+        Objects.requireNonNull(s, "s is null");
+        try (var arena = Arena.ofConfined()) {
+            return mblen(arena, s, n);
+        }
+    }
+
     private static int _mbtowc(final MemorySegment pwc, final MemorySegment s, final long n) throws Throwable {
         final int result = (int) _F_mbtowc.HANDLE.invokeExact(pwc, s, n);
         return result;
@@ -2247,9 +2683,8 @@ public final class Stdlib {
      *
      * @param pwc a segment of at least {@code sizeof(wchar_t)} bytes ({@link Handles#WCHAR_T}) to store the wide
      *            character into; or {@link MemorySegment#NULL}.
-     * @param s   the multibyte character, of which at most {@code n} bytes are inspected; or
-     *            {@link MemorySegment#NULL} to reset the conversion state, and tell whether the encoding is
-     *            state-dependent.
+     * @param s   the multibyte character, of which at most {@code n} bytes are inspected; or {@link MemorySegment#NULL}
+     *            to reset the conversion state, and tell whether the encoding is state-dependent.
      * @param n   the maximum number of bytes to inspect; e.g. {@link Macro#MB_CUR_MAX() MB_CUR_MAX}.
      * @return with {@code s} of {@link MemorySegment#NULL}, non-zero if, and only if, the encoding is state-dependent;
      *         otherwise, {@code 0} if {@code s} points to the null character, the number of bytes converted if the next
@@ -2330,6 +2765,48 @@ public final class Stdlib {
         return _wctomb(s, requireValidWchar_t(wc, "wc"));
     }
 
+    /**
+     * Converts the specified wide character to a multibyte character using C's {@code wctomb}, and returns it as a
+     * string.
+     * <p>
+     * The array to store into is allocated in {@code arena}, of {@code MB_LEN_MAX + 1} zeroed bytes, so that the stored
+     * multibyte character is null-terminated. The bytes are in the encoding of the current C locale ({@code LC_CTYPE}),
+     * but are decoded as UTF-8. See {@link #wctomb(MemorySegment, int)}.
+     *
+     * @param arena an arena for allocating the array to store the multibyte character into.
+     * @param wc    the wide character; e.g. a Unicode code point, in a UTF-8 locale on glibc, musl, and macOS.
+     * @return the multibyte character, decoded as UTF-8 (empty for the null wide character); or {@code null} if
+     *         {@code wc} is not a valid character in the encoding.
+     * @throws UnsupportedOperationException if {@code MB_LEN_MAX} is not known for the current platform.
+     * @throws Throwable                     if the invocation fails.
+     */
+    public static @Nullable String wctomb(final Arena arena, final int wc) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        final var s = arena.allocate(MB_LEN_MAX() + 1L);
+        if (_wctomb(s, wc) == -1) {
+            return null;
+        }
+        return s.getString(0L);
+    }
+
+    /**
+     * Converts the specified wide character to a multibyte character using C's {@code wctomb}, and returns it as a
+     * string.
+     * <p>
+     * The array is allocated in a temporary arena, freed before this method returns. See {@link #wctomb(Arena, int)}.
+     *
+     * @param wc the wide character; e.g. a Unicode code point, in a UTF-8 locale on glibc, musl, and macOS.
+     * @return the multibyte character, decoded as UTF-8 (empty for the null wide character); or {@code null} if
+     *         {@code wc} is not a valid character in the encoding.
+     * @throws UnsupportedOperationException if {@code MB_LEN_MAX} is not known for the current platform.
+     * @throws Throwable                     if the invocation fails.
+     */
+    public static @Nullable String wctomb(final int wc) throws Throwable {
+        try (var arena = Arena.ofConfined()) {
+            return wctomb(arena, wc);
+        }
+    }
+
     // ------------------------------------------------------------------------------------------ mbstowcs, wcstombs
 
     private static long _mbstowcs(final MemorySegment pwcs, final MemorySegment s, final long n) throws Throwable {
@@ -2367,42 +2844,65 @@ public final class Stdlib {
      *             supported by glibc, musl, and macOS; not of C).
      * @param s    a segment holding the null-terminated multibyte string.
      * @param n    the maximum number of wide characters to store.
-     * @return the number of wide characters stored (or, with {@code pwcs} of {@link MemorySegment#NULL}, required),
-     *         not counting the terminating null wide character; or {@link Stddef#MAX_SIZE_T} ({@code (size_t)-1}) if an
+     * @return the number of wide characters stored (or, with {@code pwcs} of {@link MemorySegment#NULL}, required), not
+     *         counting the terminating null wide character; or {@link Stddef#MAX_SIZE_T} ({@code (size_t)-1}) if an
      *         invalid multibyte character is met. The wide string is not null-terminated if the result is {@code n}.
      * @throws IllegalArgumentException if {@code n} is not a valid {@code size_t}, {@code pwcs} is smaller than
      *                                  {@code n} wide characters, or {@code s} is {@link MemorySegment#NULL} or has no
      *                                  null character within its bounds.
      * @throws Throwable                if the invocation fails.
      */
-    static long mbstowcs(final MemorySegment pwcs, final MemorySegment s, final long n) throws Throwable {
+    public static long mbstowcs(final MemorySegment pwcs, final MemorySegment s, final long n) throws Throwable {
         checkMbstowcs(pwcs, n);
         return _mbstowcs(pwcs, requireString(s, "s"), n);
     }
 
     /**
-     * Converts the specified multibyte string to a wide string using C's {@code mbstowcs}.
+     * Converts the specified multibyte string to a wide string using C's {@code mbstowcs}, and returns it as a string.
      * <p>
-     * See {@link #mbstowcs(MemorySegment, MemorySegment, long)}. {@code s} is encoded as UTF-8, which is meaningful
-     * only in a UTF-8 locale, or for ASCII characters.
+     * {@code mbstowcs} is called twice: with a {@code pwcs} of {@code NULL}, to count the wide characters (an extension
+     * of POSIX, supported by glibc, musl, and macOS; not of C), and then with an array of that many wide characters
+     * plus one, allocated in {@code arena}. The string is passed as UTF-8, but C reads it in the encoding of the
+     * current C locale ({@code LC_CTYPE}). The wide string is read with {@link Wchar#getString(MemorySegment)}. See
+     * {@link #mbstowcs(MemorySegment, MemorySegment, long)}.
      *
-     * @param arena an arena for allocating the native copy of {@code s}.
-     * @param pwcs  the array to store the wide characters into, of at least {@code n} elements of {@code wchar_t}; or
-     *              {@link MemorySegment#NULL} to only count them.
+     * @param arena an arena for allocating the native copy of {@code s}, and the array of wide characters.
      * @param s     the multibyte string; encoded as UTF-8.
-     * @param n     the maximum number of wide characters to store.
-     * @return the number of wide characters stored (or required), not counting the terminating null wide character; or
-     *         {@link Stddef#MAX_SIZE_T} if an invalid multibyte character is met.
-     * @throws IllegalArgumentException if {@code n} is not a valid {@code size_t}, or {@code pwcs} is smaller than
-     *                                  {@code n} wide characters.
-     * @throws Throwable                if the invocation fails.
+     * @return the wide string, decoded as by {@link Wchar#getString(MemorySegment)}; or {@code null} if an invalid
+     *         multibyte character is met.
+     * @throws UnsupportedOperationException if {@code wchar_t} is not 4 bytes.
+     * @throws Throwable                     if the invocation fails.
      */
-    public static long mbstowcs(final Arena arena, final MemorySegment pwcs, final String s, final long n)
-            throws Throwable {
+    public static @Nullable String mbstowcs(final Arena arena, final String s) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
-        checkMbstowcs(pwcs, n);
         Objects.requireNonNull(s, "s is null");
-        return _mbstowcs(pwcs, Segments.allocateString(arena, s), n);
+        final var source = arena.allocateFrom(s);
+        final long length = _mbstowcs(MemorySegment.NULL, source, 0L);
+        if (length == -1L) { // (size_t)-1
+            return null;
+        }
+        final var pwcs = arena.allocate(Handles.WCHAR_T, length + 1L);
+        _mbstowcs(pwcs, source, length + 1L);
+        return Wchar.getString(pwcs);
+    }
+
+    /**
+     * Converts the specified multibyte string to a wide string using C's {@code mbstowcs}, and returns it as a string.
+     * <p>
+     * The string and the array are allocated in a temporary arena, freed before this method returns. See
+     * {@link #mbstowcs(Arena, String)}.
+     *
+     * @param s the multibyte string; encoded as UTF-8.
+     * @return the wide string, decoded as by {@link Wchar#getString(MemorySegment)}; or {@code null} if an invalid
+     *         multibyte character is met.
+     * @throws UnsupportedOperationException if {@code wchar_t} is not 4 bytes.
+     * @throws Throwable                     if the invocation fails.
+     */
+    public static @Nullable String mbstowcs(final String s) throws Throwable {
+        Objects.requireNonNull(s, "s is null");
+        try (var arena = Arena.ofConfined()) {
+            return mbstowcs(arena, s);
+        }
     }
 
     private static long _wcstombs(final MemorySegment s, final MemorySegment pwcs, final long n) throws Throwable {
@@ -2460,6 +2960,58 @@ public final class Stdlib {
             requireWritableBytes(s, n, "s");
         }
         return _wcstombs(s, requireWideString(pwcs, "pwcs"), n);
+    }
+
+    /**
+     * Converts the specified wide string to a multibyte string using C's {@code wcstombs}, and returns it as a string.
+     * <p>
+     * The wide string is allocated with {@link Wchar#allocateFrom(Arena, String)}. {@code wcstombs} is called twice:
+     * with a {@code s} of {@code NULL}, to count the bytes (an extension of POSIX, supported by glibc, musl, and macOS;
+     * not of C), and then with an array of that many bytes plus one, allocated in {@code arena}. The bytes are in the
+     * encoding of the current C locale ({@code LC_CTYPE}), but are decoded as UTF-8. See
+     * {@link #wcstombs(MemorySegment, MemorySegment, long)}.
+     *
+     * @param arena an arena for allocating the native copy of {@code pwcs}, and the array of bytes.
+     * @param pwcs  the wide string; encoded as by {@link Wchar#allocateFrom(Arena, String)}.
+     * @return the multibyte string, decoded as UTF-8; or {@code null} if a wide character which is not a valid
+     *         multibyte character is met.
+     * @throws IllegalArgumentException      if {@code pwcs} contains a null character (by
+     *                                       {@link Wchar#allocateFrom(Arena, String)}).
+     * @throws UnsupportedOperationException if {@code wchar_t} is not 4 bytes.
+     * @throws Throwable                     if the invocation fails.
+     */
+    public static @Nullable String wcstombs(final Arena arena, final String pwcs) throws Throwable {
+        Objects.requireNonNull(arena, "arena is null");
+        Objects.requireNonNull(pwcs, "pwcs is null");
+        final var source = Wchar.allocateFrom(arena, pwcs);
+        final long length = _wcstombs(MemorySegment.NULL, source, 0L);
+        if (length == -1L) { // (size_t)-1
+            return null;
+        }
+        final var s = arena.allocate(length + 1L);
+        _wcstombs(s, source, s.byteSize());
+        return s.getString(0L);
+    }
+
+    /**
+     * Converts the specified wide string to a multibyte string using C's {@code wcstombs}, and returns it as a string.
+     * <p>
+     * The wide string and the array are allocated in a temporary arena, freed before this method returns. See
+     * {@link #wcstombs(Arena, String)}.
+     *
+     * @param pwcs the wide string; encoded as by {@link Wchar#allocateFrom(Arena, String)}.
+     * @return the multibyte string, decoded as UTF-8; or {@code null} if a wide character which is not a valid
+     *         multibyte character is met.
+     * @throws IllegalArgumentException      if {@code pwcs} contains a null character (by
+     *                                       {@link Wchar#allocateFrom(Arena, String)}).
+     * @throws UnsupportedOperationException if {@code wchar_t} is not 4 bytes.
+     * @throws Throwable                     if the invocation fails.
+     */
+    public static @Nullable String wcstombs(final String pwcs) throws Throwable {
+        Objects.requireNonNull(pwcs, "pwcs is null");
+        try (var arena = Arena.ofConfined()) {
+            return wcstombs(arena, pwcs);
+        }
     }
 
     private Stdlib() {

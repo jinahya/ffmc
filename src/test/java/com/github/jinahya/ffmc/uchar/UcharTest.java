@@ -3,6 +3,7 @@ package com.github.jinahya.ffmc.uchar;
 import com.github.jinahya.ffmc.internal.Handles;
 import com.github.jinahya.ffmc.internal.Libc;
 import com.github.jinahya.ffmc.stddef.Stddef;
+import com.github.jinahya.ffmc.uchar.macro._Values;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 

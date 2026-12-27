@@ -55,6 +55,13 @@
 
   <dependencies>
     <dependency>
+      <!-- nullness annotations; compile scope, so that users' tools see them on the API -->
+      <groupId>org.jspecify</groupId>
+      <artifactId>jspecify</artifactId>
+      <!-- https://central.sonatype.com/artifact/org.jspecify/jspecify/versions -->
+      <version>1.0.1</version>
+    </dependency>
+    <dependency>
       <!-- the version is managed by jakartaee-bom -->
       <groupId>jakarta.validation</groupId>
       <artifactId>jakarta.validation-api</artifactId>

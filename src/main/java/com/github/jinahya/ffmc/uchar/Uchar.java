@@ -2,6 +2,13 @@ package com.github.jinahya.ffmc.uchar;
 
 import com.github.jinahya.ffmc.internal.Libc;
 import com.github.jinahya.ffmc.stddef.Stddef;
+import com.github.jinahya.ffmc.uchar.function._F_c16rtomb;
+import com.github.jinahya.ffmc.uchar.function._F_c32rtomb;
+import com.github.jinahya.ffmc.uchar.function._F_c8rtomb;
+import com.github.jinahya.ffmc.uchar.function._F_mbrtoc16;
+import com.github.jinahya.ffmc.uchar.function._F_mbrtoc32;
+import com.github.jinahya.ffmc.uchar.function._F_mbrtoc8;
+import com.github.jinahya.ffmc.uchar.macro._Values;
 
 import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;

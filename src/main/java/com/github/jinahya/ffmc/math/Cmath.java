@@ -2,7 +2,204 @@ package com.github.jinahya.ffmc.math;
 
 import com.github.jinahya.ffmc.internal.Handles;
 import com.github.jinahya.ffmc.internal.Libc;
-import com.github.jinahya.ffmc.internal.Segments;
+import com.github.jinahya.ffmc.math.function._F_acos;
+import com.github.jinahya.ffmc.math.function._F_acosf;
+import com.github.jinahya.ffmc.math.function._F_acosh;
+import com.github.jinahya.ffmc.math.function._F_acoshf;
+import com.github.jinahya.ffmc.math.function._F_acospi;
+import com.github.jinahya.ffmc.math.function._F_acospif;
+import com.github.jinahya.ffmc.math.function._F_asin;
+import com.github.jinahya.ffmc.math.function._F_asinf;
+import com.github.jinahya.ffmc.math.function._F_asinh;
+import com.github.jinahya.ffmc.math.function._F_asinhf;
+import com.github.jinahya.ffmc.math.function._F_asinpi;
+import com.github.jinahya.ffmc.math.function._F_asinpif;
+import com.github.jinahya.ffmc.math.function._F_atan2;
+import com.github.jinahya.ffmc.math.function._F_atan2f;
+import com.github.jinahya.ffmc.math.function._F_atan2pi;
+import com.github.jinahya.ffmc.math.function._F_atan2pif;
+import com.github.jinahya.ffmc.math.function._F_atan;
+import com.github.jinahya.ffmc.math.function._F_atanf;
+import com.github.jinahya.ffmc.math.function._F_atanh;
+import com.github.jinahya.ffmc.math.function._F_atanhf;
+import com.github.jinahya.ffmc.math.function._F_atanpi;
+import com.github.jinahya.ffmc.math.function._F_atanpif;
+import com.github.jinahya.ffmc.math.function._F_canonicalize;
+import com.github.jinahya.ffmc.math.function._F_canonicalizef;
+import com.github.jinahya.ffmc.math.function._F_cbrt;
+import com.github.jinahya.ffmc.math.function._F_cbrtf;
+import com.github.jinahya.ffmc.math.function._F_ceil;
+import com.github.jinahya.ffmc.math.function._F_ceilf;
+import com.github.jinahya.ffmc.math.function._F_compoundn;
+import com.github.jinahya.ffmc.math.function._F_compoundnf;
+import com.github.jinahya.ffmc.math.function._F_copysign;
+import com.github.jinahya.ffmc.math.function._F_copysignf;
+import com.github.jinahya.ffmc.math.function._F_cos;
+import com.github.jinahya.ffmc.math.function._F_cosf;
+import com.github.jinahya.ffmc.math.function._F_cosh;
+import com.github.jinahya.ffmc.math.function._F_coshf;
+import com.github.jinahya.ffmc.math.function._F_cospi;
+import com.github.jinahya.ffmc.math.function._F_cospif;
+import com.github.jinahya.ffmc.math.function._F_erf;
+import com.github.jinahya.ffmc.math.function._F_erfc;
+import com.github.jinahya.ffmc.math.function._F_erfcf;
+import com.github.jinahya.ffmc.math.function._F_erff;
+import com.github.jinahya.ffmc.math.function._F_exp10;
+import com.github.jinahya.ffmc.math.function._F_exp10f;
+import com.github.jinahya.ffmc.math.function._F_exp10m1;
+import com.github.jinahya.ffmc.math.function._F_exp10m1f;
+import com.github.jinahya.ffmc.math.function._F_exp2;
+import com.github.jinahya.ffmc.math.function._F_exp2f;
+import com.github.jinahya.ffmc.math.function._F_exp2m1;
+import com.github.jinahya.ffmc.math.function._F_exp2m1f;
+import com.github.jinahya.ffmc.math.function._F_exp;
+import com.github.jinahya.ffmc.math.function._F_expf;
+import com.github.jinahya.ffmc.math.function._F_expm1;
+import com.github.jinahya.ffmc.math.function._F_expm1f;
+import com.github.jinahya.ffmc.math.function._F_fabs;
+import com.github.jinahya.ffmc.math.function._F_fabsf;
+import com.github.jinahya.ffmc.math.function._F_fadd;
+import com.github.jinahya.ffmc.math.function._F_fdim;
+import com.github.jinahya.ffmc.math.function._F_fdimf;
+import com.github.jinahya.ffmc.math.function._F_fdiv;
+import com.github.jinahya.ffmc.math.function._F_ffma;
+import com.github.jinahya.ffmc.math.function._F_floor;
+import com.github.jinahya.ffmc.math.function._F_floorf;
+import com.github.jinahya.ffmc.math.function._F_fma;
+import com.github.jinahya.ffmc.math.function._F_fmaf;
+import com.github.jinahya.ffmc.math.function._F_fmax;
+import com.github.jinahya.ffmc.math.function._F_fmaxf;
+import com.github.jinahya.ffmc.math.function._F_fmaximum;
+import com.github.jinahya.ffmc.math.function._F_fmaximum_mag;
+import com.github.jinahya.ffmc.math.function._F_fmaximum_mag_num;
+import com.github.jinahya.ffmc.math.function._F_fmaximum_mag_numf;
+import com.github.jinahya.ffmc.math.function._F_fmaximum_magf;
+import com.github.jinahya.ffmc.math.function._F_fmaximum_num;
+import com.github.jinahya.ffmc.math.function._F_fmaximum_numf;
+import com.github.jinahya.ffmc.math.function._F_fmaximumf;
+import com.github.jinahya.ffmc.math.function._F_fmin;
+import com.github.jinahya.ffmc.math.function._F_fminf;
+import com.github.jinahya.ffmc.math.function._F_fminimum;
+import com.github.jinahya.ffmc.math.function._F_fminimum_mag;
+import com.github.jinahya.ffmc.math.function._F_fminimum_mag_num;
+import com.github.jinahya.ffmc.math.function._F_fminimum_mag_numf;
+import com.github.jinahya.ffmc.math.function._F_fminimum_magf;
+import com.github.jinahya.ffmc.math.function._F_fminimum_num;
+import com.github.jinahya.ffmc.math.function._F_fminimum_numf;
+import com.github.jinahya.ffmc.math.function._F_fminimumf;
+import com.github.jinahya.ffmc.math.function._F_fmod;
+import com.github.jinahya.ffmc.math.function._F_fmodf;
+import com.github.jinahya.ffmc.math.function._F_fmul;
+import com.github.jinahya.ffmc.math.function._F_frexp;
+import com.github.jinahya.ffmc.math.function._F_frexpf;
+import com.github.jinahya.ffmc.math.function._F_fromfp;
+import com.github.jinahya.ffmc.math.function._F_fromfpf;
+import com.github.jinahya.ffmc.math.function._F_fromfpx;
+import com.github.jinahya.ffmc.math.function._F_fromfpxf;
+import com.github.jinahya.ffmc.math.function._F_fsqrt;
+import com.github.jinahya.ffmc.math.function._F_fsub;
+import com.github.jinahya.ffmc.math.function._F_getpayload;
+import com.github.jinahya.ffmc.math.function._F_getpayloadf;
+import com.github.jinahya.ffmc.math.function._F_hypot;
+import com.github.jinahya.ffmc.math.function._F_hypotf;
+import com.github.jinahya.ffmc.math.function._F_ilogb;
+import com.github.jinahya.ffmc.math.function._F_ilogbf;
+import com.github.jinahya.ffmc.math.function._F_ldexp;
+import com.github.jinahya.ffmc.math.function._F_ldexpf;
+import com.github.jinahya.ffmc.math.function._F_lgamma;
+import com.github.jinahya.ffmc.math.function._F_lgammaf;
+import com.github.jinahya.ffmc.math.function._F_llogb;
+import com.github.jinahya.ffmc.math.function._F_llogbf;
+import com.github.jinahya.ffmc.math.function._F_llrint;
+import com.github.jinahya.ffmc.math.function._F_llrintf;
+import com.github.jinahya.ffmc.math.function._F_llround;
+import com.github.jinahya.ffmc.math.function._F_llroundf;
+import com.github.jinahya.ffmc.math.function._F_log10;
+import com.github.jinahya.ffmc.math.function._F_log10f;
+import com.github.jinahya.ffmc.math.function._F_log10p1;
+import com.github.jinahya.ffmc.math.function._F_log10p1f;
+import com.github.jinahya.ffmc.math.function._F_log1p;
+import com.github.jinahya.ffmc.math.function._F_log1pf;
+import com.github.jinahya.ffmc.math.function._F_log2;
+import com.github.jinahya.ffmc.math.function._F_log2f;
+import com.github.jinahya.ffmc.math.function._F_log2p1;
+import com.github.jinahya.ffmc.math.function._F_log2p1f;
+import com.github.jinahya.ffmc.math.function._F_log;
+import com.github.jinahya.ffmc.math.function._F_logb;
+import com.github.jinahya.ffmc.math.function._F_logbf;
+import com.github.jinahya.ffmc.math.function._F_logf;
+import com.github.jinahya.ffmc.math.function._F_logp1;
+import com.github.jinahya.ffmc.math.function._F_logp1f;
+import com.github.jinahya.ffmc.math.function._F_lrint;
+import com.github.jinahya.ffmc.math.function._F_lrintf;
+import com.github.jinahya.ffmc.math.function._F_lround;
+import com.github.jinahya.ffmc.math.function._F_lroundf;
+import com.github.jinahya.ffmc.math.function._F_modf;
+import com.github.jinahya.ffmc.math.function._F_modff;
+import com.github.jinahya.ffmc.math.function._F_nan;
+import com.github.jinahya.ffmc.math.function._F_nanf;
+import com.github.jinahya.ffmc.math.function._F_nearbyint;
+import com.github.jinahya.ffmc.math.function._F_nearbyintf;
+import com.github.jinahya.ffmc.math.function._F_nextafter;
+import com.github.jinahya.ffmc.math.function._F_nextafterf;
+import com.github.jinahya.ffmc.math.function._F_nextdown;
+import com.github.jinahya.ffmc.math.function._F_nextdownf;
+import com.github.jinahya.ffmc.math.function._F_nextup;
+import com.github.jinahya.ffmc.math.function._F_nextupf;
+import com.github.jinahya.ffmc.math.function._F_pow;
+import com.github.jinahya.ffmc.math.function._F_powf;
+import com.github.jinahya.ffmc.math.function._F_pown;
+import com.github.jinahya.ffmc.math.function._F_pownf;
+import com.github.jinahya.ffmc.math.function._F_powr;
+import com.github.jinahya.ffmc.math.function._F_powrf;
+import com.github.jinahya.ffmc.math.function._F_remainder;
+import com.github.jinahya.ffmc.math.function._F_remainderf;
+import com.github.jinahya.ffmc.math.function._F_remquo;
+import com.github.jinahya.ffmc.math.function._F_remquof;
+import com.github.jinahya.ffmc.math.function._F_rint;
+import com.github.jinahya.ffmc.math.function._F_rintf;
+import com.github.jinahya.ffmc.math.function._F_rootn;
+import com.github.jinahya.ffmc.math.function._F_rootnf;
+import com.github.jinahya.ffmc.math.function._F_round;
+import com.github.jinahya.ffmc.math.function._F_roundeven;
+import com.github.jinahya.ffmc.math.function._F_roundevenf;
+import com.github.jinahya.ffmc.math.function._F_roundf;
+import com.github.jinahya.ffmc.math.function._F_rsqrt;
+import com.github.jinahya.ffmc.math.function._F_rsqrtf;
+import com.github.jinahya.ffmc.math.function._F_scalbln;
+import com.github.jinahya.ffmc.math.function._F_scalblnf;
+import com.github.jinahya.ffmc.math.function._F_scalbn;
+import com.github.jinahya.ffmc.math.function._F_scalbnf;
+import com.github.jinahya.ffmc.math.function._F_setpayload;
+import com.github.jinahya.ffmc.math.function._F_setpayloadf;
+import com.github.jinahya.ffmc.math.function._F_setpayloadsig;
+import com.github.jinahya.ffmc.math.function._F_setpayloadsigf;
+import com.github.jinahya.ffmc.math.function._F_sin;
+import com.github.jinahya.ffmc.math.function._F_sinf;
+import com.github.jinahya.ffmc.math.function._F_sinh;
+import com.github.jinahya.ffmc.math.function._F_sinhf;
+import com.github.jinahya.ffmc.math.function._F_sinpi;
+import com.github.jinahya.ffmc.math.function._F_sinpif;
+import com.github.jinahya.ffmc.math.function._F_sqrt;
+import com.github.jinahya.ffmc.math.function._F_sqrtf;
+import com.github.jinahya.ffmc.math.function._F_tan;
+import com.github.jinahya.ffmc.math.function._F_tanf;
+import com.github.jinahya.ffmc.math.function._F_tanh;
+import com.github.jinahya.ffmc.math.function._F_tanhf;
+import com.github.jinahya.ffmc.math.function._F_tanpi;
+import com.github.jinahya.ffmc.math.function._F_tanpif;
+import com.github.jinahya.ffmc.math.function._F_tgamma;
+import com.github.jinahya.ffmc.math.function._F_tgammaf;
+import com.github.jinahya.ffmc.math.function._F_totalorder;
+import com.github.jinahya.ffmc.math.function._F_totalorderf;
+import com.github.jinahya.ffmc.math.function._F_totalordermag;
+import com.github.jinahya.ffmc.math.function._F_totalordermagf;
+import com.github.jinahya.ffmc.math.function._F_trunc;
+import com.github.jinahya.ffmc.math.function._F_truncf;
+import com.github.jinahya.ffmc.math.function._F_ufromfp;
+import com.github.jinahya.ffmc.math.function._F_ufromfpf;
+import com.github.jinahya.ffmc.math.function._F_ufromfpx;
+import com.github.jinahya.ffmc.math.function._F_ufromfpxf;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -3384,7 +3581,25 @@ public final class Cmath {
     public static double nan(final Arena arena, final String tagp) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(tagp, "tagp is null");
-        return _nan(Segments.allocateString(arena, tagp)); // allocateFrom always terminates
+        return _nan(arena.allocateFrom(tagp));
+    }
+
+    /**
+     * Returns a quiet NaN, with content indicated by the specified string, using C's {@code nan}
+     * (C23 &sect;7.12.11.2).
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #nan(Arena, String)}.
+     *
+     * @param tagp the string; e.g. {@code ""}, or a sequence of digits and nondigits; encoded as UTF-8.
+     * @return a quiet NaN; or zero if quiet NaNs are not supported.
+     * @throws Throwable if the invocation fails.
+     */
+    public static double nan(final String tagp) throws Throwable {
+        Objects.requireNonNull(tagp, "tagp is null");
+        try (var arena = Arena.ofConfined()) {
+            return nan(arena, tagp);
+        }
     }
 
     private static float _nanf(final MemorySegment tagp) throws Throwable {
@@ -3429,7 +3644,25 @@ public final class Cmath {
     public static float nanf(final Arena arena, final String tagp) throws Throwable {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(tagp, "tagp is null");
-        return _nanf(Segments.allocateString(arena, tagp)); // allocateFrom always terminates
+        return _nanf(arena.allocateFrom(tagp));
+    }
+
+    /**
+     * Returns a quiet NaN, with content indicated by the specified string, using C's {@code nanf}
+     * (C23 &sect;7.12.11.2).
+     * <p>
+     * The string is copied into a temporary arena, freed before this method returns. See
+     * {@link #nanf(Arena, String)}.
+     *
+     * @param tagp the string; e.g. {@code ""}, or a sequence of digits and nondigits; encoded as UTF-8.
+     * @return a quiet NaN; or zero if quiet NaNs are not supported.
+     * @throws Throwable if the invocation fails.
+     */
+    public static float nanf(final String tagp) throws Throwable {
+        Objects.requireNonNull(tagp, "tagp is null");
+        try (var arena = Arena.ofConfined()) {
+            return nanf(arena, tagp);
+        }
     }
 
     // -----------------------------------------------------------------------------------------------------------------
