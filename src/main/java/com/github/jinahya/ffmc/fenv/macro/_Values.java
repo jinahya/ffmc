@@ -157,9 +157,9 @@ public enum _Values {
         this.dflModeMinusOne = dflMode;
     }
 
-    public final Libc libc;
+    private final Libc libc;
 
-    public final String arch;
+    private final String arch;
 
     public final int feInvalid;
 

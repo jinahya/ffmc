@@ -96,7 +96,12 @@ public final class _T_wchar_t {
                : StandardCharsets.UTF_32BE;
     }
 
-    private static void requireWchar4() {
+    /**
+     * Checks that {@code wchar_t} is 4 bytes, as the wide strings of this binding assume.
+     *
+     * @throws UnsupportedOperationException if {@code wchar_t} is not 4 bytes.
+     */
+    public static void requireWchar4() {
         if (BYTES != Integer.BYTES) {
             throw new UnsupportedOperationException("unsupported size of wchar_t: " + BYTES);
         }

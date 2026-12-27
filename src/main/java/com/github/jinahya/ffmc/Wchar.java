@@ -61,9 +61,6 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
-import java.nio.ByteOrder;
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -116,33 +113,9 @@ public final class Wchar {
     // -------------------------------------------------------------------------------------------------- wide strings
 
     /**
-     * The size of {@code wchar_t}, in bytes.
-     */
-    private static final long WCHAR_BYTES = Handles.WCHAR_T.byteSize();
-
-    /**
      * The layout to read a 4-byte {@code wchar_t} at any address.
      */
     private static final ValueLayout.OfInt WCHAR = ValueLayout.JAVA_INT_UNALIGNED;
-
-    /**
-     * Returns the charset of a 4-byte {@code wchar_t} holding UTF-32 code points, in the native byte order.
-     *
-     * @return the charset of the wide strings.
-     * @throws UnsupportedOperationException if {@code wchar_t} is not 4 bytes.
-     */
-    private static Charset charset() {
-        requireWchar4();
-        return ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN
-               ? StandardCharsets.UTF_32LE
-               : StandardCharsets.UTF_32BE;
-    }
-
-    private static void requireWchar4() {
-        if (WCHAR_BYTES != Integer.BYTES) {
-            throw new UnsupportedOperationException("unsupported size of wchar_t: " + WCHAR_BYTES);
-        }
-    }
 
     // ---------------------------------------------------------------------------------------------------------- checks
 
@@ -156,10 +129,10 @@ public final class Wchar {
      * @return the index, in wide characters, of the first {@code c}; {@code -1L} if not found.
      */
     private static long indexOf(final MemorySegment s, final long limit, final int c) {
-        requireWchar4();
-        final long end = Math.min(limit, s.byteSize() / WCHAR_BYTES);
+        _T_wchar_t.requireWchar4();
+        final long end = Math.min(limit, s.byteSize() / _T_wchar_t.BYTES);
         for (long i = 0L; i < end; i++) {
-            if (s.get(WCHAR, i * WCHAR_BYTES) == c) {
+            if (s.get(WCHAR, i * _T_wchar_t.BYTES) == c) {
                 return i;
             }
         }
@@ -206,7 +179,7 @@ public final class Wchar {
      */
     private static long bytes(final long n, final String name) {
         try {
-            return Math.multiplyExact(n, WCHAR_BYTES);
+            return Math.multiplyExact(n, _T_wchar_t.BYTES);
         } catch (final ArithmeticException ae) {
             throw new IllegalArgumentException(name + "(" + n + ") * sizeof(wchar_t) overflows", ae);
         }
@@ -1647,7 +1620,7 @@ public final class Wchar {
      */
     public static MemorySegment wcscpy(final MemorySegment s1, final MemorySegment s2) throws Throwable {
         requireNonNULL(s1, "s1");
-        final long count = (length(s2, "s2") + 1L) * WCHAR_BYTES;
+        final long count = (length(s2, "s2") + 1L) * _T_wchar_t.BYTES;
         requireWritableBytes(s1, count, "s1");
         requireDisjoint(s1, count, s2, count);
         return _wcscpy(s1, s2);
@@ -1685,7 +1658,7 @@ public final class Wchar {
         final long bytes = validBytes(n, "n");
         requireWritableBytes(s1, bytes, "s1");
         final long length = wcsnlen(s2, n, "s2");
-        requireDisjoint(s1, bytes, s2, (length < n ? length + 1L : n) * WCHAR_BYTES);
+        requireDisjoint(s1, bytes, s2, (length < n ? length + 1L : n) * _T_wchar_t.BYTES);
         return _wcsncpy(s1, s2, n);
     }
 
@@ -1769,9 +1742,9 @@ public final class Wchar {
     public static MemorySegment wcscat(final MemorySegment s1, final MemorySegment s2) throws Throwable {
         final long length1 = length(s1, "s1");
         final long length2 = length(s2, "s2");
-        final long count = (length1 + length2 + 1L) * WCHAR_BYTES;
+        final long count = (length1 + length2 + 1L) * _T_wchar_t.BYTES;
         requireWritableBytes(s1, count, "s1");
-        requireDisjoint(s1, count, s2, (length2 + 1L) * WCHAR_BYTES);
+        requireDisjoint(s1, count, s2, (length2 + 1L) * _T_wchar_t.BYTES);
         return _wcscat(s1, s2);
     }
 
@@ -1805,9 +1778,9 @@ public final class Wchar {
         validBytes(n, "n");
         final long length1 = length(s1, "s1");
         final long length2 = wcsnlen(s2, n, "s2");
-        final long count = (length1 + length2 + 1L) * WCHAR_BYTES;
+        final long count = (length1 + length2 + 1L) * _T_wchar_t.BYTES;
         requireWritableBytes(s1, count, "s1");
-        requireDisjoint(s1, count, s2, (length2 < n ? length2 + 1L : n) * WCHAR_BYTES);
+        requireDisjoint(s1, count, s2, (length2 < n ? length2 + 1L : n) * _T_wchar_t.BYTES);
         return _wcsncat(s1, s2, n);
     }
 
@@ -2032,7 +2005,7 @@ public final class Wchar {
             requireWritableBytes(s1, bytes, "s1");
         }
         final long length = length(s2, "s2");
-        requireDisjoint(s1, bytes, s2, (length + 1L) * WCHAR_BYTES);
+        requireDisjoint(s1, bytes, s2, (length + 1L) * _T_wchar_t.BYTES);
         return _wcsxfrm(s1, s2, n);
     }
 
@@ -2519,7 +2492,7 @@ public final class Wchar {
         if (!s1.equals(MemorySegment.NULL)) {
             final long length1 = length(s1, "s1");
             requireWritable(s1, "s1");
-            requireDisjoint(s1, (length1 + 1L) * WCHAR_BYTES, s2, (length2 + 1L) * WCHAR_BYTES);
+            requireDisjoint(s1, (length1 + 1L) * _T_wchar_t.BYTES, s2, (length2 + 1L) * _T_wchar_t.BYTES);
         }
         return _wcstok(s1, s2, ptr);
     }
@@ -2672,7 +2645,7 @@ public final class Wchar {
             throws Throwable {
         checkWcsftime(s, maxsize, timeptr);
         final long length = length(format, "format");
-        requireDisjoint(s, maxsize * WCHAR_BYTES, "s", format, (length + 1L) * WCHAR_BYTES, "format");
+        requireDisjoint(s, maxsize * _T_wchar_t.BYTES, "s", format, (length + 1L) * _T_wchar_t.BYTES, "format");
         return _wcsftime(s, maxsize, format, timeptr);
     }
 
@@ -2866,7 +2839,7 @@ public final class Wchar {
         if (!Objects.requireNonNull(s, "s is null").equals(MemorySegment.NULL)) {
             requireMultibyte(s, n, "s");
             if (!pwc.equals(MemorySegment.NULL)) {
-                requireWritableBytes(pwc, WCHAR_BYTES, "pwc");
+                requireWritableBytes(pwc, _T_wchar_t.BYTES, "pwc");
             }
         }
         return _mbrtowc(pwc, s, n, requireState(ps));
