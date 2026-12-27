@@ -1,7 +1,7 @@
 package com.github.jinahya.ffmc;
 
 import com.github.jinahya.ffmc.internal.Handles;
-import com.github.jinahya.ffmc.internal.Segments;
+import com.github.jinahya.ffmc.stddef.type._T_size_t;
 import com.github.jinahya.ffmc.wchar.function._F_btowc;
 import com.github.jinahya.ffmc.wchar.function._F_fgetwc;
 import com.github.jinahya.ffmc.wchar.function._F_fgetws;
@@ -55,6 +55,8 @@ import com.github.jinahya.ffmc.wchar.function._F_wmemset;
 import com.github.jinahya.ffmc.wchar.function._F_wprintf;
 import com.github.jinahya.ffmc.wchar.function._F_wscanf;
 import com.github.jinahya.ffmc.wchar.macro._Values;
+import com.github.jinahya.ffmc.wchar.type._T_mbstate_t;
+import com.github.jinahya.ffmc.wchar.type._T_wchar_t;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.foreign.Arena;
@@ -64,34 +66,31 @@ import java.lang.foreign.ValueLayout;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import com.github.jinahya.ffmc.stddef.type._T_size_t;
-import com.github.jinahya.ffmc.wchar.type._T_mbstate_t;
-import com.github.jinahya.ffmc.wchar.type._T_wchar_t;
 
 import static com.github.jinahya.ffmc.internal.Segments.requireBytes;
-import static com.github.jinahya.ffmc.internal.Segments.requireScanfArgs;
 import static com.github.jinahya.ffmc.internal.Segments.requireNonNULL;
+import static com.github.jinahya.ffmc.internal.Segments.requireScanfArgs;
 
 /**
  * Functions from {@code <wchar.h>}.
  * <p>
  * A wide string is an array of {@code wchar_t} ({@link Handles#WCHAR_T}; 4 bytes on glibc, musl, and macOS) terminated
  * by a null wide character; {@link _T_wchar_t#allocateFrom(Arena, String)} makes one of a Java {@link String}, and
- * {@link _T_wchar_t#getString(MemorySegment)} reads one. Counts such as {@code n} of {@code wcsncpy} are in wide characters, not
- * bytes.
+ * {@link _T_wchar_t#getString(MemorySegment)} reads one. Counts such as {@code n} of {@code wcsncpy} are in wide
+ * characters, not bytes.
  * <p>
- * As {@link com.github.jinahya.ffmc.Cstring Cstring} does, the functions check what C reads and writes against
- * the bounds of the segments, and throw an {@link IllegalArgumentException} instead of reading or writing past them: a
- * wide string must have its null wide character within its segment, and an array must be large enough for what C reads
- * or writes. A pointer received from C is a zero-length segment; give it its size with
+ * As {@link com.github.jinahya.ffmc.Cstring Cstring} does, the functions check what C reads and writes against the
+ * bounds of the segments, and throw an {@link IllegalArgumentException} instead of reading or writing past them: a wide
+ * string must have its null wide character within its segment, and an array must be large enough for what C reads or
+ * writes. A pointer received from C is a zero-length segment; give it its size with
  * {@link MemorySegment#reinterpret(long)} first. A segment C writes to must not be
  * {@linkplain MemorySegment#isReadOnly() read-only}. Where C leaves copying between overlapping objects undefined
  * ({@code wcscpy}, {@code wcsncpy}, {@code wmemcpy}, {@code wcscat}, {@code wcsncat}, {@code wcsxfrm},
  * {@code wcsftime}, {@code wcstok}), the bytes C accesses in each argument must not overlap; use
  * {@link #wmemmove(MemorySegment, MemorySegment, long) wmemmove} for overlapping copies.
  * <p>
- * A function returning a pointer into an argument (e.g. {@code s1} of {@code wcscpy}, or the located wide character
- * of {@code wcschr}) returns C's result as given: a zero-length segment, or {@link MemorySegment#NULL}. The index of a
+ * A function returning a pointer into an argument (e.g. {@code s1} of {@code wcscpy}, or the located wide character of
+ * {@code wcschr}) returns C's result as given: a zero-length segment, or {@link MemorySegment#NULL}. The index of a
  * located wide character in the searched segment {@code s} is
  * {@code (result.address() - s.address()) / Handles.WCHAR_T.byteSize()}.
  * <p>
@@ -105,8 +104,6 @@ import static com.github.jinahya.ffmc.internal.Segments.requireNonNULL;
  *
  */
 public final class Wchar {
-
-    // -----------------------------------------------------------------------------------------------------------------
 
     // ----------------------------------------------------------------------------------------------------------- types
 
@@ -145,8 +142,8 @@ public final class Wchar {
      * @param s    the segment to check.
      * @param name the name of the parameter, for messages.
      * @return the number of wide characters before the first null wide character of {@code s}.
-     * @throws IllegalArgumentException if {@code s} is {@link MemorySegment#NULL}, or has no null wide character
-     *                                  within its bounds.
+     * @throws IllegalArgumentException if {@code s} is {@link MemorySegment#NULL}, or has no null wide character within
+     *                                  its bounds.
      */
     private static long length(final MemorySegment s, final String name) {
         final long length = indexOf(requireNonNULL(s, name), Long.MAX_VALUE, 0);
@@ -518,9 +515,9 @@ public final class Wchar {
      * @param n      the maximum number of wide characters to write, including the terminating null wide character.
      * @param format the format; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
      * @param args   the arguments for {@code format}.
-     * @return the formatted string, decoded as described in {@link _T_wchar_t#getString(MemorySegment)}; or {@code null} if C's
-     *         {@code swprintf} returns a negative value: on an encoding error, or if {@code n} or more wide characters
-     *         were requested to be written.
+     * @return the formatted string, decoded as described in {@link _T_wchar_t#getString(MemorySegment)}; or
+     *         {@code null} if C's {@code swprintf} returns a negative value: on an encoding error, or if {@code n} or
+     *         more wide characters were requested to be written.
      * @throws IllegalArgumentException if {@code n} is negative, or an argument is of an unsupported type.
      * @throws Throwable                if the invocation fails.
      */
@@ -604,7 +601,8 @@ public final class Wchar {
         Objects.requireNonNull(arena, "arena is null");
         Objects.requireNonNull(s, "s is null");
         Objects.requireNonNull(format, "format is null");
-        return _swscanf(_T_wchar_t.allocateFrom(arena, s), _T_wchar_t.allocateFrom(arena, format), requireScanfArgs(args));
+        return _swscanf(_T_wchar_t.allocateFrom(arena, s), _T_wchar_t.allocateFrom(arena, format),
+                        requireScanfArgs(args));
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -632,13 +630,13 @@ public final class Wchar {
      * Writes output, under control of the specified format, to {@code stdout} using C's {@code wprintf}.
      * <p>
      * Each argument is passed as C's default argument promotions would pass it (see
-     * {@link com.github.jinahya.ffmc.Stdio#printf(Arena, String, Object...) Stdio.printf}):
-     * {@link Integer}, {@link Short}, {@link Byte}, and {@link Character} as an {@code int} (e.g. for {@code %d}, or
-     * for {@code %lc}, whose argument is a {@code wint_t}); {@link Long} as an 8-byte integer; {@link Double} and
-     * {@link Float} as a {@code double}; and {@link MemorySegment} as a pointer: for {@code %ls}, a wide string (see
-     * {@link _T_wchar_t#allocateFrom(Arena, String)}), and for {@code %s}, a multibyte string. {@link String} arguments are not
-     * accepted, as {@code %s} and {@code %ls} take different representations. As in C, arguments that do not match the
-     * conversion specifications of {@code format} are undefined behaviour, and may crash the JVM.
+     * {@link com.github.jinahya.ffmc.Stdio#printf(Arena, String, Object...) Stdio.printf}): {@link Integer},
+     * {@link Short}, {@link Byte}, and {@link Character} as an {@code int} (e.g. for {@code %d}, or for {@code %lc},
+     * whose argument is a {@code wint_t}); {@link Long} as an 8-byte integer; {@link Double} and {@link Float} as a
+     * {@code double}; and {@link MemorySegment} as a pointer: for {@code %ls}, a wide string (see
+     * {@link _T_wchar_t#allocateFrom(Arena, String)}), and for {@code %s}, a multibyte string. {@link String} arguments
+     * are not accepted, as {@code %s} and {@code %ls} take different representations. As in C, arguments that do not
+     * match the conversion specifications of {@code format} are undefined behaviour, and may crash the JVM.
      * <p>
      * This makes C's {@code stdout} wide-oriented if it has no orientation yet, after which byte output functions on
      * it, such as {@code printf} and {@code puts}, fail; and it fails if {@code stdout} is already byte-oriented.
@@ -702,10 +700,10 @@ public final class Wchar {
     /**
      * Reads input from {@code stdin}, under control of the specified wide format, using C's {@code wscanf}.
      * <p>
-     * Each argument is a nonempty writable native {@link MemorySegment} pointing to where a converted input item is stored;
-     * e.g. {@code arena.allocate(ValueLayout.JAVA_INT)} for {@code %d}. As in C, a pointer to an object too small for
-     * its conversion, such as a {@code %ls} without a maximum field width, is undefined behaviour, and may crash the
-     * JVM.
+     * Each argument is a nonempty writable native {@link MemorySegment} pointing to where a converted input item is
+     * stored; e.g. {@code arena.allocate(ValueLayout.JAVA_INT)} for {@code %d}. As in C, a pointer to an object too
+     * small for its conversion, such as a {@code %ls} without a maximum field width, is undefined behaviour, and may
+     * crash the JVM.
      *
      * @param arena  an arena for allocating the native copy of {@code format}.
      * @param format the format; see {@link _T_wchar_t#allocateFrom(Arena, String)}.
@@ -732,8 +730,8 @@ public final class Wchar {
      * Reads the next wide character from the specified stream using C's {@code fgetwc}.
      *
      * @param stream a {@code FILE *}; must not be {@link MemorySegment#NULL}.
-     * @return the wide character read; or {@code WEOF} on end-of-file, a read error, or an encoding error
-     *         (with {@code errno} set to {@code EILSEQ}).
+     * @return the wide character read; or {@code WEOF} on end-of-file, a read error, or an encoding error (with
+     *         {@code errno} set to {@code EILSEQ}).
      * @throws IllegalArgumentException if {@code stream} is {@link MemorySegment#NULL}.
      * @throws Throwable                if the invocation fails.
      */
@@ -757,9 +755,9 @@ public final class Wchar {
      * @param stream a {@code FILE *}; must not be {@link MemorySegment#NULL}.
      * @return a zero-length segment whose address is {@code s}'s on success; or {@link MemorySegment#NULL} if
      *         end-of-file was met before any wide character was read, or a read or encoding error occurred.
-     * @throws IllegalArgumentException if {@code n} is less than {@code 1}; if {@code s} is
-     *                                  {@link MemorySegment#NULL}, smaller than {@code n} wide characters, or
-     *                                  read-only; or if {@code stream} is {@link MemorySegment#NULL}.
+     * @throws IllegalArgumentException if {@code n} is less than {@code 1}; if {@code s} is {@link MemorySegment#NULL},
+     *                                  smaller than {@code n} wide characters, or read-only; or if {@code stream} is
+     *                                  {@link MemorySegment#NULL}.
      * @throws Throwable                if the invocation fails.
      */
     public static MemorySegment fgetws(final MemorySegment s, final int n, final MemorySegment stream)
@@ -780,9 +778,9 @@ public final class Wchar {
      * @param arena  an arena for allocating the array.
      * @param n      the size of the array, in wide characters.
      * @param stream a {@code FILE *}.
-     * @return the wide characters read, decoded as described in {@link _T_wchar_t#getString(MemorySegment)}; or {@code null} if
-     *         C's {@code fgetws} returns {@code NULL}: end-of-file was met before any wide character was read, or a
-     *         read or encoding error occurred.
+     * @return the wide characters read, decoded as described in {@link _T_wchar_t#getString(MemorySegment)}; or
+     *         {@code null} if C's {@code fgetws} returns {@code NULL}: end-of-file was met before any wide character
+     *         was read, or a read or encoding error occurred.
      * @throws IllegalArgumentException if {@code n} is negative.
      * @throws Throwable                if the invocation fails.
      */
@@ -829,8 +827,8 @@ public final class Wchar {
      *
      * @param c      the wide character.
      * @param stream a {@code FILE *}; must not be {@link MemorySegment#NULL}.
-     * @return the wide character written; or {@code WEOF} on a write error, or an encoding error (with
-     *         {@code errno} set to {@code EILSEQ}).
+     * @return the wide character written; or {@code WEOF} on a write error, or an encoding error (with {@code errno}
+     *         set to {@code EILSEQ}).
      * @throws IllegalArgumentException if {@code stream} is {@link MemorySegment#NULL}.
      * @throws Throwable                if the invocation fails.
      */
@@ -846,8 +844,8 @@ public final class Wchar {
     }
 
     /**
-     * Writes the specified wide string, without its terminating null wide character, to the specified stream using
-     * C's {@code fputws}.
+     * Writes the specified wide string, without its terminating null wide character, to the specified stream using C's
+     * {@code fputws}.
      *
      * @param s      a segment holding a wide string.
      * @param stream a {@code FILE *}; must not be {@link MemorySegment#NULL}.
@@ -1040,8 +1038,8 @@ public final class Wchar {
     /**
      * Converts the initial portion of the specified wide string to a {@code double} using C's {@code wcstod}.
      * <p>
-     * See {@link com.github.jinahya.ffmc.Stdlib#strtod(MemorySegment, MemorySegment) Stdlib.strtod} for the
-     * accepted forms. On overflow, {@code ±HUGE_VAL} is returned, with {@code errno} set to {@code ERANGE}; use
+     * See {@link com.github.jinahya.ffmc.Stdlib#strtod(MemorySegment, MemorySegment) Stdlib.strtod} for the accepted
+     * forms. On overflow, {@code ±HUGE_VAL} is returned, with {@code errno} set to {@code ERANGE}; use
      * {@link #wcstod(MemorySegment, MemorySegment, MemorySegment)} to capture it.
      *
      * @param nptr   a segment holding the wide string.
@@ -1061,8 +1059,8 @@ public final class Wchar {
      * Converts the initial portion of the specified wide string to a {@code double} using C's {@code wcstod}, and
      * captures {@code errno} into the specified segment.
      * <p>
-     * See {@link com.github.jinahya.ffmc.Stdlib#strtod(MemorySegment, MemorySegment, MemorySegment)
-     * Stdlib.strtod} for reading the captured {@code errno}, and when it is meaningful.
+     * See {@link com.github.jinahya.ffmc.Stdlib#strtod(MemorySegment, MemorySegment, MemorySegment) Stdlib.strtod} for
+     * reading the captured {@code errno}, and when it is meaningful.
      *
      * @param nptr   a segment holding the wide string.
      * @param endptr a {@code wchar_t **} to store a pointer to the first wide character not converted into; or
@@ -1242,9 +1240,10 @@ public final class Wchar {
      * Converts the initial portion of the specified wide string to a {@code long int} using C's {@code wcstol}, and
      * captures {@code errno} into the specified segment.
      * <p>
-     * See {@link com.github.jinahya.ffmc.Stdlib#strtoll(MemorySegment, MemorySegment, int, MemorySegment)
-     * Stdlib.strtoll} for reading the captured {@code errno}; it is meaningful only when the result is
-     * {@code LONG_MIN} or {@code LONG_MAX}.
+     * See
+     * {@link com.github.jinahya.ffmc.Stdlib#strtoll(MemorySegment, MemorySegment, int, MemorySegment) Stdlib.strtoll}
+     * for reading the captured {@code errno}; it is meaningful only when the result is {@code LONG_MIN} or
+     * {@code LONG_MAX}.
      *
      * @param nptr   a segment holding the wide string.
      * @param endptr a {@code wchar_t **} to store a pointer to the first wide character not converted into; or
@@ -1272,8 +1271,7 @@ public final class Wchar {
      *
      * @param arena an arena for allocating the native copy of {@code nptr}.
      * @param nptr  the string; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
-     *              {@code 36}.
+     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
      * @return the converted value; or {@code 0} if no conversion could be performed.
      * @throws Throwable if the invocation fails.
      */
@@ -1290,8 +1288,7 @@ public final class Wchar {
      * {@code NULL}.
      *
      * @param nptr the string; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
-     *             {@code 36}.
+     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
      * @return the converted value; or {@code 0} if no conversion could be performed.
      * @throws Throwable if the invocation fails.
      */
@@ -1318,8 +1315,7 @@ public final class Wchar {
     }
 
     /**
-     * Converts the initial portion of the specified wide string to a {@code long long int} using C's
-     * {@code wcstoll}.
+     * Converts the initial portion of the specified wide string to a {@code long long int} using C's {@code wcstoll}.
      * <p>
      * Out-of-range values are clamped to {@link Long#MIN_VALUE} or {@link Long#MAX_VALUE}, with {@code errno} set to
      * {@code ERANGE}; use {@link #wcstoll(MemorySegment, MemorySegment, int, MemorySegment)} to capture it.
@@ -1340,8 +1336,8 @@ public final class Wchar {
     }
 
     /**
-     * Converts the initial portion of the specified wide string to a {@code long long int} using C's
-     * {@code wcstoll}, and captures {@code errno} into the specified segment.
+     * Converts the initial portion of the specified wide string to a {@code long long int} using C's {@code wcstoll},
+     * and captures {@code errno} into the specified segment.
      *
      * @param nptr   a segment holding the wide string.
      * @param endptr a {@code wchar_t **} to store a pointer to the first wide character not converted into; or
@@ -1369,8 +1365,7 @@ public final class Wchar {
      *
      * @param arena an arena for allocating the native copy of {@code nptr}.
      * @param nptr  the string; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
-     *              {@code 36}.
+     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
      * @return the converted value; or {@code 0} if no conversion could be performed.
      * @throws Throwable if the invocation fails.
      */
@@ -1387,8 +1382,7 @@ public final class Wchar {
      * {@code NULL}.
      *
      * @param nptr the string; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
-     *             {@code 36}.
+     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
      * @return the converted value; or {@code 0} if no conversion could be performed.
      * @throws Throwable if the invocation fails.
      */
@@ -1467,8 +1461,7 @@ public final class Wchar {
      *
      * @param arena an arena for allocating the native copy of {@code nptr}.
      * @param nptr  the string; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
-     *              {@code 36}.
+     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
      * @return the converted value; or {@code 0} if no conversion could be performed.
      * @throws Throwable if the invocation fails.
      */
@@ -1485,8 +1478,7 @@ public final class Wchar {
      * {@code NULL}.
      *
      * @param nptr the string; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
-     *             {@code 36}.
+     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
      * @return the converted value; or {@code 0} if no conversion could be performed.
      * @throws Throwable if the invocation fails.
      */
@@ -1566,10 +1558,8 @@ public final class Wchar {
      *
      * @param arena an arena for allocating the native copy of {@code nptr}.
      * @param nptr  the string; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
-     *              {@code 36}.
-     * @return the converted value, as an unsigned {@code long}; or {@code 0} if no
-     *         conversion could be performed.
+     * @param base  the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
+     * @return the converted value, as an unsigned {@code long}; or {@code 0} if no conversion could be performed.
      * @throws Throwable if the invocation fails.
      */
     public static long wcstoull(final Arena arena, final String nptr, final int base) throws Throwable {
@@ -1586,10 +1576,8 @@ public final class Wchar {
      * {@code NULL}.
      *
      * @param nptr the string; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to
-     *             {@code 36}.
-     * @return the converted value, as an unsigned {@code long}; or {@code 0} if no
-     *         conversion could be performed.
+     * @param base the base; {@code 0}, for a base determined by the prefix of the string, or {@code 2} to {@code 36}.
+     * @return the converted value, as an unsigned {@code long}; or {@code 0} if no conversion could be performed.
      * @throws Throwable if the invocation fails.
      */
     public static long wcstoull(final String nptr, final int base) throws Throwable {
@@ -1635,11 +1623,11 @@ public final class Wchar {
 
     /**
      * Copies not more than {@code n} wide characters, up to and including the first null wide character, from
-     * {@code s2} into {@code s1} using C's {@code wcsncpy}; if the wide string in {@code s2} is shorter than
-     * {@code n}, null wide characters are appended until {@code n} wide characters in all have been written.
+     * {@code s2} into {@code s1} using C's {@code wcsncpy}; if the wide string in {@code s2} is shorter than {@code n},
+     * null wide characters are appended until {@code n} wide characters in all have been written.
      * <p>
-     * If {@code s2} has no null wide character within its first {@code n} wide characters, the result in {@code s1}
-     * is not null-terminated.
+     * If {@code s2} has no null wide character within its first {@code n} wide characters, the result in {@code s1} is
+     * not null-terminated.
      *
      * @param s1 the destination; at least {@code n} wide characters.
      * @param s2 the source; with a null wide character within its first {@code n} wide characters, or of at least
@@ -1648,9 +1636,9 @@ public final class Wchar {
      * @return the value of {@code s1}, as a zero-length segment.
      * @throws IllegalArgumentException if {@code n} is not a valid {@code size_t}; if {@code s1} or {@code s2} is
      *                                  {@link MemorySegment#NULL}; if {@code s1} is smaller than {@code n} wide
-     *                                  characters, or read-only; if {@code s2} has neither a null wide character
-     *                                  within its first {@code n} wide characters nor at least {@code n}; or if the
-     *                                  wide characters written in {@code s1} and read in {@code s2} overlap.
+     *                                  characters, or read-only; if {@code s2} has neither a null wide character within
+     *                                  its first {@code n} wide characters nor at least {@code n}; or if the wide
+     *                                  characters written in {@code s1} and read in {@code s2} overlap.
      * @throws Throwable                if the invocation fails.
      */
     public static MemorySegment wcsncpy(final MemorySegment s1, final MemorySegment s2, final long n)
@@ -1700,8 +1688,8 @@ public final class Wchar {
     }
 
     /**
-     * Copies the specified number of wide characters from {@code s2} into {@code s1} using C's {@code wmemmove}; as
-     * if through a temporary array, so {@code s1} and {@code s2} may overlap.
+     * Copies the specified number of wide characters from {@code s2} into {@code s1} using C's {@code wmemmove}; as if
+     * through a temporary array, so {@code s1} and {@code s2} may overlap.
      *
      * @param s1 the destination; at least {@code n} wide characters.
      * @param s2 the source; at least {@code n} wide characters.
@@ -1727,8 +1715,8 @@ public final class Wchar {
     }
 
     /**
-     * Appends a copy of the wide string in {@code s2}, including its terminating null wide character, to the end of
-     * the wide string in {@code s1} using C's {@code wcscat}.
+     * Appends a copy of the wide string in {@code s2}, including its terminating null wide character, to the end of the
+     * wide string in {@code s1} using C's {@code wcscat}.
      *
      * @param s1 a segment holding a wide string; at least {@code wcslen(s1) + wcslen(s2) + 1} wide characters.
      * @param s2 a segment holding a wide string; not overlapping {@code s1}.
@@ -1756,8 +1744,8 @@ public final class Wchar {
     }
 
     /**
-     * Appends not more than {@code n} wide characters, up to the first null wide character, from {@code s2} to the
-     * end of the wide string in {@code s1}, followed by a null wide character, using C's {@code wcsncat}.
+     * Appends not more than {@code n} wide characters, up to the first null wide character, from {@code s2} to the end
+     * of the wide string in {@code s1}, followed by a null wide character, using C's {@code wcsncat}.
      *
      * @param s1 a segment holding a wide string; large enough for the result, which is at most
      *           {@code wcslen(s1) + n + 1} wide characters.
@@ -1766,11 +1754,11 @@ public final class Wchar {
      * @param n  the maximum number of wide characters to append.
      * @return the value of {@code s1}, as a zero-length segment.
      * @throws IllegalArgumentException if {@code n} is not a valid {@code size_t}; if {@code s1} or {@code s2} is
-     *                                  {@link MemorySegment#NULL}; if {@code s1} has no null wide character within
-     *                                  its bounds; if {@code s2} has neither a null wide character within its first
+     *                                  {@link MemorySegment#NULL}; if {@code s1} has no null wide character within its
+     *                                  bounds; if {@code s2} has neither a null wide character within its first
      *                                  {@code n} wide characters nor at least {@code n}; if {@code s1} is smaller than
-     *                                  the result, or read-only; or if the result in {@code s1} and the wide
-     *                                  characters read in {@code s2} overlap.
+     *                                  the result, or read-only; or if the result in {@code s1} and the wide characters
+     *                                  read in {@code s2} overlap.
      * @throws Throwable                if the invocation fails.
      */
     public static MemorySegment wcsncat(final MemorySegment s1, final MemorySegment s2, final long n)
@@ -1866,8 +1854,8 @@ public final class Wchar {
     }
 
     /**
-     * Compares the specified strings, both interpreted as appropriate to the
-     * {@code LC_COLLATE} category of the current C locale, using C's {@code wcscoll}.
+     * Compares the specified strings, both interpreted as appropriate to the {@code LC_COLLATE} category of the current
+     * C locale, using C's {@code wcscoll}.
      *
      * @param arena an arena for allocating the native copies of {@code s1} and {@code s2}.
      * @param s1    the first string; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
@@ -1884,8 +1872,8 @@ public final class Wchar {
     }
 
     /**
-     * Compares the specified strings, both interpreted as appropriate to the
-     * {@code LC_COLLATE} category of the current C locale, using C's {@code wcscoll}.
+     * Compares the specified strings, both interpreted as appropriate to the {@code LC_COLLATE} category of the current
+     * C locale, using C's {@code wcscoll}.
      * <p>
      * The strings are copied into a temporary arena, freed before this method returns.
      *
@@ -1933,8 +1921,8 @@ public final class Wchar {
     }
 
     /**
-     * Compares not more than {@code n} wide characters, up to the first null wide character, of the
-     * specified strings using C's {@code wcsncmp}.
+     * Compares not more than {@code n} wide characters, up to the first null wide character, of the specified strings
+     * using C's {@code wcsncmp}.
      *
      * @param arena an arena for allocating the native copies of {@code s1} and {@code s2}.
      * @param s1    the first string; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
@@ -1951,8 +1939,8 @@ public final class Wchar {
     }
 
     /**
-     * Compares not more than {@code n} wide characters, up to the first null wide character, of the
-     * specified strings using C's {@code wcsncmp}.
+     * Compares not more than {@code n} wide characters, up to the first null wide character, of the specified strings
+     * using C's {@code wcsncmp}.
      * <p>
      * The strings are copied into a temporary arena, freed before this method returns.
      *
@@ -1979,13 +1967,13 @@ public final class Wchar {
 
     /**
      * Transforms the wide string in {@code s2}, and places the result, of not more than {@code n} wide characters
-     * including its terminating null wide character, into {@code s1} using C's {@code wcsxfrm}; {@code wcscmp} of
-     * two transformed wide strings orders them as {@code wcscoll} orders the original ones.
+     * including its terminating null wide character, into {@code s1} using C's {@code wcsxfrm}; {@code wcscmp} of two
+     * transformed wide strings orders them as {@code wcscoll} orders the original ones.
      * <p>
      * {@code 1 + wcsxfrm(MemorySegment.NULL, s2, 0)} is the length of the array needed to hold the transformation.
      *
-     * @param s1 the destination; at least {@code n} wide characters; may be {@link MemorySegment#NULL} if {@code n}
-     *           is {@code 0}.
+     * @param s1 the destination; at least {@code n} wide characters; may be {@link MemorySegment#NULL} if {@code n} is
+     *           {@code 0}.
      * @param s2 a segment holding a wide string; not overlapping the first {@code n} wide characters of {@code s1}.
      * @param n  the maximum number of wide characters to place into {@code s1}.
      * @return the length of the transformed wide string, not including its terminating null wide character. If it is
@@ -2014,10 +2002,10 @@ public final class Wchar {
      * {@code wcscmp} of two transformed wide strings orders them as {@code wcscoll} orders the original ones.
      * <p>
      * C's {@code wcsxfrm} is called first with {@code NULL} and {@code 0} for the length of the transformation, then
-     * with an array of that length plus one, allocated in {@code arena}. The transformation is decoded as described
-     * in {@link _T_wchar_t#getString(MemorySegment)}; a C library may put values that are not Unicode scalar values into it,
-     * which are replaced with {@code U+FFFD}, so comparing the results of this method is not guaranteed to order the
-     * original strings as {@code wcscoll} does.
+     * with an array of that length plus one, allocated in {@code arena}. The transformation is decoded as described in
+     * {@link _T_wchar_t#getString(MemorySegment)}; a C library may put values that are not Unicode scalar values into
+     * it, which are replaced with {@code U+FFFD}, so comparing the results of this method is not guaranteed to order
+     * the original strings as {@code wcscoll} does.
      *
      * @param arena an arena for allocating the array, and the native copy of {@code s2}.
      * @param s2    the string; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
@@ -2083,17 +2071,16 @@ public final class Wchar {
     }
 
     /**
-     * Locates the first occurrence of {@code c} in the wide string in the specified segment using C's
-     * {@code wcschr}; the terminating null wide character is part of the wide string, so {@code c} of {@code 0}
-     * locates it.
+     * Locates the first occurrence of {@code c} in the wide string in the specified segment using C's {@code wcschr};
+     * the terminating null wide character is part of the wide string, so {@code c} of {@code 0} locates it.
      * <p>
      * A generic function in C23; this binds its external declaration.
      *
      * @param s a segment holding a wide string.
      * @param c the wide character to locate.
      * @return a zero-length segment at the located wide character; or {@link MemorySegment#NULL} if not found.
-     * @throws IllegalArgumentException if {@code s} is {@link MemorySegment#NULL}, or has no null wide character
-     *                                  within its bounds.
+     * @throws IllegalArgumentException if {@code s} is {@link MemorySegment#NULL}, or has no null wide character within
+     *                                  its bounds.
      * @throws Throwable                if the invocation fails.
      */
     public static MemorySegment wcschr(final MemorySegment s, final int c) throws Throwable {
@@ -2101,8 +2088,8 @@ public final class Wchar {
     }
 
     /**
-     * Locates the first occurrence of the specified wide character in the specified string using C's
-     * {@code wcschr}, and returns the rest of the string from it.
+     * Locates the first occurrence of the specified wide character in the specified string using C's {@code wcschr},
+     * and returns the rest of the string from it.
      *
      * @param arena an arena for allocating the native copy of {@code s}.
      * @param s     the string; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
@@ -2122,8 +2109,8 @@ public final class Wchar {
     }
 
     /**
-     * Locates the first occurrence of the specified wide character in the specified string using C's
-     * {@code wcschr}, and returns the rest of the string from it.
+     * Locates the first occurrence of the specified wide character in the specified string using C's {@code wcschr},
+     * and returns the rest of the string from it.
      * <p>
      * The string is copied into a temporary arena, freed before this method returns.
      *
@@ -2162,12 +2149,13 @@ public final class Wchar {
     }
 
     /**
-     * Computes the length of the maximum initial segment of {@code s1} which consists entirely
-     * of wide characters not from {@code s2} using C's {@code wcscspn}.
+     * Computes the length of the maximum initial segment of {@code s1} which consists entirely of wide characters not
+     * from {@code s2} using C's {@code wcscspn}.
      *
      * @param arena an arena for allocating the native copies of {@code s1} and {@code s2}.
      * @param s1    the string to span; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @param s2    the set of wide characters; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
+     * @param s2    the set of wide characters; encoded as a wide string, see
+     *              {@link _T_wchar_t#allocateFrom(Arena, String)}.
      * @return the length of the segment, in wide characters.
      * @throws Throwable if the invocation fails.
      */
@@ -2179,13 +2167,14 @@ public final class Wchar {
     }
 
     /**
-     * Computes the length of the maximum initial segment of {@code s1} which consists entirely
-     * of wide characters not from {@code s2} using C's {@code wcscspn}.
+     * Computes the length of the maximum initial segment of {@code s1} which consists entirely of wide characters not
+     * from {@code s2} using C's {@code wcscspn}.
      * <p>
      * The strings are copied into a temporary arena, freed before this method returns.
      *
      * @param s1 the string to span; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @param s2 the set of wide characters; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
+     * @param s2 the set of wide characters; encoded as a wide string, see
+     *           {@link _T_wchar_t#allocateFrom(Arena, String)}.
      * @return the length of the segment, in wide characters.
      * @throws Throwable if the invocation fails.
      */
@@ -2222,15 +2211,15 @@ public final class Wchar {
     }
 
     /**
-     * Locates the first occurrence in {@code s1} of any wide character of {@code s2} using C's {@code wcspbrk},
-     * and returns the rest of {@code s1} from it.
+     * Locates the first occurrence in {@code s1} of any wide character of {@code s2} using C's {@code wcspbrk}, and
+     * returns the rest of {@code s1} from it.
      *
      * @param arena an arena for allocating the native copies of {@code s1} and {@code s2}.
      * @param s1    the string to search; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
      * @param s2    the wide characters to locate; encoded as a wide string, see
      *              {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @return the part of {@code s1} from the located wide character to its end; or {@code null} if no wide
-     *         character of {@code s2} occurs in {@code s1}.
+     * @return the part of {@code s1} from the located wide character to its end; or {@code null} if no wide character
+     *         of {@code s2} occurs in {@code s1}.
      * @throws Throwable if the invocation fails.
      */
     public static @Nullable String wcspbrk(final Arena arena, final String s1, final String s2) throws Throwable {
@@ -2245,16 +2234,16 @@ public final class Wchar {
     }
 
     /**
-     * Locates the first occurrence in {@code s1} of any wide character of {@code s2} using C's {@code wcspbrk},
-     * and returns the rest of {@code s1} from it.
+     * Locates the first occurrence in {@code s1} of any wide character of {@code s2} using C's {@code wcspbrk}, and
+     * returns the rest of {@code s1} from it.
      * <p>
      * The strings are copied into a temporary arena, freed before this method returns.
      *
      * @param s1 the string to search; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
      * @param s2 the wide characters to locate; encoded as a wide string, see
      *           {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @return the part of {@code s1} from the located wide character to its end; or {@code null} if no wide
-     *         character of {@code s2} occurs in {@code s1}.
+     * @return the part of {@code s1} from the located wide character to its end; or {@code null} if no wide character
+     *         of {@code s2} occurs in {@code s1}.
      * @throws Throwable if the invocation fails.
      */
     public static @Nullable String wcspbrk(final String s1, final String s2) throws Throwable {
@@ -2272,16 +2261,16 @@ public final class Wchar {
     }
 
     /**
-     * Locates the last occurrence of {@code c} in the wide string in the specified segment using C's
-     * {@code wcsrchr}; the terminating null wide character is part of the wide string.
+     * Locates the last occurrence of {@code c} in the wide string in the specified segment using C's {@code wcsrchr};
+     * the terminating null wide character is part of the wide string.
      * <p>
      * A generic function in C23; this binds its external declaration.
      *
      * @param s a segment holding a wide string.
      * @param c the wide character to locate.
      * @return a zero-length segment at the located wide character; or {@link MemorySegment#NULL} if not found.
-     * @throws IllegalArgumentException if {@code s} is {@link MemorySegment#NULL}, or has no null wide character
-     *                                  within its bounds.
+     * @throws IllegalArgumentException if {@code s} is {@link MemorySegment#NULL}, or has no null wide character within
+     *                                  its bounds.
      * @throws Throwable                if the invocation fails.
      */
     public static MemorySegment wcsrchr(final MemorySegment s, final int c) throws Throwable {
@@ -2289,8 +2278,8 @@ public final class Wchar {
     }
 
     /**
-     * Locates the last occurrence of the specified wide character in the specified string using C's
-     * {@code wcsrchr}, and returns the rest of the string from it.
+     * Locates the last occurrence of the specified wide character in the specified string using C's {@code wcsrchr},
+     * and returns the rest of the string from it.
      *
      * @param arena an arena for allocating the native copy of {@code s}.
      * @param s     the string; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
@@ -2310,8 +2299,8 @@ public final class Wchar {
     }
 
     /**
-     * Locates the last occurrence of the specified wide character in the specified string using C's
-     * {@code wcsrchr}, and returns the rest of the string from it.
+     * Locates the last occurrence of the specified wide character in the specified string using C's {@code wcsrchr},
+     * and returns the rest of the string from it.
      * <p>
      * The string is copied into a temporary arena, freed before this method returns.
      *
@@ -2350,12 +2339,13 @@ public final class Wchar {
     }
 
     /**
-     * Computes the length of the maximum initial segment of {@code s1} which consists entirely
-     * of wide characters from {@code s2} using C's {@code wcsspn}.
+     * Computes the length of the maximum initial segment of {@code s1} which consists entirely of wide characters from
+     * {@code s2} using C's {@code wcsspn}.
      *
      * @param arena an arena for allocating the native copies of {@code s1} and {@code s2}.
      * @param s1    the string to span; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @param s2    the set of wide characters; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
+     * @param s2    the set of wide characters; encoded as a wide string, see
+     *              {@link _T_wchar_t#allocateFrom(Arena, String)}.
      * @return the length of the segment, in wide characters.
      * @throws Throwable if the invocation fails.
      */
@@ -2367,13 +2357,14 @@ public final class Wchar {
     }
 
     /**
-     * Computes the length of the maximum initial segment of {@code s1} which consists entirely
-     * of wide characters from {@code s2} using C's {@code wcsspn}.
+     * Computes the length of the maximum initial segment of {@code s1} which consists entirely of wide characters from
+     * {@code s2} using C's {@code wcsspn}.
      * <p>
      * The strings are copied into a temporary arena, freed before this method returns.
      *
      * @param s1 the string to span; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @param s2 the set of wide characters; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
+     * @param s2 the set of wide characters; encoded as a wide string, see
+     *           {@link _T_wchar_t#allocateFrom(Arena, String)}.
      * @return the length of the segment, in wide characters.
      * @throws Throwable if the invocation fails.
      */
@@ -2415,9 +2406,10 @@ public final class Wchar {
      *
      * @param arena an arena for allocating the native copies of {@code s1} and {@code s2}.
      * @param s1    the string to search; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @param s2    the sequence to locate; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @return the part of {@code s1} from the located sequence to its end ({@code s1} itself if {@code s2}
-     *         is empty); or {@code null} if not found.
+     * @param s2    the sequence to locate; encoded as a wide string, see
+     *              {@link _T_wchar_t#allocateFrom(Arena, String)}.
+     * @return the part of {@code s1} from the located sequence to its end ({@code s1} itself if {@code s2} is empty);
+     *         or {@code null} if not found.
      * @throws Throwable if the invocation fails.
      */
     public static @Nullable String wcsstr(final Arena arena, final String s1, final String s2) throws Throwable {
@@ -2439,8 +2431,8 @@ public final class Wchar {
      *
      * @param s1 the string to search; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
      * @param s2 the sequence to locate; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
-     * @return the part of {@code s1} from the located sequence to its end ({@code s1} itself if {@code s2}
-     *         is empty); or {@code null} if not found.
+     * @return the part of {@code s1} from the located sequence to its end ({@code s1} itself if {@code s2} is empty);
+     *         or {@code null} if not found.
      * @throws Throwable if the invocation fails.
      */
     public static @Nullable String wcsstr(final String s1, final String s2) throws Throwable {
@@ -2465,22 +2457,22 @@ public final class Wchar {
      * The first call of a sequence takes a non-{@code NULL} {@code s1}, and stores an initial value into the pointer
      * {@code ptr} points to; each subsequent call takes {@link MemorySegment#NULL} for {@code s1}, and the same
      * {@code ptr}, unmodified, and continues from where the previous call stopped. Each call overwrites the delimiter
-     * ending its token, in {@code s1}, with a null wide character. Unlike {@code strtok}, the state is the caller's,
-     * so sequences may interleave, and run in different threads.
+     * ending its token, in {@code s1}, with a null wide character. Unlike {@code strtok}, the state is the caller's, so
+     * sequences may interleave, and run in different threads.
      * <p>
-     * A subsequent call cannot be checked: the segment of the first call must stay alive, and its wide string
-     * unchanged but for {@code wcstok}'s own writes, until the sequence is no longer continued.
+     * A subsequent call cannot be checked: the segment of the first call must stay alive, and its wide string unchanged
+     * but for {@code wcstok}'s own writes, until the sequence is no longer continued.
      *
      * @param s1  a segment holding a wide string to break into tokens, starting a sequence; or
      *            {@link MemorySegment#NULL} to continue the sequence of {@code ptr}.
      * @param s2  a segment holding a wide string of the delimiters; not overlapping the wide string of {@code s1}.
      * @param ptr a {@code wchar_t **} where {@code wcstok} keeps its state between calls.
-     * @return a zero-length segment at the first wide character of the token; or {@link MemorySegment#NULL} if there
-     *         is no token.
-     * @throws IllegalArgumentException if {@code s1} has no null wide character within its bounds, or is read-only;
-     *                                  if {@code s2} is {@link MemorySegment#NULL}, or has no null wide character
-     *                                  within its bounds; if the wide strings of {@code s1} and {@code s2} overlap; or
-     *                                  if {@code ptr} is {@link MemorySegment#NULL}, smaller than a pointer, or
+     * @return a zero-length segment at the first wide character of the token; or {@link MemorySegment#NULL} if there is
+     *         no token.
+     * @throws IllegalArgumentException if {@code s1} has no null wide character within its bounds, or is read-only; if
+     *                                  {@code s2} is {@link MemorySegment#NULL}, or has no null wide character within
+     *                                  its bounds; if the wide strings of {@code s1} and {@code s2} overlap; or if
+     *                                  {@code ptr} is {@link MemorySegment#NULL}, smaller than a pointer, or
      *                                  read-only.
      * @throws Throwable                if the invocation fails.
      */
@@ -2542,8 +2534,8 @@ public final class Wchar {
      *
      * @param s a segment holding a wide string.
      * @return the number of wide characters before the terminating null wide character.
-     * @throws IllegalArgumentException if {@code s} is {@link MemorySegment#NULL}, or has no null wide character
-     *                                  within its bounds.
+     * @throws IllegalArgumentException if {@code s} is {@link MemorySegment#NULL}, or has no null wide character within
+     *                                  its bounds.
      * @throws Throwable                if the invocation fails.
      */
     public static long wcslen(final MemorySegment s) throws Throwable {
@@ -2626,11 +2618,11 @@ public final class Wchar {
      * @param maxsize the maximum number of wide characters to place, including the terminating null wide character.
      * @param format  a segment holding the wide format; not overlapping the first {@code maxsize} wide characters of
      *                {@code s}.
-     * @param timeptr a {@code const struct tm *}; at least {@code sizeof(struct tm)} bytes ({@code 56} on glibc,
-     *                musl, and macOS). Its members are not checked.
-     * @return the number of wide characters placed, not including the terminating null wide character; or zero if
-     *         they, with the null wide character, are more than {@code maxsize}, in which case the contents of
-     *         {@code s} are indeterminate.
+     * @param timeptr a {@code const struct tm *}; at least {@code sizeof(struct tm)} bytes ({@code 56} on glibc, musl,
+     *                and macOS). Its members are not checked.
+     * @return the number of wide characters placed, not including the terminating null wide character; or zero if they,
+     *         with the null wide character, are more than {@code maxsize}, in which case the contents of {@code s} are
+     *         indeterminate.
      * @throws IllegalArgumentException      if {@code maxsize} is not a valid {@code size_t}; if {@code s} is
      *                                       {@link MemorySegment#NULL}, smaller than {@code maxsize} wide characters,
      *                                       or read-only; if {@code format} is {@link MemorySegment#NULL}, has no null
@@ -2654,15 +2646,15 @@ public final class Wchar {
      * {@code maxsize} wide characters using C's {@code wcsftime}.
      * <p>
      * An array of {@code maxsize} wide characters is allocated in {@code arena} and passed as {@code s}. C's
-     * {@code wcsftime} returns zero both when the result does not fit and when the result is empty; this method
-     * returns {@code null} in both cases.
+     * {@code wcsftime} returns zero both when the result does not fit and when the result is empty; this method returns
+     * {@code null} in both cases.
      *
      * @param arena   an arena for allocating the array, and the native copy of {@code format}.
      * @param maxsize the maximum number of wide characters to place, including the terminating null wide character.
      * @param format  the format; encoded as a wide string, see {@link _T_wchar_t#allocateFrom(Arena, String)}.
      * @param timeptr a {@code const struct tm *}.
-     * @return the formatted string, decoded as described in {@link _T_wchar_t#getString(MemorySegment)}; or {@code null} if C's
-     *         {@code wcsftime} returns zero.
+     * @return the formatted string, decoded as described in {@link _T_wchar_t#getString(MemorySegment)}; or
+     *         {@code null} if C's {@code wcsftime} returns zero.
      * @throws IllegalArgumentException if {@code maxsize} is negative.
      * @throws Throwable                if the invocation fails.
      */
@@ -2712,8 +2704,8 @@ public final class Wchar {
      * {@code btowc}.
      *
      * @param c the character; {@code EOF}, or converted to an {@code unsigned char}.
-     * @return the wide character; or {@code WEOF} if {@code c} is {@code EOF}, or does not constitute a
-     *         valid single-byte character in the initial shift state.
+     * @return the wide character; or {@code WEOF} if {@code c} is {@code EOF}, or does not constitute a valid
+     *         single-byte character in the initial shift state.
      * @throws Throwable if the invocation fails.
      */
     public static int btowc(final int c) throws Throwable {
@@ -2728,8 +2720,8 @@ public final class Wchar {
     }
 
     /**
-     * Converts the specified wide character to its single-byte representation in the initial shift state, if any,
-     * using C's {@code wctob}.
+     * Converts the specified wide character to its single-byte representation in the initial shift state, if any, using
+     * C's {@code wctob}.
      *
      * @param c the wide character; a {@code wint_t}.
      * @return the single-byte representation, as an {@code unsigned char} converted to an {@code int}; or {@code EOF}
@@ -2751,8 +2743,8 @@ public final class Wchar {
      * Determines whether the specified {@code mbstate_t} describes an initial conversion state using C's
      * {@code mbsinit}.
      *
-     * @param ps an {@code mbstate_t} of at least {@link _T_mbstate_t#layout() _T_mbstate_t.layout()}{@code .byteSize()} bytes; or
-     *           {@link MemorySegment#NULL}.
+     * @param ps an {@code mbstate_t} of at least {@link _T_mbstate_t#layout() _T_mbstate_t.layout()}{@code .byteSize()}
+     *           bytes; or {@link MemorySegment#NULL}.
      * @return nonzero if {@code ps} is {@link MemorySegment#NULL} or describes an initial conversion state; zero
      *         otherwise.
      * @throws IllegalArgumentException      if {@code ps} is smaller than an {@code mbstate_t}.
@@ -2780,15 +2772,14 @@ public final class Wchar {
      *
      * @param s  a segment with a null byte within its first {@code n} bytes, or of at least {@code n} bytes; or
      *           {@link MemorySegment#NULL}, as if {@code ""} with {@code n} of {@code 1}, to reset the state.
-     * @param n  the maximum number of bytes to inspect; e.g.
-     *           {@code MB_CUR_MAX}.
+     * @param n  the maximum number of bytes to inspect; e.g. {@code MB_CUR_MAX}.
      * @param ps an {@code mbstate_t}; or {@link MemorySegment#NULL} for the internal state of {@code mbrlen}.
      * @return a value between {@code 0} and {@code n}, inclusive; {@code -2L} ({@code (size_t)-2}, with an 8-byte
      *         {@code size_t}) if the {@code n} bytes are an incomplete multibyte character; or {@code -1L}
      *         ({@code (size_t)-1}) on an encoding error. With a 4-byte {@code size_t}, these are {@code 0xFFFFFFFEL}
      *         and {@code 0xFFFFFFFFL}.
-     * @throws IllegalArgumentException      if {@code n} is not a valid {@code size_t}; if {@code s} has neither a
-     *                                       null byte within its first {@code n} bytes nor at least {@code n}; or if
+     * @throws IllegalArgumentException      if {@code n} is not a valid {@code size_t}; if {@code s} has neither a null
+     *                                       byte within its first {@code n} bytes nor at least {@code n}; or if
      *                                       {@code ps} is smaller than an {@code mbstate_t}, or read-only.
      * @throws UnsupportedOperationException if the size of {@code mbstate_t} is not known for the current platform.
      * @throws Throwable                     if the invocation fails.
@@ -2825,8 +2816,8 @@ public final class Wchar {
      *         converted; {@code (size_t)-2} if the {@code n} bytes are an incomplete multibyte character (nothing
      *         stored); or {@code (size_t)-1} on an encoding error, with {@code errno} set to {@code EILSEQ}. See
      *         {@link #mbrlen(MemorySegment, long, MemorySegment) mbrlen} for these values in Java.
-     * @throws IllegalArgumentException      if {@code n} is not a valid {@code size_t}; if {@code s} has neither a
-     *                                       null byte within its first {@code n} bytes nor at least {@code n}; if
+     * @throws IllegalArgumentException      if {@code n} is not a valid {@code size_t}; if {@code s} has neither a null
+     *                                       byte within its first {@code n} bytes nor at least {@code n}; if
      *                                       {@code pwc} is smaller than a {@code wchar_t}, or read-only; or if
      *                                       {@code ps} is smaller than an {@code mbstate_t}, or read-only.
      * @throws UnsupportedOperationException if the size of {@code mbstate_t} is not known for the current platform.
@@ -2906,13 +2897,12 @@ public final class Wchar {
     }
 
     /**
-     * Converts the multibyte string indirectly pointed to by {@code src} to a wide string using C's
-     * {@code mbsrtowcs}.
+     * Converts the multibyte string indirectly pointed to by {@code src} to a wide string using C's {@code mbsrtowcs}.
      * <p>
-     * Conversion continues up to and including the terminating null character, which is also stored; it stops
-     * earlier on an invalid multibyte character, or (if {@code dst} is not {@code NULL}) when {@code len} wide
-     * characters have been stored. If {@code dst} is not {@code NULL}, {@code *src} is set to {@code NULL} (if the null
-     * character was reached), or to just past the last multibyte character converted.
+     * Conversion continues up to and including the terminating null character, which is also stored; it stops earlier
+     * on an invalid multibyte character, or (if {@code dst} is not {@code NULL}) when {@code len} wide characters have
+     * been stored. If {@code dst} is not {@code NULL}, {@code *src} is set to {@code NULL} (if the null character was
+     * reached), or to just past the last multibyte character converted.
      * <p>
      * The multibyte string {@code *src} points to is not checked; it must be null-terminated, and alive.
      *
@@ -2953,8 +2943,7 @@ public final class Wchar {
     }
 
     /**
-     * Converts the wide string indirectly pointed to by {@code src} to a multibyte string using C's
-     * {@code wcsrtombs}.
+     * Converts the wide string indirectly pointed to by {@code src} to a multibyte string using C's {@code wcsrtombs}.
      * <p>
      * Conversion continues up to and including the terminating null wide character, which is also stored; it stops
      * earlier on a wide character which is not a valid multibyte character, or (if {@code dst} is not {@code NULL})
