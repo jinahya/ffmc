@@ -1,10 +1,10 @@
 package com.github.jinahya.ffmc.stdlib.function;
 
 import com.github.jinahya.ffmc.internal.Handles;
-import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.invoke.MethodHandle;
+import com.github.jinahya.ffmc.stddef.type._T_size_t;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
@@ -22,7 +22,7 @@ public final class _F_strfromf {
     public static final MethodHandle HANDLE = Handles.longParameters(
             Handles.downcall(
                     "strfromf",
-                    FunctionDescriptor.of(JAVA_INT, ADDRESS, Stddef.size_t(), ADDRESS, JAVA_FLOAT)
+                    FunctionDescriptor.of(JAVA_INT, ADDRESS, _T_size_t.LAYOUT, ADDRESS, JAVA_FLOAT)
             ),
             1
     );

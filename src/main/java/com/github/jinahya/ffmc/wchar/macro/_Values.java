@@ -5,7 +5,7 @@ import com.github.jinahya.ffmc.internal.Libc;
 import java.util.Optional;
 
 /**
- * Values for {@code <wchar.h>}, per C library known; see {@link Libc}.
+ * Values for {@code <wchar.h>}, per C library known; see {@code Libc}.
  * <p>
  * The values were taken by compiling a C program, printing {@code sizeof} and {@code _Alignof} of {@code mbstate_t}
  * and {@code struct tm}, the size and signedness of {@code wchar_t} and {@code wint_t}, {@code WEOF}, and
@@ -37,7 +37,7 @@ public enum _Values {
     /**
      * The values of the C library of the current platform; empty if not known.
      */
-    private static final Optional<_Values> CURRENT = Libc.current().map(l -> valueOf(l.name()));
+    private static final Optional<_Values> CURRENT = Libc.CURRENT.map(l -> valueOf(l.name()));
 
     /**
      * Returns the values of the C library of the current platform, or throws.

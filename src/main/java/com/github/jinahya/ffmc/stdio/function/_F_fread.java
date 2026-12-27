@@ -1,10 +1,10 @@
 package com.github.jinahya.ffmc.stdio.function;
 
 import com.github.jinahya.ffmc.internal.Handles;
-import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.invoke.MethodHandle;
+import com.github.jinahya.ffmc.stddef.type._T_size_t;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
@@ -21,7 +21,7 @@ public final class _F_fread {
             Handles.longParameters(
                     Handles.downcall(
                             "fread",
-                            FunctionDescriptor.of(Stddef.size_t(), ADDRESS, Stddef.size_t(), Stddef.size_t(), ADDRESS)
+                            FunctionDescriptor.of(_T_size_t.LAYOUT, ADDRESS, _T_size_t.LAYOUT, _T_size_t.LAYOUT, ADDRESS)
                     ),
                     1, 2
             )

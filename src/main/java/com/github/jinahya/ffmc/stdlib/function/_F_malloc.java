@@ -1,8 +1,7 @@
 package com.github.jinahya.ffmc.stdlib.function;
 
 import com.github.jinahya.ffmc.internal.Handles;
-import com.github.jinahya.ffmc.stddef.Stddef;
-import com.github.jinahya.ffmc.stdlib.Stdlib;
+import com.github.jinahya.ffmc.Stdlib;
 
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.MemorySegment;
@@ -10,6 +9,7 @@ import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import com.github.jinahya.ffmc.stddef.type._T_size_t;
 
 public final class _F_malloc {
 
@@ -18,7 +18,7 @@ public final class _F_malloc {
      * {@code size_t}.
      * <p>
      * With a 4-byte {@code size_t}, the {@code long} argument is narrowed to its low 32 bits; callers must check it
-     * against {@link Stddef#MAX_SIZE_T} first. See {@link Stdlib}'s {@code _malloc(long)}.
+     * against {@link _T_size_t#MAX} first. See {@link Stdlib}'s {@code _malloc(long)}.
      */
     public static final MethodHandle HANDLE;
 
@@ -29,7 +29,7 @@ public final class _F_malloc {
     public static final MethodHandle HANDLE_NATIVE;
 
     static {
-        final var size_t = Stddef.size_t();
+        final var size_t = _T_size_t.LAYOUT;
         final var handle = Handles.downcall(
                 "malloc",
                 // plain ADDRESS, so the result is zero-length; see Stdlib#_malloc(long)

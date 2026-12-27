@@ -3,7 +3,7 @@ package com.github.jinahya.ffmc.uchar.macro;
 import com.github.jinahya.ffmc.internal.Libc;
 
 /**
- * Values for {@code <uchar.h>}, per C library known; see {@link Libc}.
+ * Values for {@code <uchar.h>}, per C library known; see {@code Libc}.
  * <p>
  * The values were taken by compiling a C program, printing {@code sizeof(mbstate_t)}, {@code _Alignof(mbstate_t)},
  * and {@code MB_LEN_MAX}, against each library's headers, on aarch64: glibc 2.41 (Debian; {@code gcc:latest}), musl

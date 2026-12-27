@@ -1,10 +1,10 @@
 package com.github.jinahya.ffmc.wchar.function;
 
 import com.github.jinahya.ffmc.internal.Handles;
-import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.invoke.MethodHandle;
+import com.github.jinahya.ffmc.stddef.type._T_size_t;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
@@ -21,7 +21,7 @@ public final class _F_wcsrtombs {
     public static final MethodHandle HANDLE;
 
     static {
-        final var descriptor = FunctionDescriptor.of(Stddef.size_t(), ADDRESS, ADDRESS, Stddef.size_t(), ADDRESS);
+        final var descriptor = FunctionDescriptor.of(_T_size_t.LAYOUT, ADDRESS, ADDRESS, _T_size_t.LAYOUT, ADDRESS);
         HANDLE = Handles.unsignedResult(Handles.longParameters(Handles.downcall("wcsrtombs", descriptor), 2));
     }
 

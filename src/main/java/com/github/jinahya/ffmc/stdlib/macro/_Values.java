@@ -5,7 +5,7 @@ import com.github.jinahya.ffmc.internal.Libc;
 import java.util.Optional;
 
 /**
- * Values for {@code <stdlib.h>}, per C library known; see {@link Libc}.
+ * Values for {@code <stdlib.h>}, per C library known; see {@code Libc}.
  * <p>
  * The values were taken by compiling a C program, printing {@code RAND_MAX}, {@code MB_LEN_MAX}, and {@code sizeof} and
  * {@code offsetof} of the members of {@code div_t}, {@code ldiv_t}, and {@code lldiv_t}, against each library's
@@ -32,16 +32,8 @@ public enum _Values {
     /**
      * The values of the C library of the current platform; empty if not known.
      */
-    private static final Optional<_Values> CURRENT = Libc.current().map(l -> valueOf(l.name()));
+    public static final Optional<_Values> CURRENT = Libc.CURRENT.map(l -> valueOf(l.name()));
 
-    /**
-     * Returns the values of the C library of the current platform.
-     *
-     * @return the values of the C library of the current platform; empty if not known.
-     */
-    public static Optional<_Values> current() {
-        return CURRENT;
-    }
 
     /**
      * Returns the values of the C library of the current platform, or throws.

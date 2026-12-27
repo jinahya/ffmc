@@ -69,6 +69,6 @@ class HandlesTest {
     @Test
     void glibcOlderThan() {
         assertFalse(Libc.glibcOlderThan(0, 0));
-        assertEquals(Libc.current().orElse(null) == Libc.GLIBC, Libc.glibcOlderThan(999, 0));
+        assertEquals(Libc.CURRENT.orElse(null) == Libc.GLIBC, Libc.glibcOlderThan(999, 0));
     }
 }

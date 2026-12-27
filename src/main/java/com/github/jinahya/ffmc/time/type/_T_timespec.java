@@ -5,6 +5,10 @@ import com.github.jinahya.ffmc.time.macro._Values;
 
 import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.StructLayout;
+import java.lang.invoke.VarHandle;
+import java.lang.invoke.MethodHandles;
+import java.util.Objects;
+import java.lang.foreign.MemorySegment;
 
 /**
  * {@code struct timespec}; an interval of seconds and nanoseconds.
@@ -24,6 +28,28 @@ public final class _T_timespec {
             _T_time_t.LAYOUT.withName("tv_sec"),
             Handles.C_LONG.withName("tv_nsec")
     ).withName("timespec");
+
+    /**
+     * Returns a handle of the specified member of {@link #LAYOUT struct timespec}, whose only coordinate is the
+     * segment of the structure; e.g. {@code (long) _T_timespec.handle("tv_nsec").get(ts)}.
+     *
+     * @param name the name of the member; {@code "tv_sec"} or {@code "tv_nsec"}.
+     * @return a handle of the member, of coordinate {@code (MemorySegment)}.
+     * @throws IllegalArgumentException      if {@code timespec} has no member of {@code name}.
+     */
+    public static VarHandle handle(final String name) {
+        return member(LAYOUT, Objects.requireNonNull(name, "name is null"));
+    }
+
+    private static VarHandle member(final StructLayout layout, final String name) {
+        final VarHandle handle;
+        try {
+            handle = layout.varHandle(MemoryLayout.PathElement.groupElement(name));
+        } catch (final IllegalArgumentException iae) {
+            throw new IllegalArgumentException(layout.name().orElse("struct") + " has no member " + name, iae);
+        }
+        return MethodHandles.insertCoordinates(handle, 1, 0L);
+    }
 
     private _T_timespec() {
         throw new AssertionError("instantiation is not allowed");

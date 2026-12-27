@@ -6,7 +6,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Values for {@code <fenv.h>}, per C library and architecture known; see {@link Libc}.
+ * Values for {@code <fenv.h>}, per C library and architecture known; see {@code Libc}.
  * <p>
  * Unlike most macros, those of {@code <fenv.h>} are bits of the floating-point unit's control and status registers,
  * and differ per architecture as well as per C library. The values were taken by compiling a C program, printing the
@@ -86,11 +86,11 @@ public enum _Values {
     /**
      * The values of the C library and architecture of the current platform; empty if not known.
      */
-    private static final Optional<_Values> CURRENT;
+    public static final Optional<_Values> CURRENT;
 
     static {
         final var arch = arch();
-        final var libc = Libc.current();
+        final var libc = Libc.CURRENT;
         Optional<_Values> current = Optional.empty();
         for (final var values : values()) {
             if (libc.isPresent() && values.libc == libc.get() && values.arch.equals(arch)) {
@@ -100,14 +100,6 @@ public enum _Values {
         CURRENT = current;
     }
 
-    /**
-     * Returns the values of the C library and architecture of the current platform.
-     *
-     * @return the values of the current platform; empty if not known.
-     */
-    public static Optional<_Values> current() {
-        return CURRENT;
-    }
 
     /**
      * Returns the values of the C library and architecture of the current platform, or throws.
@@ -119,7 +111,7 @@ public enum _Values {
      */
     public static _Values require(final String what) {
         return CURRENT.orElseThrow(() -> new UnsupportedOperationException(
-                what + " is not known for this platform (" + Libc.current().map(Enum::name).orElse("unknown libc")
+                what + " is not known for this platform (" + Libc.CURRENT.map(Enum::name).orElse("unknown libc")
                 + ", " + arch() + ")"));
     }
 

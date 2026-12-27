@@ -15,35 +15,36 @@ API.
 
 == Current layout
 
-One package per C header, with one class named after the header; e.g. `Stdio` in `com.github.jinahya.ffmc.stdio`
-for `<stdio.h>`. `<string.h>` and `<math.h>` are `Cstring` and `Cmath`, after C++'s `<cstring>` and `<cmath>`, as
-`String` and `Math` would clash with `java.lang`.
+One class per C header, named after the header, all in `com.github.jinahya.ffmc`; e.g. `Stdio` for `<stdio.h>`. Each
+header's helpers (downcall handles, macro values, type layouts) are in `com.github.jinahya.ffmc.<header>.function`,
+`.macro`, and `.type`, which the module does not export. `<string.h>` and `<math.h>` are `Cstring` and `Cmath`, after
+C++'s `<cstring>` and `<cmath>`, as `String` and `Math` would clash with `java.lang`.
 
 [cols="1,2,3"]
 |===
 |Header |Class |Functions and types
 
-|`<ctype.h>` |`ctype.Ctype` |all
-|`<fenv.h>` |`fenv.Fenv` |all but the decimal rounding functions
-|`<inttypes.h>` |`inttypes.Inttypes` |all functions; not the format macros
-|`<locale.h>` |`locale.Locale` |all
-|`<math.h>` |`math.Cmath` |the `double` and `float` functions, and the narrowing `fadd` ... `fsqrt`
-|`<stdbit.h>` |`stdbit.Stdbit` |all; not the type-generic macros
-|`<stddef.h>` |`stddef.Stddef` |`size_t`
-|`<stdio.h>` |`stdio.Stdio` |all but those taking a `va_list`, and `gets`
-|`<stdlib.h>` |`stdlib.Stdlib` |all but `strfroml`, `strtold`, the decimal ones, and `call_once` (see `<threads.h>`)
-|`<string.h>` |`string.Cstring` |all
-|`<threads.h>` |`threads.Threads` |all, and `call_once`
-|`<time.h>` |`time.Time` |all
-|`<uchar.h>` |`uchar.Uchar` |all
-|`<wchar.h>` |`wchar.Wchar` |all but those taking a `va_list`, `wcstold`, and the decimal ones
-|`<wctype.h>` |`wctype.Wctype` |all
+|`<ctype.h>` |`Ctype` |all
+|`<fenv.h>` |`Fenv` |all but the decimal rounding functions
+|`<inttypes.h>` |`Inttypes` |all functions; not the format macros
+|`<locale.h>` |`Locale` |all
+|`<math.h>` |`Cmath` |the `double` and `float` functions, and the narrowing `fadd` ... `fsqrt`
+|`<stdbit.h>` |`Stdbit` |all; not the type-generic macros
+|`<stddef.h>` |`Stddef` |`size_t`
+|`<stdio.h>` |`Stdio` |all but those taking a `va_list`, and `gets`
+|`<stdlib.h>` |`Stdlib` |all but `strfroml`, `strtold`, the decimal ones, and `call_once` (see `<threads.h>`)
+|`<string.h>` |`Cstring` |all
+|`<threads.h>` |`Threads` |all, and `call_once`
+|`<time.h>` |`Time` |all
+|`<uchar.h>` |`Uchar` |all
+|`<wchar.h>` |`Wchar` |all but those taking a `va_list`, `wcstold`, and the decimal ones
+|`<wctype.h>` |`Wctype` |all
 |===
 
 `com.github.jinahya.ffmc.internal`, which the module does not export, holds what the bindings share:
 
 * `Segments`: the checks of segments (`requireNonNULL`, `requireString`, `requireBytes`), and `C_STRING`, the layout
-  used internally to scan libc strings. `borrowedString` exposes only a read-only slice through the first NUL.
+  of a returned `char *`, readable with `getString(0)`.
 * `Handles`: `downcall(name, descriptor, options...)`, the layouts of C's `long`, `long long`, and `wchar_t`, and
   adapters for a 4-byte `size_t` or `long`.
 * `Variadic`: variadic functions; see below.
@@ -51,12 +52,7 @@ for `<stdio.h>`. `<string.h>` and `<math.h>` are `Cstring` and `Cmath`, after C+
   macros and the sizes of opaque types (`fpos_t`).
 
 ----
-Stdio                          functions and types from <stdio.h>
-├── Macro                      macros from <stdio.h>
-│   ├── EOF(), SEEK_SET(), SEEK_CUR(), SEEK_END(), _IOFBF(), _IOLBF(), _IONBF()
-│   ├── BUFSIZ(), FILENAME_MAX(), FOPEN_MAX(), L_tmpnam(), TMP_MAX()
-│   └── stdin(), stdout(), stderr()   (+ overloads taking a fallback Supplier)
-├── fpos_t()                   the layout of fpos_t
+Stdio                          functions from <stdio.h>; functions only
 ├── files                      remove, rename, tmpfile, tmpnam
 ├── file access                fclose, fflush, fopen, freopen, setbuf, setvbuf
 ├── formatted I/O              fprintf, fscanf, printf, scanf, snprintf, sprintf, sscanf   (variadic)
@@ -65,7 +61,11 @@ Stdio                          functions and types from <stdio.h>
 ├── file positioning           fgetpos, fseek, fsetpos, ftell, rewind
 └── errors                     clearerr, feof, ferror, perror
 
-_F_<name>                      package-private holders of downcall handles; one per function
+stdio.macro._M_<NAME>          macros: _M_EOF.VALUE, _M_SEEK_SET.VALUE, ... (the same on every C library);
+                               _M_BUFSIZ.value(), _M_FILENAME_MAX.value(), ... (per C library);
+                               _M_stdin.value(), _M_stdout.value(), _M_stderr.value() (+ a fallback Supplier)
+stdio.type._T_fpos_t           layout() of fpos_t
+stdio.function._F_<name>       downcall handles, one per function; not exported
 Handles                        C long's layout, and adapters for size_t and long of 4 bytes
 Variadic                      a variadic function; a downcall handle per sequence of argument layouts
 ----
@@ -148,7 +148,7 @@ in C:
 System.out.flush();                                    // only when mixing with System.out
 final int r = Stdio.puts(arena, "hello");              // r < 0: puts failed
 final int e = Stdio.fflush(MemorySegment.NULL);        // e < 0: the actual write failed
-if (r < 0 || e < 0 || Stdio.ferror(Stdio.Macro.stdout()) != 0) {
+if (r < 0 || e < 0 || Stdio.ferror(_M_stdout.value()) != 0) {
     // handle the failure
 }
 ----
@@ -163,8 +163,8 @@ Notes:
 
 === Macros
 
-Macros are expanded by the C preprocessor and have no symbols; FFM cannot look them up. `Stdio.Macro` evaluates what
-each macro expands to on the current platform.
+Macros are expanded by the C preprocessor and have no symbols; FFM cannot look them up. Each `_M_<NAME>` class of `stdio.macro` evaluates what
+its macro expands to on the current platform.
 
 Integer macros come from a table per C library, selected at runtime (`os.name`; on Linux, glibc is told from musl by
 the presence of `gnu_get_libc_version`). The values were taken by compiling a C program against each library's
@@ -199,7 +199,7 @@ The standard streams are global variables behind macros, with platform-specific 
 |Windows (UCRT) |`__acrt_iob_func(1)`, a function call
 |===
 
-`Stdio.Macro.stdout()` reads the known variable; `stdout(Supplier)` uses the caller's supplier on other platforms
+`_M_stdout.value()` reads the known variable; `value(Supplier)` uses the caller's supplier on other platforms
 (e.g. a downcall of `__acrt_iob_func(1)` on Windows). The value is read on each call, so a `freopen` is honoured.
 
 == Alternatives for macros

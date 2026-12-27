@@ -30,10 +30,35 @@ public final class _T_size_t {
         }
         LAYOUT = valueLayout;
         BYTES = Math.toIntExact(LAYOUT.byteSize());
-        if (BYTES < 1 || BYTES > Long.BYTES) {
+        if (BYTES != Integer.BYTES && BYTES != Long.BYTES) {
+            // the handles of the functions taking or returning size_t adapt only an int or a long carrier
             throw new ExceptionInInitializerError("unsupported size of size_t: " + BYTES);
         }
         MAX = -1L >>> (Long.SIZE - BYTES * Byte.SIZE);
+    }
+
+    /**
+     * Checks that the specified value is a valid {@code size_t} as a Java size; i.e. not negative, and not greater than
+     * {@link #MAX}.
+     * <p>
+     * Negative values are rejected on every platform, even though, as unsigned values, they would fit in an 8-byte
+     * {@code size_t}; so the same value is accepted, or rejected, regardless of the size of {@code size_t}. The valid
+     * range is {@code 0} to {@code min(SIZE_MAX, Long.MAX_VALUE)}.
+     *
+     * @param value the value to check.
+     * @return the {@code value}.
+     * @throws IllegalArgumentException if {@code value} is negative, or greater than {@link #MAX}.
+     */
+    public static long require_valid_size_t(final long value) {
+        if (value < 0L) {
+            throw new IllegalArgumentException("value(" + value + ") is negative");
+        }
+        if (Long.compareUnsigned(value, MAX) > 0) {
+            throw new IllegalArgumentException(
+                    "value(" + value + ") > SIZE_MAX(" + Long.toUnsignedString(MAX) + ")"
+            );
+        }
+        return value;
     }
 
     private _T_size_t() {

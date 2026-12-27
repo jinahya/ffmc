@@ -11,7 +11,7 @@ import java.util.Optional;
 import static java.lang.foreign.ValueLayout.JAVA_BYTE;
 
 /**
- * Values for {@code <locale.h>}, per C library known; see {@link Libc}.
+ * Values for {@code <locale.h>}, per C library known; see {@code Libc}.
  * <p>
  * The values were taken by compiling a C program, printing the {@code LC_*} macros, and {@code sizeof} and
  * {@code offsetof} of each member of {@code struct lconv}, against each library's headers, on aarch64: glibc 2.41
@@ -44,16 +44,8 @@ public enum _Values {
     /**
      * The values of the C library of the current platform; empty if not known.
      */
-    private static final Optional<_Values> CURRENT = Libc.current().map(l -> valueOf(l.name()));
+    public static final Optional<_Values> CURRENT = Libc.CURRENT.map(l -> valueOf(l.name()));
 
-    /**
-     * Returns the values of the C library of the current platform.
-     *
-     * @return the values of the C library of the current platform; empty if not known.
-     */
-    public static Optional<_Values> current() {
-        return CURRENT;
-    }
 
     /**
      * Returns the values of the C library of the current platform, or throws.
@@ -130,7 +122,7 @@ public enum _Values {
     public final int lcTime;
 
     /**
-     * The layout of {@code struct lconv}; its {@code char *} members are of {@link Segments#C_STRING}, readable with
+     * The layout of {@code struct lconv}; its {@code char *} members are of {@code Segments.C_STRING}, readable with
      * {@code getString(0)}.
      */
     public final StructLayout lconv;

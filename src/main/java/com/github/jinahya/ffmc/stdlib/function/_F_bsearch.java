@@ -1,10 +1,10 @@
 package com.github.jinahya.ffmc.stdlib.function;
 
 import com.github.jinahya.ffmc.internal.Handles;
-import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.invoke.MethodHandle;
+import com.github.jinahya.ffmc.stddef.type._T_size_t;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
@@ -22,7 +22,7 @@ public final class _F_bsearch {
     public static final MethodHandle HANDLE = Handles.longParameters(
             Handles.downcall(
                     "bsearch",
-                    FunctionDescriptor.of(ADDRESS, ADDRESS, ADDRESS, Stddef.size_t(), Stddef.size_t(), ADDRESS)
+                    FunctionDescriptor.of(ADDRESS, ADDRESS, ADDRESS, _T_size_t.LAYOUT, _T_size_t.LAYOUT, ADDRESS)
             ),
             2, 3
     );

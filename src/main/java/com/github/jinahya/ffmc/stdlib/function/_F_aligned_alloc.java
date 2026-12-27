@@ -1,10 +1,10 @@
 package com.github.jinahya.ffmc.stdlib.function;
 
 import com.github.jinahya.ffmc.internal.Handles;
-import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.invoke.MethodHandle;
+import com.github.jinahya.ffmc.stddef.type._T_size_t;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
@@ -21,7 +21,7 @@ public final class _F_aligned_alloc {
             Handles.downcall(
                     "aligned_alloc",
                     // plain ADDRESS, so the result is zero-length
-                    FunctionDescriptor.of(ADDRESS, Stddef.size_t(), Stddef.size_t())
+                    FunctionDescriptor.of(ADDRESS, _T_size_t.LAYOUT, _T_size_t.LAYOUT)
             ),
             0, 1
     );

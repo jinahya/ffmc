@@ -6,6 +6,10 @@ import com.github.jinahya.ffmc.time.macro._Values;
 import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.StructLayout;
 import java.lang.foreign.ValueLayout;
+import java.lang.invoke.VarHandle;
+import java.lang.invoke.MethodHandles;
+import java.util.Objects;
+import java.lang.foreign.MemorySegment;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
@@ -45,6 +49,28 @@ public final class _T_tm {
             Handles.C_LONG.withName("tm_gmtoff"),
             ValueLayout.ADDRESS.withName("tm_zone")
     ).withName("tm");
+
+    /**
+     * Returns a handle of the specified member of {@link #LAYOUT struct tm}, whose only coordinate is the segment of the
+     * structure; e.g. {@code (int) _T_tm.handle("tm_year").get(tm)}.
+     *
+     * @param name the name of the member; e.g. {@code "tm_year"}, or {@code "tm_gmtoff"}.
+     * @return a handle of the member, of coordinate {@code (MemorySegment)}.
+     * @throws IllegalArgumentException      if {@code tm} has no member of {@code name}.
+     */
+    public static VarHandle handle(final String name) {
+        return member(LAYOUT, Objects.requireNonNull(name, "name is null"));
+    }
+
+    private static VarHandle member(final StructLayout layout, final String name) {
+        final VarHandle handle;
+        try {
+            handle = layout.varHandle(MemoryLayout.PathElement.groupElement(name));
+        } catch (final IllegalArgumentException iae) {
+            throw new IllegalArgumentException(layout.name().orElse("struct") + " has no member " + name, iae);
+        }
+        return MethodHandles.insertCoordinates(handle, 1, 0L);
+    }
 
     private _T_tm() {
         throw new AssertionError("instantiation is not allowed");

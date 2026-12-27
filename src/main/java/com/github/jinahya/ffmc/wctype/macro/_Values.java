@@ -8,7 +8,7 @@ import java.lang.invoke.MethodHandle;
 import java.util.Optional;
 
 /**
- * Values for {@code <wctype.h>}, per C library known; see {@link Libc}.
+ * Values for {@code <wctype.h>}, per C library known; see {@code Libc}.
  * <p>
  * The values were taken by compiling a C program, printing {@code sizeof}, {@code _Alignof}, and the signedness
  * ({@code (T)-1 < (T)0}) of {@code wint_t}, {@code wctype_t}, and {@code wctrans_t}, and the value of {@code WEOF},
@@ -41,7 +41,7 @@ public enum _Values {
     /**
      * The values of the C library of the current platform; empty if not known.
      */
-    private static final Optional<_Values> CURRENT = Libc.current().map(l -> valueOf(l.name()));
+    private static final Optional<_Values> CURRENT = Libc.CURRENT.map(l -> valueOf(l.name()));
 
     /**
      * Returns the values of the C library of the current platform, or throws.

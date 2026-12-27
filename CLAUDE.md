@@ -7,15 +7,30 @@ its pushed history, or merge it into another branch unless asked.
 
 ## Package layout
 
-Each header package (`stdlib`, `stdio`, ...) holds the public API, its static class. Its helpers go in three
-subpackages, which `module-info.java` does not export (never add them to `exports`); so their classes and members are
-`public`, for the header package to reach them, and hidden from users:
+The public API is one static class per header, all in `com.github.jinahya.ffmc` (`Stdlib`, `Stdio`, `Cstring`,
+`Cmath`, ...); their tests are in the same package. Each header's helpers go in three subpackages of
+`com.github.jinahya.ffmc.<header>` (e.g. `com.github.jinahya.ffmc.stdlib.function`), whose classes and members are
+`public`, for the main class to reach them. `module-info.java` exports `com.github.jinahya.ffmc` and every `macro` and
+`type` subpackage holding an `_M_` or `_T_` class (so `_M_EOF.value()` and `_T_size_t.LAYOUT` are public API); never
+export a `function` subpackage:
 
 - `<header>.function`: `_F_<name>`, the downcall handle of each C function; and helpers of the handles
   (`stdbit.function._ZeroExtend`).
-- `<header>.macro`: `_M_<name>`, the function a macro expands to a call of; and `_Values`, the values known per C
-  library (macros, sizes, layouts).
-- `<header>.type`: `_T_<name>`, the layout of each C type.
+- `<header>.macro`: `_M_<NAME>`, one per macro, named exactly as in C (`_M_RAND_MAX`, `_M_L_tmpnam`, `_M_stdin`):
+  `public static final <type> VALUE` for a value that is the same on every supported C library (`_M_EOF.VALUE`);
+  `public static <type> value()` for one read from `_Values` (a method, not a field, so that an unknown C library
+  fails the call, not class initialization); a macro expanding to a function call has `HANDLE` too (`_M_MB_CUR_MAX`). The main classes
+  have no nested `Macro` class: `_M_<NAME>.value()` is the macro. And `_Values`, the values known per C library
+  (macros, sizes, layouts), which the `_M_` classes read.
+- `<header>.type`: `_T_<name>`, the layout of each C type, as `public static final` fields (`_T_size_t.LAYOUT`).
+
+A main class holds the functions only: the forms of each C function, and the private helpers they need. Everything
+else goes in the subpackages: types (layouts, a record for a struct returned by value such as `_T_div_t`, type helpers
+such as `_T_wchar_t.allocateFrom` and `_T_tm.handle`) in `_T_` classes, a `layout()` method where the layout is read
+from `_Values` and a `LAYOUT` field otherwise; macros and enumeration constants (`_M_thrd_success`) in `_M_` classes.
+
+No method only returns a final constant: expose the constant itself (`_T_size_t.LAYOUT`, not `Stddef.size_t()`;
+`_Values.CURRENT`, not `_Values.current()`).
 
 ## Java forms: pure Java mapping, like `Stdlib.getenv`
 

@@ -7,7 +7,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Values for {@code <threads.h>}, per C library and architecture known, of 64 bits; see {@link Libc}.
+ * Values for {@code <threads.h>}, per C library and architecture known, of 64 bits; see {@code Libc}.
  * <p>
  * The values were taken by compiling a C program, printing {@code sizeof} and {@code _Alignof} of {@code cnd_t},
  * {@code mtx_t}, {@code thrd_t}, {@code tss_t}, and {@code once_flag}, the enumeration constants, the bytes of a
@@ -44,7 +44,7 @@ public enum _Values {
     /**
      * The values of the C library and the architecture of the current platform; empty if not known, or not of 64 bits.
      */
-    private static final Optional<_Values> CURRENT;
+    public static final Optional<_Values> CURRENT;
 
     static {
         final var arch = switch (System.getProperty("os.arch", "").toLowerCase(Locale.ROOT)) {
@@ -52,19 +52,11 @@ public enum _Values {
             case "amd64", "x86_64" -> "X86_64";
             default -> null;
         };
-        CURRENT = Libc.current()
+        CURRENT = Libc.CURRENT
                 .filter(l -> l != Libc.DARWIN && arch != null && ValueLayout.ADDRESS.byteSize() == Long.BYTES)
                 .map(l -> valueOf(l.name() + '_' + arch));
     }
 
-    /**
-     * Returns the values of the C library of the current platform.
-     *
-     * @return the values of the C library of the current platform; empty if not known.
-     */
-    public static Optional<_Values> current() {
-        return CURRENT;
-    }
 
     /**
      * Returns the values of the C library of the current platform, or throws.

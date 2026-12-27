@@ -1,12 +1,12 @@
 package com.github.jinahya.ffmc.string.function;
 
 import com.github.jinahya.ffmc.internal.Handles;
-import com.github.jinahya.ffmc.stddef.Stddef;
 
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import com.github.jinahya.ffmc.stddef.type._T_size_t;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 
@@ -19,7 +19,7 @@ public final class _F_strlen {
     public static final MethodHandle HANDLE;
 
     static {
-        final var size_t = Stddef.size_t();
+        final var size_t = _T_size_t.LAYOUT;
         final var handle = Handles.downcall("strlen", FunctionDescriptor.of(size_t, ADDRESS));
         final var carrier = size_t.carrier();
         if (carrier == long.class) {

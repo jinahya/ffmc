@@ -31,7 +31,10 @@ public enum Libc {
      */
     DARWIN;
 
-    private static final Optional<Libc> CURRENT;
+    /**
+     * The C library of the current platform; empty if unknown.
+     */
+    public static final Optional<Libc> CURRENT;
 
     static {
         final var os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
@@ -44,15 +47,6 @@ public enum Libc {
         } else {
             CURRENT = Optional.empty();
         }
-    }
-
-    /**
-     * Returns the C library of the current platform.
-     *
-     * @return the C library of the current platform; empty if not known.
-     */
-    public static Optional<Libc> current() {
-        return CURRENT;
     }
 
     /**

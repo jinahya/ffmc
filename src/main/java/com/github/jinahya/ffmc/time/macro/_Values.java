@@ -6,7 +6,7 @@ import java.lang.foreign.ValueLayout;
 import java.util.Optional;
 
 /**
- * Values for {@code <time.h>}, per C library known, of 64 bits; see {@link Libc}.
+ * Values for {@code <time.h>}, per C library known, of 64 bits; see {@code Libc}.
  * <p>
  * The values were taken by compiling a C program, printing the macros, {@code sizeof} of {@code time_t} and
  * {@code clock_t} and whether {@code (T)-1 < 0}, and {@code sizeof}, {@code _Alignof}, and {@code offsetof} of the
@@ -41,18 +41,10 @@ public enum _Values {
      * The values of the C library of the current platform; empty if not known, or not of 64 bits (whose sizes were
      * not measured).
      */
-    private static final Optional<_Values> CURRENT = Libc.current()
+    public static final Optional<_Values> CURRENT = Libc.CURRENT
             .filter(l -> ValueLayout.ADDRESS.byteSize() == Long.BYTES)
             .map(l -> valueOf(l.name()));
 
-    /**
-     * Returns the values of the C library of the current platform.
-     *
-     * @return the values of the C library of the current platform; empty if not known.
-     */
-    public static Optional<_Values> current() {
-        return CURRENT;
-    }
 
     /**
      * Returns the values of the C library of the current platform, or throws.

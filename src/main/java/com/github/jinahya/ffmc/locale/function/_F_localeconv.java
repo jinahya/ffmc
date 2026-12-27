@@ -17,7 +17,7 @@ public final class _F_localeconv {
      */
     public static final MethodHandle HANDLE = Handles.downcall(
             "localeconv",
-            FunctionDescriptor.of(_Values.current().map(v -> ADDRESS.withTargetLayout(v.lconv)).orElse(ADDRESS)));
+            FunctionDescriptor.of(_Values.CURRENT.map(v -> ADDRESS.withTargetLayout(v.lconv)).orElse(ADDRESS)));
 
     private _F_localeconv() {
         throw new AssertionError("instantiation is not allowed");
